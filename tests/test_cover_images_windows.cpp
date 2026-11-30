@@ -38,7 +38,7 @@ TEST_CASE("Cover TGA: 18-byte header, rows from the top, pixels in blue-green-re
     CHECK(bytes[25] == 128); // its alpha
 }
 
-TEST_CASE("Cover pictures: a real picture becomes a 400 x 560 TGA, a text file is refused") {
+TEST_CASE("Cover and wallpaper pictures: WIC creates TGA images, a text file is refused") {
     TempDir dir;
     // 4 x 2 BMP, 24 bits, rows from the bottom: the smallest picture WIC reads for sure.
     std::vector<unsigned char> bmp = {'B', 'M', 0, 0, 0, 0, 0, 0, 0, 0, 54, 0, 0, 0, 40, 0, 0, 0, 4, 0, 0, 0, 2, 0, 0, 0,
@@ -55,11 +55,22 @@ TEST_CASE("Cover pictures: a real picture becomes a 400 x 560 TGA, a text file i
     WicCoverImages covers;
     REQUIRE(covers.makeCover(dir.path() / "red.bmp", dir.path() / "cover.tga"));
     CHECK(std::filesystem::file_size(dir.path() / "cover.tga") == 18 + 400 * 560 * 4);
+    WicImageDecoder decoder;
+    REQUIRE(decoder.makeWallpaper(dir.path() / "red.bmp", dir.path() / "wallpaper.tga"));
+    CHECK(std::filesystem::file_size(dir.path() / "wallpaper.tga") == 18 + 1920 * 1080 * 4);
+    std::ifstream wallpaper(dir.path() / "wallpaper.tga", std::ios::binary);
+    std::vector<unsigned char> wallpaperHeader(18);
+    wallpaper.read(reinterpret_cast<char*>(wallpaperHeader.data()), static_cast<std::streamsize>(wallpaperHeader.size()));
+    CHECK(wallpaperHeader[12] == (1920 & 0xFF));
+    CHECK(wallpaperHeader[13] == (1920 >> 8));
+    CHECK(wallpaperHeader[14] == (1080 & 0xFF));
+    CHECK(wallpaperHeader[15] == (1080 >> 8));
     std::ifstream in(dir.path() / "cover.tga", std::ios::binary);
     std::vector<char> head(22);
     in.read(head.data(), 22);
     CHECK(static_cast<unsigned char>(head[20]) > 150); // red channel of the first pixel
     CHECK_FALSE(covers.makeCover(dir.path() / "notes.txt", dir.path() / "bad.tga"));
+    CHECK_FALSE(decoder.makeWallpaper(dir.path() / "notes.txt", dir.path() / "bad-wallpaper.tga"));
 }
 
 TEST_CASE("Cover corners: transparent outside the rounded corners, untouched inside") {

@@ -17,6 +17,12 @@ bool NavViewModel::bind(Rml::Context& context) {
     ctor.Bind("screen", &screen_);
     ctor.Bind("unread", &unread_);
     ctor.Bind("initials", &initials_);
+    ctor.Bind("time", &time_);
+    ctor.Bind("date", &date_);
+    ctor.Bind("battery", &battery_);
+    ctor.Bind("battery_available", &batteryAvailable_);
+    ctor.Bind("charging", &charging_);
+    ctor.Bind("controller_notice", &controllerNotice_);
     ctor.BindEventCallback("go", &NavViewModel::onGo, this);
     ctor.Bind("spin", &spin_);
     ctor.BindEventCallback("logo", [this](Rml::DataModelHandle handle, Rml::Event&, const Rml::VariantList&) {
@@ -30,6 +36,7 @@ bool NavViewModel::bind(Rml::Context& context) {
     });
     ctor.BindEventCallback("search", &NavViewModel::onSearch, this);
     ctor.BindEventCallback("notifications", &NavViewModel::onNotifications, this);
+    ctor.BindEventCallback("dismiss_controller_notice", &NavViewModel::onDismissControllerNotice, this);
     ctor.Bind("update_state", &updateState_);
     ctor.Bind("update_version", &updateVersion_);
     ctor.BindEventCallback("update_install", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
@@ -72,6 +79,10 @@ void NavViewModel::onNotifications(Rml::DataModelHandle, Rml::Event&, const Rml:
     }
 }
 
+void NavViewModel::onDismissControllerNotice(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+    setControllerNotice({});
+}
+
 void NavViewModel::setUnreadCount(int count) {
     unread_ = count;
     if (model_) {
@@ -98,6 +109,29 @@ void NavViewModel::setProfileInitials(const Rml::String& initials) {
     initials_ = initials;
     if (model_) {
         model_.DirtyVariable("initials");
+    }
+}
+
+void NavViewModel::setControllerNotice(const Rml::String& message) {
+    controllerNotice_ = message;
+    if (model_) {
+        model_.DirtyVariable("controller_notice");
+    }
+}
+
+void NavViewModel::setSystemStatus(const Rml::String& time, const Rml::String& date, const Rml::String& battery,
+                                  bool batteryAvailable, bool charging) {
+    time_ = time;
+    date_ = date;
+    battery_ = battery;
+    batteryAvailable_ = batteryAvailable;
+    charging_ = charging;
+    if (model_) {
+        model_.DirtyVariable("time");
+        model_.DirtyVariable("date");
+        model_.DirtyVariable("battery");
+        model_.DirtyVariable("battery_available");
+        model_.DirtyVariable("charging");
     }
 }
 

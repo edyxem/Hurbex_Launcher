@@ -20,9 +20,16 @@ struct ProcessInfo {
     std::chrono::system_clock::time_point started; // when Windows started it
 };
 
+struct BatteryStatus {
+    std::uint8_t percent = 0;
+    bool charging = false;
+};
+
 class ISystem {
 public:
     virtual ~ISystem() = default;
+
+    [[nodiscard]] virtual std::optional<BatteryStatus> batteryStatus() const = 0;
 
     // Ouvre une adresse (steam://rungameid/570, com.epicgames.launcher://…).
     virtual bool openUri(const std::string& uri) = 0;

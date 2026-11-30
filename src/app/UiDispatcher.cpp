@@ -11,6 +11,10 @@ void UiDispatcher::post(std::function<void()> work) {
         std::scoped_lock lock(mutex_);
         queue_.push_back(std::move(work));
     }
+    wake();
+}
+
+void UiDispatcher::wake() const {
     PostThreadMessageW(uiThreadId_, WM_NULL, 0, 0); // réveille la boucle en veille (power_save)
 }
 

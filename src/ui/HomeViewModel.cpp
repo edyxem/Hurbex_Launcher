@@ -39,6 +39,29 @@ const char* sortKey(LibrarySort sort) {
     return it != kSorts.end() ? it->key : "az";
 }
 
+const char* newsCategoryKey(NewsCategory category) {
+    switch (category) {
+    case NewsCategory::Gaming: return "gaming";
+    case NewsCategory::Hardware: return "hardware";
+    case NewsCategory::Comics: return "comics";
+    case NewsCategory::AnimeManga: return "anime";
+    case NewsCategory::Films: return "films";
+    case NewsCategory::Tech: return "tech";
+    case NewsCategory::GeekCulture: return "geek";
+    case NewsCategory::BenchmarksGaming: return "benchmarks";
+    }
+    return "";
+}
+
+Rml::String imageDecorator(const std::string& path) {
+    if (path.empty()) {
+        return {};
+    }
+    std::string normalized = path;
+    std::replace(normalized.begin(), normalized.end(), '\\', '/');
+    return std::format("image(\"{}\" cover)", normalized);
+}
+
 } // namespace
 
 HomeViewModel::HomeViewModel(LibraryService& library, LaunchService& launch, SessionService& sessions,
@@ -117,6 +140,28 @@ bool HomeViewModel::bind(Rml::Context& context) {
     }
     ctor.RegisterArray<std::vector<FilterChipVM>>();
     ctor.Bind("chips", &chips_);
+    if (auto category = ctor.RegisterStruct<NewsCategoryVM>()) {
+        category.RegisterMember("key", &NewsCategoryVM::key);
+        category.RegisterMember("label", &NewsCategoryVM::label);
+    }
+    ctor.RegisterArray<std::vector<NewsCategoryVM>>();
+    if (auto article = ctor.RegisterStruct<NewsArticleVM>()) {
+        article.RegisterMember("title", &NewsArticleVM::title);
+        article.RegisterMember("source", &NewsArticleVM::source);
+        article.RegisterMember("date", &NewsArticleVM::date);
+        article.RegisterMember("language", &NewsArticleVM::language);
+        article.RegisterMember("url", &NewsArticleVM::url);
+        article.RegisterMember("image", &NewsArticleVM::image);
+        article.RegisterMember("saved", &NewsArticleVM::saved);
+        article.RegisterMember("read", &NewsArticleVM::read);
+    }
+    ctor.RegisterArray<std::vector<NewsArticleVM>>();
+    ctor.Bind("news_open", &newsOpen_);
+    ctor.Bind("news_loading", &newsLoading_);
+    ctor.Bind("news_filter", &newsFilter_);
+    ctor.Bind("news_status", &newsStatus_);
+    ctor.Bind("news_categories", &newsCategories_);
+    ctor.Bind("news_items", &newsItems_);
     if (auto line = ctor.RegisterStruct<MenuCollectionVM>()) {
         line.RegisterMember("index", &MenuCollectionVM::index);
         line.RegisterMember("name", &MenuCollectionVM::name);
@@ -185,6 +230,18 @@ bool HomeViewModel::bind(Rml::Context& context) {
     ctor.BindEventCallback("drag_over", &HomeViewModel::onDragOver, this);
     ctor.BindEventCallback("drag_drop", &HomeViewModel::onDragDrop, this);
     ctor.BindEventCallback("drag_end", &HomeViewModel::onDragEnd, this);
+    ctor.BindEventCallback("toggle_news", &HomeViewModel::onToggleNews, this);
+    ctor.BindEventCallback("close_news", &HomeViewModel::onCloseNews, this);
+    ctor.BindEventCallback("set_news_filter", &HomeViewModel::onSetNewsFilter, this);
+    ctor.BindEventCallback("refresh_news", &HomeViewModel::onRefreshNews, this);
+    ctor.BindEventCallback("open_news", &HomeViewModel::onOpenNews, this);
+    ctor.BindEventCallback("save_news", &HomeViewModel::onSaveNews, this);
+    ctor.BindEventCallback("dismiss_news", &HomeViewModel::onDismissNews, this);
+    ctor.BindEventCallback("read_news", &HomeViewModel::onReadNews, this);
+    ctor.BindEventCallback("open_news_page", &HomeViewModel::onOpenNewsPage, this);
+    ctor.BindEventCallback("news_stop", [](Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList&) {
+        event.StopPropagation();
+    });
     // A press inside the menu must not reach the body (which closes the menu).
     ctor.BindEventCallback("menu_stop", [](Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList&) {
         event.StopPropagation();
@@ -192,6 +249,10 @@ bool HomeViewModel::bind(Rml::Context& context) {
     ctor.BindEventCallback("body_mouse", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
         closeMenu();
         closeSortMenu();
+        if (newsOpen_) {
+            newsOpen_ = false;
+            model_.DirtyVariable("news_open");
+        }
     });
     ctor.BindEventCallback("new_collection_blur", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
         stopAddingCollection();
@@ -200,6 +261,16 @@ bool HomeViewModel::bind(Rml::Context& context) {
     model_ = ctor.GetModelHandle();
     searchPlaceholder_ = tr_.tr("nav.search");
     newCollectionPlaceholder_ = tr_.tr("home.new_collection");
+    newsCategories_ = {{"all", tr_.tr("news.category.all")},
+                       {"gaming", tr_.tr("news.category.gaming")},
+                       {"hardware", tr_.tr("news.category.hardware")},
+                       {"comics", tr_.tr("news.category.comics")},
+                       {"anime", tr_.tr("news.category.anime")},
+                       {"films", tr_.tr("news.category.films")},
+                       {"tech", tr_.tr("news.category.tech")},
+                       {"geek", tr_.tr("news.category.geek")},
+                       {"benchmarks", tr_.tr("news.category.benchmarks")},
+    };
     for (const auto& s : kSorts) {
         sortOptions_.push_back(SortOptionVM{s.key, tr_.tr(std::string("home.sort.") + s.key)});
     }
@@ -393,6 +464,203 @@ void HomeViewModel::setActivity(const std::string& text) {
     activity_ = text;
     if (model_) {
         model_.DirtyVariable("activity");
+    }
+}
+
+void HomeViewModel::setNewsItems(std::vector<NewsItem> items, bool loading, bool failed) {
+    newsData_ = std::move(items);
+    newsLoading_ = loading;
+    newsLoadedOnce_ = true;
+    newsStatus_ = failed ? tr_.tr("news.refresh_failed")
+                         : (newsData_.empty() && !loading ? tr_.tr("news.empty") : Rml::String());
+    rebuildNewsItems();
+    if (model_) {
+        model_.DirtyVariable("news_loading");
+        model_.DirtyVariable("news_status");
+        model_.DirtyVariable("news_items");
+    }
+}
+
+void HomeViewModel::setNewsImage(const std::string& url, const std::string& path) {
+    const auto item = std::ranges::find(newsData_, url, &NewsItem::url);
+    if (item == newsData_.end()) {
+        return;
+    }
+    item->imagePath = path;
+    rebuildNewsItems();
+    if (model_) {
+        model_.DirtyVariable("news_items");
+    }
+}
+
+void HomeViewModel::setNewsLoading(bool loading) {
+    if (newsLoading_ == loading) {
+        return;
+    }
+    newsLoading_ = loading;
+    if (loading) {
+        newsStatus_.clear();
+    }
+    if (model_) {
+        model_.DirtyVariable("news_loading");
+        model_.DirtyVariable("news_status");
+    }
+}
+
+void HomeViewModel::rebuildNewsItems() {
+    newsItems_.clear();
+    constexpr std::size_t kMaxVisible = 7;
+    for (const auto& item : newsData_) {
+        if (item.dismissed || (newsFilter_ != "all" &&
+            std::ranges::none_of(item.categories, [this](NewsCategory category) {
+                return newsCategoryKey(category) == newsFilter_;
+            }))) {
+            continue;
+        }
+        newsItems_.push_back(
+            NewsArticleVM{item.title, item.source, item.published, item.language == "fr" ? "FR" : "EN", item.url,
+                          imageDecorator(item.imagePath), item.saved, item.read});
+        if (newsItems_.size() == kMaxVisible) {
+            break;
+        }
+    }
+}
+
+void HomeViewModel::onToggleNews(Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList&) {
+    event.StopPropagation();
+    newsOpen_ = !newsOpen_;
+    playSound("ui/tap.wav");
+    model_.DirtyVariable("news_open");
+    if (newsOpen_) {
+        if (!newsLoadedOnce_ && loadNews_) {
+            newsLoadedOnce_ = true;
+            setNewsLoading(true);
+            loadNews_();
+        } else if (!newsLoadedOnce_) {
+            newsLoadedOnce_ = true;
+            newsStatus_ = tr_.tr("news.demo");
+            model_.DirtyVariable("news_status");
+        }
+        if (refreshNews_) {
+            setNewsLoading(true);
+            refreshNews_();
+        }
+    }
+}
+
+void HomeViewModel::onCloseNews(Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList&) {
+    event.StopPropagation();
+    if (newsOpen_) {
+        newsOpen_ = false;
+        model_.DirtyVariable("news_open");
+    }
+}
+
+void HomeViewModel::onSetNewsFilter(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
+    if (args.empty()) {
+        return;
+    }
+    const Rml::String key = args[0].Get<Rml::String>();
+    if (std::ranges::find(newsCategories_, key, &NewsCategoryVM::key) == newsCategories_.end() ||
+        key == newsFilter_) {
+        return;
+    }
+    newsFilter_ = key;
+    rebuildNewsItems();
+    model_.DirtyVariable("news_filter");
+    model_.DirtyVariable("news_items");
+}
+
+void HomeViewModel::onRefreshNews(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+    if (newsLoading_) {
+        return;
+    }
+    if (refreshNews_) {
+        setNewsLoading(true);
+        refreshNews_();
+    }
+}
+
+void HomeViewModel::onOpenNews(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
+    if (args.empty() || !openNewsLink_) {
+        return;
+    }
+    if (!openNewsLink_(args[0].Get<Rml::String>())) {
+        newsStatus_ = tr_.tr("news.open_failed");
+        model_.DirtyVariable("news_status");
+    }
+}
+
+void HomeViewModel::onSaveNews(Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList& args) {
+    event.StopPropagation();
+    if (args.empty() || !newsArticleAction_) {
+        return;
+    }
+    const std::string url = args[0].Get<Rml::String>();
+    if (!newsArticleAction_(url, NewsArticleAction::ToggleSaved)) {
+        newsStatus_ = tr_.tr("news.action_failed");
+        model_.DirtyVariable("news_status");
+        return;
+    }
+    if (const auto item = std::ranges::find(newsData_, url, &NewsItem::url); item != newsData_.end()) {
+        item->saved = !item->saved;
+        if (item->saved) {
+            item->dismissed = false;
+        }
+    }
+    rebuildNewsItems();
+    model_.DirtyVariable("news_items");
+}
+
+void HomeViewModel::onDismissNews(Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList& args) {
+    event.StopPropagation();
+    if (args.empty() || !newsArticleAction_) {
+        return;
+    }
+    const std::string url = args[0].Get<Rml::String>();
+    if (!newsArticleAction_(url, NewsArticleAction::NotInterested)) {
+        newsStatus_ = tr_.tr("news.action_failed");
+        model_.DirtyVariable("news_status");
+        return;
+    }
+    if (const auto item = std::ranges::find(newsData_, url, &NewsItem::url); item != newsData_.end()) {
+        item->dismissed = true;
+        item->saved = false;
+    }
+    rebuildNewsItems();
+    model_.DirtyVariable("news_items");
+}
+
+void HomeViewModel::onReadNews(Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList& args) {
+    event.StopPropagation();
+    if (args.empty() || !newsArticleAction_ || !openNewsLink_) {
+        return;
+    }
+    const std::string url = args[0].Get<Rml::String>();
+    if (!newsArticleAction_(url, NewsArticleAction::MarkRead)) {
+        newsStatus_ = tr_.tr("news.action_failed");
+        model_.DirtyVariable("news_status");
+        return;
+    }
+    if (const auto item = std::ranges::find(newsData_, url, &NewsItem::url); item != newsData_.end()) {
+        item->read = true;
+    }
+    rebuildNewsItems();
+    model_.DirtyVariable("news_items");
+    if (!openNewsLink_(url)) {
+        newsStatus_ = tr_.tr("news.open_failed");
+        model_.DirtyVariable("news_status");
+    }
+}
+
+void HomeViewModel::onOpenNewsPage(Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList&) {
+    event.StopPropagation();
+    if (navigator_ != nullptr) {
+        if (view_ != nullptr) {
+            view_->afterNextUpdate([navigator = navigator_] { navigator->show(Screen::ActuGeek); });
+        } else {
+            navigator_->show(Screen::ActuGeek);
+        }
     }
 }
 

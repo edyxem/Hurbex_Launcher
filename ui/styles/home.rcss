@@ -9,6 +9,12 @@
     z-index: -1;
     background-color: #000;
 }
+#wallpaper {
+    position: absolute;
+    top: 0; right: 0; bottom: 0; left: 0;
+    opacity: 0.42;
+    decorator: none;
+}
 /* Pre-drawn vignette image, stretched (scripts/make_ui_images.py): a full-screen radial-gradient
    halved the frame rate on a modest graphics chip (bench/README.md). */
 #ambient-shade {
@@ -297,7 +303,7 @@
    right of the centre: x = 240 + (d - 1) × 100, depth = -60 d - 40, turned -55°;
    the chosen card comes forward (depth 120). Every place uses the same six transforms,
    so RmlUi can interpolate between them (0.6 s, soft exit curve). */
-#stage { position: relative; flex: 1; min-height: 300dp; }
+#stage { position: relative; flex: 1; min-height: 200dp; }
 /* RmlUi does not cut 3D-turned cards at the edges of a box: instead the cards stay inside the
    stage. #cards is as wide as the mockup's stage (980 dp) and HomeView scales it down when the
    stage is narrower; the cards furthest from the centre (pos 4) are hidden. */
@@ -336,6 +342,37 @@
 .cv[pos="-2"] { transform: translateX(-340dp) translateY(0dp) translateZ(-160dp) rotateY(55deg) rotateZ(0deg) scale(1); z-index: 48; }
 .cv[pos="-3"] { transform: translateX(-440dp) translateY(0dp) translateZ(-220dp) rotateY(55deg) rotateZ(0deg) scale(1); z-index: 47; }
 .cv[pos="-4"] { transform: translateX(-540dp) translateY(0dp) translateZ(-280dp) rotateY(55deg) rotateZ(0deg) scale(1); z-index: 46; }
+
+/* A translucent glass plate appears behind the selected carousel card. */
+.cv .glass-backdrop {
+    position: absolute;
+    top: -14dp; right: -14dp; bottom: -14dp; left: -14dp;
+    border-radius: 24dp;
+    border: 1dp #ffffff2b;
+    background-color: #ffffff08;
+    decorator: linear-gradient(145deg, #ffffff1f 0%, #ffffff04 42%, #ffffff04 72%, #ffffff12 100%);
+    pointer-events: none;
+    opacity: 0;
+    transform: scale(0.94);
+    transition: opacity 0.3s cubic-out, transform 0.35s back-out;
+}
+.cv .glass-backdrop-shine {
+    position: absolute;
+    top: 1dp; right: 1dp; bottom: 1dp; left: 1dp;
+    border-radius: 23dp;
+    border: 1dp #ffffff0c;
+    pointer-events: none;
+}
+.cv[pos="0"] .glass-backdrop {
+    opacity: 1;
+    transform: scale(1);
+}
+.cv[pos="0"] .glass-backdrop-shine {
+    decorator: linear-gradient(135deg, #ffffff22 0%, #ffffff00 46%, #ffffff00 76%, #ffffff0a 100%);
+}
+body.anim-reduced .cv .glass-backdrop {
+    transition: opacity 0.14s cubic-out, transform 0.14s cubic-out;
+}
 
 .cv .in {
     position: absolute;
@@ -716,3 +753,121 @@ body.retro .title, body.retro .cv .t, body.retro #grid .tname {
 body.fast .cv { transition: transform 0.1s linear-in-out; }
 body.fast .cv .dim { transition: background-color 0.1s linear-in-out; }
 body.fast .cv .in { animation: none; }
+
+/* Alerts is a compact overlay; the newspaper remains visible under the game library. */
+#toolbar .news-toggle.on { background-color: #f2f2f2; color: #0a0a0a; }
+#news-panel {
+    position: absolute;
+    top: 50dp;
+    right: 0;
+    z-index: 20;
+    width: 440dp;
+    height: 490dp;
+    display: flex;
+    flex-direction: column;
+    gap: 12dp;
+    padding: 18dp;
+    border-radius: 20dp;
+    background-color: #101010f5;
+    border: 1dp #ffffff24;
+}
+#news-panel .news-heading { display: flex; align-items: flex-start; gap: 10dp; }
+#news-panel .news-title { font-family: Anybody; font-weight: 800; font-size: 20dp; }
+#news-panel .news-subtitle { margin-top: 4dp; color: #a3a3a3; font-size: 11dp; }
+#news-panel .news-action {
+    padding: 7dp 9dp;
+    border-radius: 10dp;
+    background-color: #ffffff10;
+    color: #d7d7d7;
+    font-size: 11dp;
+    cursor: pointer;
+}
+#news-panel .news-action:hover { background-color: #ffffff1c; color: #ffffff; }
+#news-panel .news-categories { display: flex; flex-wrap: wrap; gap: 5dp; }
+#news-panel .news-category {
+    padding: 6dp 9dp;
+    border-radius: 12dp;
+    background-color: #ffffff0d;
+    color: #bdbdbd;
+    font-size: 10dp;
+    cursor: pointer;
+}
+#news-panel .news-category:hover { background-color: #ffffff18; }
+#news-panel .news-category.on { background-color: #f2f2f2; color: #0a0a0a; }
+#news-panel .news-loading, #news-panel .news-status { color: #a3a3a3; font-size: 11dp; }
+#news-panel .news-stories { flex: 1; min-height: 0; overflow: hidden auto; }
+#news-panel .news-story {
+    display: flex;
+    gap: 10dp;
+    padding: 11dp 2dp;
+    border-bottom: 1dp #ffffff14;
+}
+#news-panel .news-story-image {
+    width: 104dp;
+    height: 68dp;
+    flex-shrink: 0;
+    border-radius: 8dp;
+    background-color: #ffffff0d;
+    decorator: linear-gradient(135deg, #292929 0%, #111111 100%);
+}
+#news-panel .news-story-content { flex: 1; min-width: 0; }
+#news-panel .news-story-title { font-size: 13dp; line-height: 1.35; color: #dedede; }
+#news-panel .news-story-actions { display: flex; flex-wrap: wrap; gap: 10dp; margin-top: 7dp; }
+#news-panel .news-item-action { color: #a3a3a3; font-size: 10dp; cursor: pointer; }
+#news-panel .news-item-action:hover,
+#news-panel .news-item-action.on,
+#news-panel .news-item-action.primary { color: #f2f2f2; }
+#news-panel .news-story-meta {
+    margin-top: 6dp;
+    color: #858585;
+    font-family: Oxanium;
+    font-size: 9dp;
+    letter-spacing: 0.5dp;
+}
+#news-panel .news-page-link { align-self: flex-end; color: #cfcfcf; font-size: 11dp; cursor: pointer; }
+#news-panel .news-page-link:hover { color: #ffffff; text-decoration: underline; }
+
+#headline {
+    flex-shrink: 0;
+    height: 172dp;
+    padding: 10dp 12dp;
+    border: 1dp #ffffff16;
+    border-radius: 16dp;
+    background-color: #101010c9;
+}
+#headline .headline-heading { display: flex; align-items: center; gap: 12dp; margin-bottom: 9dp; }
+#headline .headline-title { font-family: Anybody; font-weight: 800; font-size: 17dp; }
+#headline .headline-subtitle { margin-top: 2dp; color: #858585; font-size: 9dp; }
+#headline .headline-link { color: #cfcfcf; font-size: 10dp; cursor: pointer; }
+#headline .headline-link:hover { color: #ffffff; text-decoration: underline; }
+#headline .headline-stories { display: flex; gap: 10dp; height: 122dp; overflow: auto hidden; }
+#headline .headline-card {
+    display: flex;
+    width: 250dp;
+    height: 106dp;
+    flex-shrink: 0;
+    gap: 9dp;
+    padding: 7dp;
+    border-radius: 10dp;
+    background-color: #ffffff08;
+}
+#headline .headline-image,
+#headline .headline-placeholder {
+    width: 88dp;
+    height: 90dp;
+    flex-shrink: 0;
+    border-radius: 7dp;
+    background-color: #ffffff0d;
+    decorator: linear-gradient(135deg, #292929 0%, #111111 100%);
+}
+#headline .headline-placeholder { display: flex; align-items: center; justify-content: center; color: #747474; }
+#headline .headline-placeholder .icon { width: 20dp; height: 20dp; opacity: 0.6; }
+#headline .headline-card-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#headline .headline-card-title { max-height: 36dp; overflow: hidden; color: #dedede; font-size: 11dp; line-height: 1.3; }
+#headline .headline-card-meta { margin-top: 3dp; color: #858585; font-family: Oxanium; font-size: 8dp; }
+#headline .headline-card-actions { display: flex; gap: 7dp; margin-top: auto; color: #a3a3a3; font-size: 8dp; }
+#headline .headline-card-actions span { cursor: pointer; }
+#headline .headline-card-actions span:hover,
+#headline .headline-card-actions span.on,
+#headline .headline-card-actions .primary { color: #f2f2f2; }
+#headline .headline-empty { align-self: center; font-size: 11dp; }

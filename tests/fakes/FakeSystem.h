@@ -12,6 +12,7 @@ namespace hurbex::test {
 
 class FakeSystem final : public ISystem {
 public:
+    std::optional<BatteryStatus> battery;
     std::vector<std::string> openedUris;
     std::vector<std::filesystem::path> startedExes;
     std::vector<std::string> startedArguments;
@@ -20,6 +21,8 @@ public:
     std::vector<std::string> closeRequests;
     std::map<std::string, std::string> registry;
     std::vector<ProcessInfo> processes;
+
+    [[nodiscard]] std::optional<BatteryStatus> batteryStatus() const override { return battery; }
 
     bool openUri(const std::string& uri) override {
         openedUris.push_back(uri);

@@ -285,6 +285,20 @@ void HomeView::showAmbient(Rgb colour, float seconds) {
     ambient->Animate("background-color", target, seconds, Rml::Tween{Rml::Tween::Cubic, Rml::Tween::Out});
 }
 
+void HomeView::setWallpaper(const std::string& path) {
+    Rml::Element* wallpaper = document_.GetElementById("wallpaper");
+    if (wallpaper == nullptr) {
+        return;
+    }
+    if (path.empty()) {
+        wallpaper->SetProperty("decorator", "none");
+        return;
+    }
+    std::string url = path;
+    std::replace(url.begin(), url.end(), '\\', '/');
+    wallpaper->SetProperty("decorator", std::format("image(\"{}\" fill)", url));
+}
+
 void HomeView::revealSelected() { revealPending_ = true; }
 
 void HomeView::focusNewCollection() { focusCollectionPending_ = true; }

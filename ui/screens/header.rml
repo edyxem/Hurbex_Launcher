@@ -15,7 +15,20 @@
             <span class="icon alone i-home"></span><span class="small">nav.home</span></div>
         <div class="nav" data-class-active="screen == 'stats'" data-event-click="go('stats')">
             <span class="icon alone i-stats"></span><span class="small">nav.stats</span></div>
+        <div class="nav" data-class-active="screen == 'actu-geek'" data-event-click="go('actu-geek')">
+            <span class="icon alone i-monitor"></span><span class="small">nav.actugeek</span></div>
+        <div class="nav" data-class-active="screen == 'store'" data-event-click="go('store')">
+            <span class="icon alone i-globe"></span><span class="small">nav.store</span></div>
         <div class="spacer"></div>
+        <div class="device-status">
+            <div class="clock">
+                <span class="icon alone i-clock"></span>
+                <div><div class="time">{{ time }}</div><div class="date">{{ date }}</div></div>
+            </div>
+            <div class="battery" data-if="battery_available">
+                <span class="icon alone i-bolt" data-if="charging"></span><span>{{ battery }}</span>
+            </div>
+        </div>
         <!-- A new version of Hurbex (UpdateService): offered, never installed without the player. -->
         <div class="update pop" data-if="update_state != ''">
             <span class="dot"></span>
@@ -37,6 +50,9 @@
             <span class="count pop" data-if="unread > 0">{{ unread }}</span>
         </div>
         <div class="avatar" data-class-active="screen == 'profile'" data-event-click="go('profile')">{{ initials }}</div>
+    </div>
+    <div id="controller-notice" data-if="controller_notice != ''" data-event-click="dismiss_controller_notice()">
+        <span>{{ controller_notice }}</span><span class="dismiss">×</span>
     </div>
 </body>
 </rml>

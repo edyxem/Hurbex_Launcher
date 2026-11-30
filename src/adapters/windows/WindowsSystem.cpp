@@ -150,6 +150,15 @@ bool hasMarkOfTheWeb(const std::filesystem::path& file) {
     return false;
 }
 
+std::optional<BatteryStatus> WindowsSystem::batteryStatus() const {
+    SYSTEM_POWER_STATUS status{};
+    if (GetSystemPowerStatus(&status) == FALSE || (status.BatteryFlag & 128) != 0 ||
+        status.BatteryLifePercent == 255) {
+        return std::nullopt;
+    }
+    return BatteryStatus{status.BatteryLifePercent, (status.BatteryFlag & 8) != 0};
+}
+
 bool WindowsSystem::openFolder(const std::filesystem::path& folder) {
     // The Explorer itself, with the folder in quotes: works without COM and with any path.
     const std::wstring arguments = L"\"" + folder.wstring() + L"\"";

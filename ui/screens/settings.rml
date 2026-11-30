@@ -83,6 +83,17 @@
 
             <!-- Interface size, animations and sounds -->
             <div class="cascade" data-if="section == 'look'">
+                <div class="label">settings.wallpaper</div>
+                <div class="box wallpaper">
+                    <div class="muted small spaced">settings.wallpaper_help</div>
+                    <div class="row">
+                        <span class="muted small grow" data-if="wallpaper_selected">settings.wallpaper_current</span>
+                        <span class="muted small grow" data-if="!wallpaper_selected">settings.wallpaper_default</span>
+                        <span class="button ghost small" data-if="wallpaper_selected"
+                              data-event-click="reset_wallpaper()">settings.wallpaper_reset</span>
+                        <span class="button small" data-event-click="choose_wallpaper()">settings.wallpaper_choose</span>
+                    </div>
+                </div>
                 <div class="label">settings.size</div>
                 <div class="segmented">
                     <span data-class-active="ui_size == 'auto'" data-event-click="set_size('auto')">settings.size_auto</span>

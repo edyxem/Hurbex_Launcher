@@ -115,6 +115,10 @@ bool roundTgaCorners(const std::filesystem::path& file, float radius) {
 }
 
 std::optional<DecodedImage> WicImageDecoder::decodeCropped(const std::filesystem::path& file, int width, int height) {
+    if (width <= 0 || height <= 0 ||
+        static_cast<std::uint64_t>(width) * static_cast<std::uint64_t>(height) > 100'000'000) {
+        return std::nullopt;
+    }
     // WIC is COM: it needs COM started on this thread (a worker thread: multithreaded).
     const HRESULT init = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
     const bool mustUninit = SUCCEEDED(init); // RPC_E_CHANGED_MODE: already started, differently
@@ -131,7 +135,8 @@ std::optional<DecodedImage> WicImageDecoder::decodeCropped(const std::filesystem
         if (SUCCEEDED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&factory))) &&
             SUCCEEDED(factory->CreateDecoderFromFilename(file.c_str(), nullptr, GENERIC_READ,
                                                          WICDecodeMetadataCacheOnDemand, &decoder)) &&
-            SUCCEEDED(decoder->GetFrame(0, &frame)) && SUCCEEDED(frame->GetSize(&w, &h)) && w > 0 && h > 0) {
+            SUCCEEDED(decoder->GetFrame(0, &frame)) && SUCCEEDED(frame->GetSize(&w, &h)) && w > 0 && h > 0 &&
+            w <= 16384 && h <= 16384 && static_cast<std::uint64_t>(w) * h <= 100'000'000) {
             const CropRect crop = centreCrop(static_cast<int>(w), static_cast<int>(h), static_cast<double>(width) / height);
             const WICRect rect{crop.x, crop.y, crop.width, crop.height};
             DecodedImage image{width, height, std::vector<std::uint8_t>(static_cast<std::size_t>(width) * height * 4)};
@@ -167,6 +172,13 @@ bool WicCoverImages::makeCover(const std::filesystem::path& picture, const std::
 bool WicCoverImages::makeBanner(const std::filesystem::path& picture, const std::filesystem::path& target) {
     WicImageDecoder decoder;
     const auto image = decoder.decodeCropped(picture, kBannerWidth, kBannerHeight);
+    return image && writeWhole(target, encodeTga(*image));
+}
+
+bool WicImageDecoder::makeWallpaper(const std::filesystem::path& picture, const std::filesystem::path& target) {
+    constexpr int kWallpaperWidth = 1920;
+    constexpr int kWallpaperHeight = 1080;
+    const auto image = decodeCropped(picture, kWallpaperWidth, kWallpaperHeight);
     return image && writeWhole(target, encodeTga(*image));
 }
 

@@ -46,6 +46,10 @@ public:
     // Reads the picture, keeps its middle part with the shape width:height and scales it to
     // exactly width × height. Nothing when the file is not a picture WIC can read.
     std::optional<DecodedImage> decodeCropped(const std::filesystem::path& file, int width, int height);
+
+    // Makes a 1920 × 1080 TGA wallpaper from a picture chosen by the player.
+    // Slow (disk and image decoding): never call it on the UI thread.
+    bool makeWallpaper(const std::filesystem::path& picture, const std::filesystem::path& target);
 };
 
 // The core port: picture -> 400 × 560 cover (5:7), or 1240 × 400 banner (31:10) -> TGA file.

@@ -25,7 +25,7 @@ Hurbex est un launcher de jeux gratuit et open source (MIT) pour Windows 10 et 1
 
 | Principe | Ce que ça veut dire |
 |---|---|
-| Local d'abord | Tout marche hors ligne ; Internet sert seulement aux jaquettes, aux prix et aux amis |
+| Local d'abord | Tout marche hors ligne ; la rubrique À la une lit son cache local, et les flux ne sont actualisés qu'à l'ouverture d'Alertes ou de la page À la une |
 | Léger | Fluide sur un PC modeste, presque rien en mémoire pendant qu'on joue |
 | Seulement les jeux installés | Jamais la liste des jeux possédés |
 | Respect des jeux et des joueurs | Aucune injection dans un jeu, aucun contournement d'anti-triche ou de protection |
@@ -63,7 +63,11 @@ active de la mémoire des autres launchers et les amis intégrés.
   10 boutiques + un dossier local, lancement direct, launchers fermés automatiquement, badge de
   mise à jour, fiche et propriétés, sessions et récap, FPS et HUD, sauvegardes, recherche,
   collections, statistiques, profil local avec badges, icône de la barre des tâches et
-  notifications, statut Discord, paramètres, anglais et français, sons, mises à jour d'Hurbex.
+  notifications, statut Discord, liens de boutiques, date/heure locale et batterie si disponible,
+  panneau d'actualités sur l'Accueil et page Actu Geek dédiée avec des widgets activables par
+  thème (Hardware, Jeux vidéo, Comics, Anime/Manga, Films et Tech), alimentés par des flux
+  RSS/Atom de médias, paramètres, navigation à la manette XInput, anglais et français, sons,
+  mises à jour d'Hurbex.
 - **v1.1 (vers fin janvier 2027)** — connexion avec Discord ou avec un e-mail et un mot de passe, profil en ligne, amis (dont amis
   Discord et Steam), chat, invitations, parties prévues, comptes de boutique liés, wishlist avec
   la meilleure offre légale, vue Étagère.
@@ -121,6 +125,9 @@ La colonne Version dit quand une exigence arrive.
 | F-BI-11 | Fond d'ambiance aux couleurs de la jaquette | v1 |
 | F-BI-12 | Barre de raccourcis : Jouer, clic droit, recherche, lien vers tous les raccourcis | v1 |
 | F-BI-13 | Colonne des amis connectés | v1.1 |
+| F-BI-14 | L'en-tête affiche la date et l'heure locales, ainsi que le pourcentage et l'état de charge de la batterie si disponibles | v1 |
+| F-BI-15 | Le bouton « Alertes » de l'Accueil ouvre un panneau filtré par catégorie ; une rubrique « À la une » sous les jeux affiche jusqu'à sept articles récents issus de flux RSS/Atom, leurs miniatures fournies par les flux et les actions Enregistrer, Pas intéressé et Lire. Les articles s'ouvrent dans le navigateur système et le cache fonctionne hors ligne | v1 |
+| F-BI-16 | La page « À la une » propose des widgets personnalisables Jeux vidéo, Hardware, Comics, Anime/Manga, Films, Tech, Culture geek et Benchmarks Gaming ; ajout de flux RSS/Atom et de favoris de sites par catégorie. Trois chaînes YouTube de benchmarks sont recommandées par défaut. Préférences et actions conservées localement ; aucun scraping | v1 |
 
 ### 6.3 Recherche
 | ID | Exigence | Version |
@@ -140,6 +147,7 @@ La colonne Version dit quand une exigence arrive.
 | F-LA-07 | Badge « MISE À JOUR » pour les boutiques qui l'indiquent ; Jouer devient « Mettre à jour » et ouvre la boutique sur la bonne page | v1 |
 | F-LA-08 | Page Plateformes : par boutique, jeux installés, dossier, inclure ou non, « Analyser à nouveau » | v1 |
 | F-LA-09 | Liaison facultative des comptes (Steam, Battle.net, Epic) ou pseudo saisi à la main, pour le jeu en ligne | v1.1 |
+| F-LA-10 | La Boutique liste des sites officiels et des liens HTTPS personnalisés gardés localement ; ils s'ouvrent dans le navigateur, et les boutiques installent les jeux | v1 |
 
 ### 6.5 Session de jeu
 | ID | Exigence | Version |
@@ -225,7 +233,7 @@ jamais une promesse que le jeu ne peut pas tenir.
 | ID | Exigence | Version |
 |---|---|---|
 | F-PA-01 | Bibliothèque : vue, boutiques, dossiers, copie des sauvegardes, jeux masqués, analyse au démarrage, infos en ligne | v1 |
-| F-PA-02 | Apparence : taille de l'interface (Auto, Normale, Grande, Très grande) ; un seul réglage d'animations (Complètes, Réduites, Aucune), choisi seul sur PC modeste ; fond d'ambiance et sa force ; sons d'interface | v1 |
+| F-PA-02 | Apparence : taille de l'interface (Auto, Normale, Grande, Très grande) ; un seul réglage d'animations (Complètes, Réduites, Aucune), choisi seul sur PC modeste ; fond d'ambiance et sa force ; image fixe facultative pour l'Accueil, gardée localement ; sons d'interface | v1 |
 | F-PA-03 | Jeu : quand un jeu se lance (En veille ou Fermer), HUD par défaut et sa position, récap, launchers seulement si besoin, les fermer après la partie, bouton fermer, démarrer hors ligne, lancer avec Windows | v1 |
 | F-PA-04 | Amis et confidentialité : qui peut m'inviter, montrer à quoi je joue, partager mes badges, statut Discord, wishlist visible | v1 (social en v1.1) |
 | F-PA-05 | Raccourcis clavier listés | v1 |
@@ -265,7 +273,7 @@ Une version qui dépasse un budget de performance ne sort pas.
 | NF-PE-04 | Performance | Mode PC modeste automatique : flou en temps réel et inclinaison des cartes coupés |
 | NF-CO-01 | Compatibilité | Windows 10 et 11, 64 bits ; 2 cœurs, 4 Go de RAM, GPU Direct3D 11 (niveau 10_0) |
 | NF-CO-02 | Compatibilité | Installation par utilisateur, sans droits administrateur |
-| NF-AC-01 | Accessibilité | Tout est utilisable au clavier ; vrais boutons et liens, libellés pour les lecteurs d'écran |
+| NF-AC-01 | Accessibilité | Tous les écrans sont navigables au clavier ou avec une manette XInput (croix/stick gauche, A pour valider, B pour revenir ; chaque autre bouton a un rôle par défaut : X menu du jeu, Y recherche, LB/RB onglets, LT/RT et stick droit pour défiler, Start paramètres, View notifications, L3 accueil, R3 profil). Les manettes Xbox et compatibles XInput fonctionnent en USB ou Bluetooth ; DualShock 4 et DualSense passent par DS4Windows, lancé seulement si une manette Sony est détectée. La saisie de texte demande toujours un clavier physique ; les appareils HID/DirectInput non XInput ne sont pas inclus au départ |
 | NF-AC-02 | Accessibilité | Respect du réglage Windows « réduire les animations » ; contraste du texte d'au moins 4,5:1 |
 | NF-IN-01 | Langues | Aucun texte en dur ; anglais et français complets |
 | NF-SE-01 | Sécurité | Aucune clé secrète dans l'appli ni dans le dépôt public ; appels aux API par une fonction serveur |
@@ -288,6 +296,11 @@ La v1 est acceptée quand tous ces scénarios passent sur 3 PC modestes, de bout
 - Jouer 30 minutes : Hurbex reste à 25 Mo ou moins, le récap affiche la bonne durée, les FPS, la sauvegarde copiée et la mémoire libérée
 - Restaurer une ancienne sauvegarde : le jeu la charge, et la sauvegarde précédente existe toujours en copie
 - Un jeu Steam qui demande une mise à jour affiche le badge, et « Mettre à jour » ouvre Steam au bon endroit
+- La Boutique ouvre les sites officiels et les liens HTTPS enregistrés dans le navigateur ; les liens non HTTPS sont refusés
+- Le bouton « Alertes » affiche des articles RSS/Atom filtrés ; jusqu'à sept articles récents par catégorie apparaissent dans la rubrique « À la une » sous les jeux, avec miniatures en cache et actions Enregistrer, Pas intéressé et Lire fonctionnelles
+- La page « À la une » mémorise les widgets, flux RSS/Atom personnalisés, favoris de sites et actions sur les articles ; les favoris s'ouvrent dans le navigateur système et aucune page n'est extraite
+- Benchmarks Gaming propose les trois chaînes YouTube recommandées et accepte d'autres flux ou liens de sites catégorisés
+- L'en-tête affiche la date et l'heure locales et, si elle existe, la batterie et son état de charge
 - Retrouver un jeu parmi 100 avec / ou Ctrl K et le lancer en moins de 3 secondes
 - Masquer un jeu, annuler, le masquer à nouveau, le retrouver dans « Masqués »
 - Fermer la fenêtre : Hurbex passe dans la barre des tâches ; relancer un jeu récent depuis son menu

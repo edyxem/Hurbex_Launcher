@@ -50,6 +50,7 @@ bool SettingsViewModel::bind(Rml::Context& context) {
     ctor.Bind("saves_auto", &savesAuto_);
     ctor.Bind("scan_on_start", &scanOnStart_);
     ctor.Bind("metadata_online", &metadataOnline_);
+    ctor.Bind("wallpaper_selected", &wallpaperSelected_);
     ctor.Bind("update_check", &updateCheck_);
     ctor.Bind("app_version", &version_);
     if (auto row = ctor.RegisterStruct<FolderRowVM>()) {
@@ -91,6 +92,8 @@ bool SettingsViewModel::bind(Rml::Context& context) {
     ctor.BindEventCallback("rescan", &SettingsViewModel::onRescan, this);
     ctor.BindEventCallback("toggle_launcher", &SettingsViewModel::onLauncher, this);
     ctor.BindEventCallback("go", &SettingsViewModel::onGo, this);
+    ctor.BindEventCallback("choose_wallpaper", &SettingsViewModel::onChooseWallpaper, this);
+    ctor.BindEventCallback("reset_wallpaper", &SettingsViewModel::onResetWallpaper, this);
     model_ = ctor.GetModelHandle();
     return true;
 }
@@ -109,6 +112,7 @@ void SettingsViewModel::refresh() {
     savesAuto_ = readSwitch(storage_.setting(key(kSavesAuto)), true);
     scanOnStart_ = readSwitch(storage_.setting(key(kScanOnStart)), true);
     metadataOnline_ = readSwitch(storage_.setting(key(kMetadataOnline)), true);
+    wallpaperSelected_ = validWallpaperId(storage_.setting(key(kHomeWallpaper)).value_or(""));
     updateCheck_ = readSwitch(storage_.setting(key(kUpdateCheck)), true);
 
     folders_.clear();
@@ -335,6 +339,57 @@ void SettingsViewModel::onLauncher(Rml::DataModelHandle, Rml::Event&, const Rml:
 void SettingsViewModel::onGo(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
     if (const auto screen = screenFromKey(args.empty() ? "" : args[0].Get<Rml::String>())) {
         navigator_.show(*screen);
+    }
+}
+
+void SettingsViewModel::onChooseWallpaper(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+    if (!actions_.chooseHomeWallpaper) {
+        return;
+    }
+    status_ = tr_.tr("settings.wallpaper_working");
+    model_.DirtyVariable("status");
+    actions_.chooseHomeWallpaper([this](bool picked, bool ok, std::string id) {
+        if (!picked) {
+            status_.clear();
+            model_.DirtyVariable("status");
+            return;
+        }
+        if (!ok || !settings::validWallpaperId(id)) {
+            status_ = tr_.tr("settings.wallpaper_failed");
+            model_.DirtyVariable("status");
+            return;
+        }
+
+        const std::string previous = storage_.setting(key(settings::kHomeWallpaper)).value_or("");
+        storage_.setSetting(key(settings::kHomeWallpaper), id);
+        wallpaperSelected_ = true;
+        const auto applied = [this](bool cleaned) {
+            status_ = tr_.tr(cleaned ? "settings.wallpaper_done" : "settings.wallpaper_cleanup_failed");
+            model_.DirtyAllVariables();
+        };
+        if (actions_.applyHomeWallpaper) {
+            actions_.applyHomeWallpaper(id, previous, applied);
+        } else {
+            applied(true);
+        }
+    });
+}
+
+void SettingsViewModel::onResetWallpaper(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+    if (!wallpaperSelected_) {
+        return;
+    }
+    const std::string previous = storage_.setting(key(settings::kHomeWallpaper)).value_or("");
+    storage_.setSetting(key(settings::kHomeWallpaper), "");
+    wallpaperSelected_ = false;
+    const auto reset = [this](bool cleaned) {
+        status_ = tr_.tr(cleaned ? "settings.wallpaper_reset_done" : "settings.wallpaper_cleanup_failed");
+        model_.DirtyAllVariables();
+    };
+    if (actions_.resetHomeWallpaper) {
+        actions_.resetHomeWallpaper(previous, reset);
+    } else {
+        reset(true);
     }
 }
 

@@ -81,7 +81,7 @@ ce qui touche Windows, le disque, le réseau ou une boutique s'y branche par une
 | `Events.h`, `EventBus.h` | Tous les événements entre modules ; publication / abonnement sûrs entre fils |
 | `PlatformRegistry.h` | Le registre des boutiques |
 | `Utf8Path.h` | Chemins avec accents lus dans le registre ou le JSON |
-| `ports/` | Les interfaces que le monde extérieur implémente : `IPlatform`, `IStorage`, `ISystem`, `INetwork`, `IFolderWatcher`, `IStartupEntries`, `ICoverImages`, `IShareCard`, `IFilePicker`, `ISignatureCheck` |
+| `ports/` | Les interfaces que le monde extérieur implémente : `IPlatform`, `IStorage`, `ISystem` (dont l'état facultatif de la batterie), `INetwork`, `IFolderWatcher`, `IStartupEntries`, `ICoverImages`, `IShareCard`, `IFilePicker`, `ISignatureCheck` |
 
 ### `src/services` — la logique
 
@@ -92,6 +92,7 @@ ce qui touche Windows, le disque, le réseau ou une boutique s'y branche par une
 | `sessions/` | `SessionService` (chaque session, temps total), `PlayStats` (statistiques), `Progress` (XP, niveaux, badges) |
 | `saves/` | `SaveService` : copie, restauration avec copie de sécurité obligatoire, garder 5/10/20 copies |
 | `metadata/` | `MetadataService` : nom, description, genres, jaquette et bannière par la fonction Supabase, en cache local (marche hors ligne une fois récupéré) |
+| `news/` | `NewsService` : actualités récentes des flux RSS/Atom publics de médias, gardées en cache local et disponibles hors ligne |
 | `notifications/` | `NotificationService` |
 | `startup/` | `LauncherStartupService` : launchers lancés avec Windows, désactivés ou réactivés seulement sur demande |
 | `export/` | `DataExport` : les données du joueur en JSON et CSV |
@@ -123,9 +124,10 @@ Toutes ne détectent que les jeux **installés**, à partir des fichiers locaux 
 | Dossier | Contenu |
 |---|---|
 | `sqlite/` | `SqliteStorage` (`IStorage`) : schéma versionné avec migrations, mode WAL |
-| `windows/` | `WindowsSystem` (`ISystem` : processus, registre, liens, lancement en administrateur quand Windows l'exige), `AppPaths`, `SingleInstance`, `ProcessWatcher`, `FolderWatcher`, `StartupEntries`, `TrayIcon`, `FilePicker`, `ProcessStats`, `EcdsaSignatureCheck` (`ISignatureCheck` : signatures des mises à jour, ECDSA P-256 avec CNG) |
+| `windows/` | `WindowsSystem` (`ISystem` : processus, registre, liens, état de la batterie, lancement en administrateur quand Windows l'exige), `AppPaths`, `SingleInstance`, `ProcessWatcher`, `FolderWatcher`, `StartupEntries`, `TrayIcon`, `FilePicker`, `ProcessStats`, `EcdsaSignatureCheck` (`ISignatureCheck` : signatures des mises à jour, ECDSA P-256 avec CNG) |
 | `http/` | `WinHttpNetwork` (`INetwork`) : HTTPS sur un fil dédié, avec le TLS de Windows |
-| `images/` | `WicImageDecoder` et `WicCoverImages` (jaquettes, WIC), `ShareCardRenderer` (image de partage, Direct2D + DirectWrite) |
+| `rss/` | `XmlRssParser` (`INewsFeedParser`) : parsing RSS/Atom borné avec XmlLite ; les descriptions et le corps des articles sont ignorés |
+| `images/` | `WicImageDecoder` et `WicCoverImages` (jaquettes et fonds d'écran 1920 × 1080, WIC), `ShareCardRenderer` (image de partage, Direct2D + DirectWrite) |
 | `audio/` | `SoundPlayer` (miniaudio, sons préchargés) |
 | `presentmon/`, `discord/` | `FpsMonitor` (FPS sans injection) et `DiscordPresence` (statut Discord) : prévus, squelettes pour l'instant |
 
@@ -133,7 +135,7 @@ Toutes ne détectent que les jeux **installés**, à partir des fichiers locaux 
 
 | Chemin | Contenu |
 |---|---|
-| `src/ui/*ViewModel` | Un modèle de vue par écran : Home, Game, Session, Stats, Profile, Settings, Platforms, Welcome, Notifications, Palette (recherche), Nav (en-tête) |
+| `src/ui/*ViewModel` | Un modèle de vue par écran : Home, Game, Session, Stats, Store, Actu Geek, Profile, Settings, Platforms, Welcome, Notifications, Palette (recherche), Nav (en-tête et état du système) |
 | `src/ui/Translator`, `TranslatingSystemInterface` | Chargent `ui/i18n/<langue>.json` et traduisent tous les textes des écrans |
 | `src/ui/logic/` | Règles pures, testées : couleurs, niveau d'animation, taille de l'interface, filtres, déplacement des cartes, menus, cas difficiles… |
 | `src/app/main.cpp` | Ouvre la fenêtre, charge les polices et les traductions, fait tourner la boucle de rendu à la demande |
@@ -148,13 +150,14 @@ Presque tout vit sur le PC du joueur ; le serveur ne garde que ce qui doit être
 |---|---|---|
 | Où | `%LOCALAPPDATA%\Hurbex\hurbex.db` (mode démo : `demo.db`) | Postgres, offre gratuite, région UE |
 | Quand | v1 | v1 : seulement les fonctions serveur (elles gardent les clés d'API) ; v1.1 : comptes et social |
-| Contenu | Les jeux et les choix du joueur (favori, masqué, ordre), sessions, temps de jeu, FPS, copies de sauvegarde, notes, collections, réglages, cache des infos des jeux | Profils, amitiés, présence, messages, invitations, parties prévues, wishlist |
+| Contenu | Les jeux et les choix du joueur (favori, masqué, ordre), sessions, temps de jeu, FPS, copies de sauvegarde, notes, collections, réglages et préférences de thèmes, cache des infos des jeux et des titres d'actualité | Profils, amitiés, présence, messages, invitations, parties prévues, wishlist |
 | Code | `src/adapters/sqlite` (implémente `IStorage`) | `supabase/migrations`, `supabase/functions`, `src/services/social` |
 | Sécurité | Fichier local, mode WAL | Row Level Security sur chaque table : un joueur ne lit que ses données et ce que ses amis partagent |
 | Hors ligne | Tout marche | Le social revient tout seul |
 
-À côté de la base, `%LOCALAPPDATA%\Hurbex` contient `covers/` (jaquettes et bannières
-téléchargées ou choisies) et `saves/` (copies des sauvegardes des jeux).
+À côté de la base, `%LOCALAPPDATA%\Hurbex` contient `covers/` (jaquettes et bannières téléchargées
+ou choisies), `wallpapers/` (l'image convertie du fond de l'Accueil) et `saves/` (copies des
+sauvegardes des jeux).
 
 **Clés.** Les clés d'API secrètes (SteamGridDB, IGDB/Twitch, GG.deals) sont des secrets Supabase,
 jamais dans le dépôt ni dans l'appli. L'appli ne contient que l'adresse publique de Supabase et
@@ -168,13 +171,18 @@ la clé « anon » (`assets/online.json`) ; un fichier vide garde Hurbex entièr
 | Nom, description, genres | API de la boutique Steam (texte officiel, en français aussi, sans clé) ; IGDB en secours — par la fonction `metadata` |
 | Jaquettes et bannières | SteamGridDB (« grids » et « heroes »), par la fonction `metadata` |
 | Prix et promos (v1.1) | GG.deals, cité avec un lien, par la fonction `deals` |
+| Titres d'actualités | Flux RSS/Atom publics de médias et de chaînes YouTube, ainsi que les flux ajoutés par le joueur |
 | Emplacement des sauvegardes | Le dossier indiqué par le joueur ; le manifeste communautaire de Ludusavi est prévu |
 | Compte (v1.1) | Supabase Auth : Discord OAuth2, ou e-mail et mot de passe |
 | Amis Discord (v1.1) | Discord, par la connexion Discord |
 | Temps de jeu, sessions, FPS | Mesurés par Hurbex |
 
-Chaque réponse est gardée en cache : une fiche ou une jaquette n'est téléchargée qu'une fois,
-puis marche hors ligne.
+Les fiches et jaquettes sont gardées en cache ; le journal de l'Accueil lit les titres en cache au
+démarrage. Les flux RSS/Atom sont actualisés à l'ouverture d'Alertes ou de la page À la une. Les
+miniatures fournies par les flux sont converties en fichiers TGA locaux par WIC sur un fil de
+travail. Les flux personnalisés, favoris de sites, préférences des widgets et actions sur les
+articles restent dans la base locale. Le texte des articles n'est pas copié ; les favoris de sites
+s'ouvrent dans le navigateur système sans extraction des pages.
 
 ## 5. Dépendances
 
@@ -190,8 +198,8 @@ Bibliothèques C++, installées par vcpkg à la première compilation (versions 
 | stb | Chargement d'images du backend RmlUi ; décodage Vorbis | Domaine public / MIT |
 | Catch2 | Tests | BSL-1.0 |
 
-Fournis par Windows (rien à livrer) : Win32, Direct3D 11 / DXGI, WinHTTP, WIC, Direct2D et
-DirectWrite, CNG (signatures des mises à jour), ETW. Prévu : PresentMon (FPS, MIT).
+Fournis par Windows (rien à livrer) : Win32, Direct3D 11 / DXGI, WinHTTP, XmlLite, WIC, Direct2D
+et DirectWrite, CNG (signatures des mises à jour), ETW. Prévu : PresentMon (FPS, MIT).
 
 Autres fichiers livrés : polices Anybody, Rubik et Oxanium (SIL OFL 1.1, `assets/fonts`), sons
 (CC0 et MIT, listés dans `assets/sfx/LICENCES.md`), icônes et images dessinées pour Hurbex (MIT).
@@ -205,6 +213,11 @@ Une nouvelle bibliothèque n'est ajoutée qu'après avoir expliqué pourquoi, sa
 - **Effets pré-dessinés** : le fond d'ambiance est la jaquette réduite puis agrandie (un flou
   gratuit) ; le verre des cartes est une image pré-dessinée au lieu de dégradés sur chaque carte ;
   pas de MSAA.
+- **Fond fixe de l'Accueil** : une image est convertie une fois en 1920 × 1080 et affichée sous
+  le voile existant. Aucun décodeur vidéo ni animation continue en arrière-plan.
+- **Widgets Actualités** : le journal de l'Accueil affiche le cache local ; les requêtes RSS/Atom,
+  lectures du cache et conversions WIC de miniatures tournent hors du fil UI. Les miniatures sont
+  limitées en taille, les préférences restent locales et les titres en cache sont disponibles hors ligne.
 - **Veille pendant un jeu** : la fenêtre est cachée, le rendu s'arrête, la mémoire est rendue à
   Windows ; tout revient du cache disque après la partie.
 - **Taille de l'interface** : unités dp, multipliées par l'échelle de Windows et par le réglage

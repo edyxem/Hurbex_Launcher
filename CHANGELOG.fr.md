@@ -22,6 +22,12 @@ Ce qui change dans chaque version d'Hurbex, pour les joueurs. Format inspiré de
 - Copies des sauvegardes après chaque session, restauration avec copie de sécurité.
 - Jaquettes et infos des jeux par des API officielles, gardées sur le PC pour le hors ligne.
 - Paramètres, dont la taille de l'interface pour les grands écrans et un seul réglage d'animations.
+- Navigation à la manette XInput sur tous les écrans, chaque bouton a un rôle : croix/stick gauche
+  pour se déplacer, A valider, B retour, X menu du jeu, Y recherche, LB/RB onglet précédent/suivant,
+  LT/RT page précédente/suivante, stick droit pour défiler, Start paramètres, View notifications,
+  L3 accueil, R3 profil. Les manettes Xbox et compatibles XInput fonctionnent en USB ou Bluetooth ; DS4Windows
+  ne démarre que si une manette Sony est détectée et que son exécutable est installé à un
+  emplacement reconnu. La saisie de texte demande toujours un clavier physique.
 - Anglais et français, sons d'interface, icône dans la barre des tâches.
 - Export des données du joueur en JSON et CSV.
 - Écran de démarrage : le logo Hurbex apparaît en fondu sur fond noir pendant le chargement, au lieu d'une fenêtre blanche.

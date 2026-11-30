@@ -79,7 +79,7 @@ touches Windows, the disk, the network or a store plugs into it through an inter
 | `Events.h`, `EventBus.h` | Every event between modules; thread-safe publish / subscribe |
 | `PlatformRegistry.h` | The registry of the stores |
 | `Utf8Path.h` | Paths with accents read from the registry or JSON |
-| `ports/` | The interfaces the outside world implements: `IPlatform`, `IStorage`, `ISystem`, `INetwork`, `IFolderWatcher`, `IStartupEntries`, `ICoverImages`, `IShareCard`, `IFilePicker`, `ISignatureCheck` |
+| `ports/` | The interfaces the outside world implements: `IPlatform`, `IStorage`, `ISystem` (including optional battery status), `INetwork`, `IFolderWatcher`, `IStartupEntries`, `ICoverImages`, `IShareCard`, `IFilePicker`, `ISignatureCheck` |
 
 ### `src/services` — the logic
 
@@ -90,6 +90,7 @@ touches Windows, the disk, the network or a store plugs into it through an inter
 | `sessions/` | `SessionService` (each session, total playtime), `PlayStats` (statistics), `Progress` (XP, levels, badges) |
 | `saves/` | `SaveService`: copy, restore with a mandatory safety copy, keep 5/10/20 copies |
 | `metadata/` | `MetadataService`: name, description, genres, cover and banner through the Supabase function, cached locally (works offline once fetched) |
+| `news/` | `NewsService`: recent stories from public publisher RSS/Atom feeds, cached locally and shown offline |
 | `notifications/` | `NotificationService` |
 | `startup/` | `LauncherStartupService`: store launchers started with Windows, turned off or on only on request |
 | `export/` | `DataExport`: the player's data as JSON and CSV |
@@ -121,9 +122,10 @@ All detect **installed** games only, from the store's own local files.
 | Folder | Content |
 |---|---|
 | `sqlite/` | `SqliteStorage` (`IStorage`): versioned schema with migrations, WAL mode |
-| `windows/` | `WindowsSystem` (`ISystem`: processes, registry, URIs, start as administrator when Windows requires it), `AppPaths`, `SingleInstance`, `ProcessWatcher`, `FolderWatcher`, `StartupEntries`, `TrayIcon`, `FilePicker`, `ProcessStats`, `EcdsaSignatureCheck` (`ISignatureCheck`: update signatures, ECDSA P-256 with CNG) |
+| `windows/` | `WindowsSystem` (`ISystem`: processes, registry, URIs, battery status, start as administrator when Windows requires it), `AppPaths`, `SingleInstance`, `ProcessWatcher`, `FolderWatcher`, `StartupEntries`, `TrayIcon`, `FilePicker`, `ProcessStats`, `EcdsaSignatureCheck` (`ISignatureCheck`: update signatures, ECDSA P-256 with CNG) |
 | `http/` | `WinHttpNetwork` (`INetwork`): HTTPS on a dedicated thread, with Windows' own TLS |
-| `images/` | `WicImageDecoder` and `WicCoverImages` (covers, WIC), `ShareCardRenderer` (share card, Direct2D + DirectWrite) |
+| `rss/` | `XmlRssParser` (`INewsFeedParser`): bounded RSS/Atom parsing with Windows XmlLite; descriptions and article bodies are ignored |
+| `images/` | `WicImageDecoder` and `WicCoverImages` (covers and 1920 × 1080 wallpapers, WIC), `ShareCardRenderer` (share card, Direct2D + DirectWrite) |
 | `audio/` | `SoundPlayer` (miniaudio, preloaded sounds) |
 | `presentmon/`, `discord/` | `FpsMonitor` (FPS without injection) and `DiscordPresence` (Discord status): planned, skeletons today |
 
@@ -131,7 +133,7 @@ All detect **installed** games only, from the store's own local files.
 
 | Path | Content |
 |---|---|
-| `src/ui/*ViewModel` | One view-model per screen: Home, Game, Session, Stats, Profile, Settings, Platforms, Welcome, Notifications, Palette (search), Nav (header) |
+| `src/ui/*ViewModel` | One view-model per screen: Home, Game, Session, Stats, Store, Actu Geek, Profile, Settings, Platforms, Welcome, Notifications, Palette (search), Nav (header and system status) |
 | `src/ui/Translator`, `TranslatingSystemInterface` | Load `ui/i18n/<language>.json` and translate every text of the screens |
 | `src/ui/logic/` | Pure rules, unit-tested: colours, animation level, interface size, filters, card drag, menus, difficult cases… |
 | `src/app/main.cpp` | Opens the window, loads fonts and translations, runs the render-on-demand loop |
@@ -146,13 +148,13 @@ Almost everything lives on the player's PC; the server only keeps what must be s
 |---|---|---|
 | Where | `%LOCALAPPDATA%\Hurbex\hurbex.db` (demo mode: `demo.db`) | Postgres, free tier, EU region |
 | When | v1 | v1: server functions only (they keep the API keys); v1.1: accounts and social |
-| Content | Games and the player's choices (favorite, hidden, order), sessions, playtime, FPS, save copies, notes, collections, settings, cache of game information | Profiles, friendships, presence, messages, invitations, planned games, wishlist |
+| Content | Games and the player's choices (favorite, hidden, order), sessions, playtime, FPS, save copies, notes, collections, settings and topic preferences, cache of game information and news headlines | Profiles, friendships, presence, messages, invitations, planned games, wishlist |
 | Code | `src/adapters/sqlite` (implements `IStorage`) | `supabase/migrations`, `supabase/functions`, `src/services/social` |
 | Security | Local file, WAL mode | Row Level Security on every table: a player only reads their own data and what friends share |
 | Offline | Everything works | Social features come back by themselves |
 
-Next to the database, `%LOCALAPPDATA%\Hurbex` holds `covers/` (downloaded and chosen covers and banners) and
-`saves/` (copies of game saves).
+Next to the database, `%LOCALAPPDATA%\Hurbex` holds `covers/` (downloaded and chosen covers and banners),
+`wallpapers/` (the converted Home background image), and `saves/` (copies of game saves).
 
 **Keys.** The secret API keys (SteamGridDB, IGDB/Twitch, GG.deals) are Supabase secrets, never in
 the repository or the app. The app only ships the public Supabase address and "anon" key
@@ -166,12 +168,17 @@ the repository or the app. The app only ships the public Supabase address and "a
 | Name, description, genres | Steam store API (official text, French included, no key); IGDB as a fallback — through the `metadata` function |
 | Covers and banners | SteamGridDB ("grids" and "heroes"), through the `metadata` function |
 | Prices and deals (v1.1) | GG.deals, credited with a link, through the `deals` function |
+| News headlines | Public RSS/Atom feeds from publishers and YouTube channel feeds, plus the player's custom feeds |
 | Save locations | The folder set by the player; Ludusavi's community manifest is planned |
 | Account (v1.1) | Supabase Auth: Discord OAuth2, or e-mail and password |
 | Discord friends (v1.1) | Discord, through the Discord login |
 | Playtime, sessions, FPS | Measured by Hurbex |
 
-Every answer is cached: a game page or a cover is downloaded once, then works offline.
+Game pages and covers are cached; the Home newspaper reads cached headlines at startup. RSS/Atom
+feeds refresh when Alerts or the Featured page is opened. Feed-provided thumbnails are converted
+to local TGA files by WIC on a worker thread. Custom feed URLs, website bookmarks, widget
+preferences and article actions stay in the local database. Article text is not copied and regular
+website bookmarks are opened in the system browser without scraping.
 
 ## 5. Dependencies
 
@@ -187,8 +194,8 @@ C++ libraries, installed by vcpkg at the first build (versions pinned by `builti
 | stb | Image loading in the RmlUi backend; Vorbis decoding | Public domain / MIT |
 | Catch2 | Tests | BSL-1.0 |
 
-Provided by Windows (nothing to ship): Win32, Direct3D 11 / DXGI, WinHTTP, WIC, Direct2D and
-DirectWrite, CNG (update signatures), ETW. Planned: PresentMon (FPS, MIT).
+Provided by Windows (nothing to ship): Win32, Direct3D 11 / DXGI, WinHTTP, XmlLite, WIC, Direct2D
+and DirectWrite, CNG (update signatures), ETW. Planned: PresentMon (FPS, MIT).
 
 Other shipped material: fonts Anybody, Rubik and Oxanium (SIL OFL 1.1, `assets/fonts`), sounds
 (CC0 and MIT, listed in `assets/sfx/LICENCES.md`), icons and images drawn for Hurbex (MIT).
@@ -201,6 +208,11 @@ A new library is only added after explaining why, its licence and its size.
   or data changed.
 - **Pre-drawn effects**: the ambient background is the cover shrunk then enlarged (a free blur);
   the glass of the cards is one pre-drawn picture instead of gradients on every card; no MSAA.
+- **Static Home wallpaper**: an image is converted once to 1920 × 1080 and shown beneath the
+  existing vignette. No video decoder or continuous background animation is used.
+- **News widgets**: the Home newspaper renders local cache; RSS/Atom requests, cache reads and WIC
+  thumbnail conversion run off the UI thread. Feed thumbnails are size-limited, topic preferences
+  stay local, and cached headlines remain available offline.
 - **Sleep during a game**: the window is hidden, rendering stops, the memory is given back to
   Windows; everything comes back from the disk cache after the game.
 - **Interface size**: dp units, multiplied by Windows' scale and by the player's interface size

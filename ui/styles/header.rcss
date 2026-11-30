@@ -46,6 +46,22 @@ body#header-doc {
 #header .nav:hover .small, #header .nav.active .small { opacity: 1; }
 #header .spacer { flex: 1; }
 
+/* Local time, date and battery state; no periodic rendering between minute changes. */
+#header .device-status {
+    display: flex;
+    align-items: center;
+    gap: 14dp;
+    margin-right: 10dp;
+    color: #a3a3a3;
+    font-size: 11dp;
+}
+#header .device-status .clock { display: flex; align-items: center; gap: 7dp; }
+#header .device-status .clock .icon { width: 16dp; height: 16dp; opacity: 0.72; }
+#header .device-status .time { color: #f2f2f2; font-family: Oxanium; font-weight: 700; font-size: 13dp; }
+#header .device-status .date { margin-top: 2dp; font-size: 10dp; }
+#header .device-status .battery { display: flex; align-items: center; gap: 5dp; }
+#header .device-status .battery .icon { width: 13dp; height: 13dp; }
+
 /* Search everywhere (Ctrl K). */
 #header .command {
     display: flex;
@@ -121,6 +137,25 @@ body#header-doc {
 }
 #header .avatar:hover { transform: scale(1.08); }
 #header .avatar.active { border: 2dp #a3a3a3; }
+
+#controller-notice {
+    position: absolute;
+    top: 76dp;
+    right: 24dp;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 14dp;
+    max-width: 520dp;
+    padding: 12dp 16dp;
+    border: 1dp #555;
+    border-radius: 12dp;
+    background-color: #161616;
+    color: #f2f2f2;
+    font-size: 13dp;
+    cursor: pointer;
+}
+#controller-notice .dismiss { color: #a3a3a3; font-size: 18dp; }
 
 /* Easter egg: a click on the logo spins it twice around (and goes home). */
 @keyframes wordspin {

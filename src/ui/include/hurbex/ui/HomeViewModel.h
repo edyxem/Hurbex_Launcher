@@ -10,6 +10,7 @@
 // are computed by the library service (LibraryQuery.h), not here.
 
 #include "hurbex/launch/LaunchService.h"
+#include "hurbex/core/News.h"
 #include "hurbex/library/GameSettings.h"
 #include "hurbex/library/LibraryQuery.h"
 #include "hurbex/library/LibraryService.h"
@@ -130,6 +131,22 @@ struct FilterChipVM {
     Rml::String name;
 };
 
+struct NewsCategoryVM {
+    Rml::String key;
+    Rml::String label;
+};
+
+struct NewsArticleVM {
+    Rml::String title;
+    Rml::String source;
+    Rml::String date;
+    Rml::String language;
+    Rml::String url;
+    Rml::String image;
+    bool saved = false;
+    bool read = false;
+};
+
 class HomeViewModel {
 public:
     HomeViewModel(LibraryService& library, LaunchService& launch, SessionService& sessions, const Translator& tr);
@@ -163,6 +180,17 @@ public:
     void setInfoLookup(std::function<GameInfo(const GameId&)> lookup) { infoLookup_ = std::move(lookup); }
     // Shows the list of all keyboard shortcuts (Settings, Shortcuts section); optional.
     void setOpenShortcuts(std::function<void()> open) { openShortcuts_ = std::move(open); }
+    void setNewsActions(std::function<void()> load, std::function<void()> refresh,
+                        std::function<bool(const std::string&)> openLink,
+                        std::function<bool(const std::string&, NewsArticleAction)> articleAction) {
+        loadNews_ = std::move(load);
+        refreshNews_ = std::move(refresh);
+        openNewsLink_ = std::move(openLink);
+        newsArticleAction_ = std::move(articleAction);
+    }
+    void setNewsItems(std::vector<NewsItem> items, bool loading, bool failed);
+    void setNewsLoading(bool loading);
+    void setNewsImage(const std::string& url, const std::string& path);
 
     // Shows the games of this filter ("all", "favorites", "hidden", "c:12"), e.g. from Settings.
     void showFilter(const std::string& key);
@@ -206,6 +234,15 @@ private:
     void onNewCollectionKey(Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList& args);
     void onRoll(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
     void onMove(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
+    void onToggleNews(Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList& args);
+    void onCloseNews(Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList& args);
+    void onSetNewsFilter(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
+    void onRefreshNews(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
+    void onOpenNews(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
+    void onSaveNews(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
+    void onDismissNews(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
+    void onReadNews(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
+    void onOpenNewsPage(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
 
     void play(int index);
     void select(int index);
@@ -227,6 +264,7 @@ private:
     void diceDone();
     void showToast(const Rml::String& text);
     [[nodiscard]] HomeSheetVM sheetFor(const Game& game);
+    void rebuildNewsItems();
 
     LibraryService& library_;
     LaunchService& launch_;
@@ -259,6 +297,18 @@ private:
     Rml::String toast_;         // short message at the bottom ("The dice chose…")
     int toastTicket_ = 0;
     std::function<void()> openShortcuts_;
+    std::function<void()> loadNews_;
+    std::function<void()> refreshNews_;
+    std::function<bool(const std::string&)> openNewsLink_;
+    std::function<bool(const std::string&, NewsArticleAction)> newsArticleAction_;
+    std::vector<NewsItem> newsData_;
+    std::vector<NewsArticleVM> newsItems_;
+    std::vector<NewsCategoryVM> newsCategories_;
+    Rml::String newsFilter_ = "all";
+    Rml::String newsStatus_;
+    bool newsOpen_ = false;
+    bool newsLoading_ = false;
+    bool newsLoadedOnce_ = false;
     std::function<std::string(const GameId&)> coverLookup_;
     std::function<std::optional<Rgb>(const GameId&)> tintLookup_;
     std::function<GameInfo(const GameId&)> infoLookup_;

@@ -25,6 +25,7 @@
     border-radius: 16dp;
     background-color: #0e0e0e;
 }
+.wallpaper { margin-bottom: 18dp; }
 .row { display: flex; align-items: center; }
 .row .button { margin-left: 8dp; }
 .grow { flex: 1; }

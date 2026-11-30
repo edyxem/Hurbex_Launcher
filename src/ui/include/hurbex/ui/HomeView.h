@@ -14,6 +14,7 @@
 #include <RmlUi/Core/Types.h>
 
 #include <functional>
+#include <string>
 #include <vector>
 
 namespace Rml {
@@ -30,6 +31,7 @@ public:
     HomeView& operator=(const HomeView&) = delete;
 
     void showAmbient(Rgb colour, float seconds) override;
+    void setWallpaper(const std::string& path);
     void revealSelected() override;
     void focusSearch(bool focus) override;
     void focusNewCollection() override;

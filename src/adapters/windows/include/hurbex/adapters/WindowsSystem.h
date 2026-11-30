@@ -17,6 +17,7 @@ std::string toUtf8(std::wstring_view wide);
 
 class WindowsSystem final : public ISystem {
 public:
+    [[nodiscard]] std::optional<BatteryStatus> batteryStatus() const override;
     bool openUri(const std::string& uri) override;
     bool openFolder(const std::filesystem::path& folder) override;
     bool bringToFront(std::uint32_t pid) override;

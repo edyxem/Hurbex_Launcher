@@ -42,6 +42,8 @@ scrollbarvertical sliderbar { background-color: #262626; border-radius: 3dp; }
 
 .muted { color: #a3a3a3; }
 
+*:focus-visible { box-shadow: 0 0 0 2dp #f2f2f2; }
+
 /* Buttons of the mockup: a white pill for the main action, dark pills for the others
    (Rubik semibold, small). */
 button, .button {

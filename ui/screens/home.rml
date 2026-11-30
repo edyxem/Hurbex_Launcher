@@ -13,7 +13,10 @@
       data-class-anim-reduced="animations == 'reduced'" data-class-anim-none="animations == 'none'"
       data-class-settling="settling" data-class-retro="retro" data-class-fast="fast">
     <!-- Ambient background: takes the colour of the selected game (HomeView animates it). -->
-    <div id="ambient"><div id="ambient-shade"></div></div>
+    <div id="ambient">
+        <div id="wallpaper"></div>
+        <div id="ambient-shade"></div>
+    </div>
 
     <!-- Difficult case: empty library (mockup screen Etats). -->
     <div id="empty" data-if="games.size == 0 && query == '' && filter == 'all'">
@@ -98,6 +101,8 @@
                 <div class="grow"></div>
                 <!-- What Hurbex is busy with: a scan, then covers and details. -->
                 <div class="pill activity pop" data-if="activity != ''"><span class="icon i-spinner"></span><span>{{ activity }}</span></div>
+                <div class="pill news-toggle" data-class-on="news_open" data-event-mousedown="news_stop()"
+                     data-event-click="toggle_news()">news.open</div>
                 <div class="sort-wrap">
                     <div class="pill sort" data-event-mousedown="menu_stop()" data-event-click="toggle_sort_menu()">
                         <span>{{ sort_label }}</span><span class="icon alone small i-chevron-down"></span>
@@ -116,6 +121,42 @@
                 </div>
                 <div class="pill dice" data-class-rolling="rolling" data-event-click="roll()"><span class="icon i-dice"></span><span class="label">home.dice</span></div>
                 <span class="counter">{{ counter }}</span>
+            </div>
+
+            <div id="news-panel" data-if="news_open" data-event-mousedown="news_stop()">
+                <div class="news-heading">
+                    <div class="grow">
+                        <div class="news-title">news.alerts_title</div>
+                        <div class="news-subtitle">news.subtitle</div>
+                    </div>
+                    <span class="news-action" data-if="!news_loading" data-event-click="refresh_news()">news.refresh</span>
+                    <span class="news-action close" data-event-click="close_news()">news.close</span>
+                </div>
+                <div class="news-categories">
+                    <span class="news-category" data-for="c : news_categories" data-class-on="news_filter == c.key"
+                          data-event-click="set_news_filter(c.key)">{{ c.label }}</span>
+                </div>
+                <div class="news-loading" data-if="news_loading">news.loading</div>
+                <div class="news-status" data-if="news_status != ''">{{ news_status }}</div>
+                <div class="news-stories">
+                    <div class="news-story" data-for="n : news_items">
+                        <div class="news-story-image" data-if="n.image != ''" data-style-decorator="n.image"></div>
+                        <div class="news-story-content">
+                            <div class="news-story-title">{{ n.title }}</div>
+                            <div class="news-story-meta"><span>{{ n.source }}</span><span data-if="n.date != ''"> · {{ n.date }}</span><span> · {{ n.language }}</span></div>
+                            <div class="news-story-actions">
+                                <span class="news-item-action" data-class-on="n.saved" data-event-click="save_news(n.url)">
+                                    <span data-if="!n.saved">news.save</span><span data-if="n.saved">news.unsave</span>
+                                </span>
+                                <span class="news-item-action" data-event-click="dismiss_news(n.url)">news.not_interested</span>
+                                <span class="news-item-action primary" data-event-click="read_news(n.url)">
+                                    <span data-if="!n.read">news.read</span><span data-if="n.read">news.read_again</span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="news-page-link" data-event-click="open_news_page()">news.open_front_page</div>
             </div>
 
             <div id="filter-empty" class="rise" data-if="games.size == 0 && query == '' && filter != 'all'">
@@ -140,6 +181,7 @@
                      data-class-draggable="can_drag" data-class-drop="drop_target == i"
                      data-event-dragstart="drag_start(i)" data-event-dragover="drag_over(i)"
                      data-event-dragout="drag_over(-1)" data-event-dragdrop="drag_drop(i)" data-event-dragend="drag_end()">
+                    <div class="glass-backdrop"><div class="glass-backdrop-shine"></div></div>
                     <div class="shadow"></div>
                     <div class="reflect" data-style-decorator="game.reflection"><span class="t">{{ game.name }}</span></div>
                     <div class="in" data-style-decorator="game.art">
@@ -182,6 +224,34 @@
                 <div id="letters" data-if="show_letters">
                     <span data-for="l : letters" class="letter" data-class-has="l.has"
                           data-event-click="jump_letter(l.letter)">{{ l.shown }}</span>
+                </div>
+            </div>
+
+            <div id="headline" data-if="games.size > 0">
+                <div class="headline-heading">
+                    <div class="grow">
+                        <div class="headline-title">news.front_page</div>
+                        <div class="headline-subtitle">news.front_page_subtitle</div>
+                    </div>
+                    <span class="headline-link" data-event-click="open_news_page()">news.see_all</span>
+                </div>
+                <div class="headline-stories">
+                    <div class="headline-card" data-for="n : news_items">
+                        <div class="headline-image" data-if="n.image != ''" data-style-decorator="n.image"></div>
+                        <div class="headline-placeholder" data-if="n.image == ''"><span class="icon alone i-news"></span></div>
+                        <div class="headline-card-body">
+                            <div class="headline-card-title">{{ n.title }}</div>
+                            <div class="headline-card-meta">{{ n.source }} · {{ n.date }}</div>
+                            <div class="headline-card-actions">
+                                <span data-class-on="n.saved" data-event-click="save_news(n.url)">
+                                    <span data-if="!n.saved">news.save</span><span data-if="n.saved">news.unsave</span>
+                                </span>
+                                <span data-event-click="dismiss_news(n.url)">news.not_interested</span>
+                                <span class="primary" data-event-click="read_news(n.url)">news.read</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="headline-empty muted" data-if="news_items.size == 0">news.front_page_empty</div>
                 </div>
             </div>
 

@@ -27,6 +27,11 @@ end of their section.
 | 2026-11-27 | **Two ways to log in**, both through Supabase Auth: Discord (the simplest, recommended) or an **e-mail and a password**. Basic protection first (e-mail confirmation, 8 characters minimum, Supabase's rate limits); stronger security later | Not every player uses Discord. Supabase Auth keeps only a hash of the password, Hurbex never stores it |
 | 2026-11-29 | **v1.1 syncs nothing personal**: only the profile, the "Playing" presence and what the player chooses to share go online; the library and the sessions stay on the PC (F-PL-08) | Local first; no sync means no conflict between local and online data |
 | 2026-11-29 | **Beta follow-up (v1.0.x)**: local log, "Report a problem" as a pre-filled GitHub issue the player reads first, crash reports sent only with consent (F-RA-01 to 04) | Beta testers need a simple way to report; no data leaves the PC without their agreement |
+| 2026-11-30 | **Store links only**: built-in official stores plus custom HTTPS links saved locally; open in the system browser, never embed pages or install games | The stores remain responsible for their websites, logins and installations; Hurbex stays light |
+| 2026-11-30 | Show local time/date and battery percentage/charging state when Windows reports a battery | Useful at a glance, without polling continuously or showing a meaningless battery on desktops |
+| 2026-11-30 | **Static Home wallpapers first**: convert a chosen local image to 1920 × 1080; defer video backgrounds until their idle CPU, GPU and memory costs can be evaluated | Personalisation without compromising render-on-demand or adding a video dependency |
+| 2026-11-30 | **Expandable Home news panel**: fetch public publisher RSS/Atom feeds only when opened; show titles, source and date, open the original article in the browser, and cache locally | Useful news without scraping, republishing article text, or covering the game carousel by default |
+| 2026-11-30 | **Actu Geek dashboard**: a dedicated navigation screen with individually enabled Hardware, Gaming, Comics, Anime/Manga, Films and Tech widgets; remember choices locally and use public RSS/Atom headlines | Each player can focus on the subjects they want, without copying article text or adding another service dependency |
 
 ## Technical
 
@@ -45,6 +50,7 @@ end of their section.
 | 2026-11-24 | Installer: **Inno Setup**, per user, without administrator rights; uninstalling keeps the player's data. Not signed yet | Free and open source; MSIX outside the Store needs a paid certificate |
 | 2026-11-27 | **Interface size** setting: Auto (follows the window, up to 125 %), Normal, Large (115 %), Larger (130 %), on top of Windows' scale, reduced when the screens would not fit | Testers found the text too small on some big screens |
 | 2026-11-27 | A game whose executable requires administrator rights is started elevated (Windows confirmation) instead of failing | Some local games refused to start |
+| 2026-11-30 | **Gamepad navigation**: XInput first on all screens (D-pad/left stick, A confirm, B back); DualShock 4 and DualSense use DS4Windows, started only when a Sony controller is detected. No non-XInput HID/DirectInput support or virtual keyboard in this first version | Windows supplies XInput for Xbox-compatible controllers; DS4Windows exposes Sony controllers as virtual Xbox controllers |
 | 2026-11-28 | **Updates of Hurbex made in-house** instead of WinSparkle: the latest GitHub release, an installer signed with ECDSA P-256 (key kept as a GitHub secret, signature checked with Windows' CNG), offered in the header and installed only when the player says so and no game runs | No new library or DLL: Windows already has HTTPS and signature checking. The installer is not code-signed yet, so this signature is what proves it comes from the project |
 | 2026-11-29 | **No Windows code outside the adapters and platforms**, from now on: `core`, `services` and `ui/logic` include no Windows header | Prepares the Linux and macOS port (v2.0): replacing adapters, not rewriting Hurbex |
 | 2026-11-29 | Downloads (v1.5) over **WinHTTP**, not libcurl; libtorrent-rasterbar (BitTorrent) and libarchive (archives), both BSD, to be confirmed after measuring their size | No duplicate HTTP library; the installer must stay under 25 MB |
@@ -54,7 +60,7 @@ end of their section.
 | Date | Decision | Why |
 |---|---|---|
 | 2026-10-25 | **Emulators**: emulated games in the library like any other; one data profile per emulator; Hurbex never provides, downloads or searches for ROMs, BIOS or firmware | Wanted by players; legal only with the player's own files |
-| 2026-11-27 | Emulators planned for **v1.2** | Fits with the gamepad and TV mode |
+| 2026-11-27 | Emulators planned for **v1.2** | Fits with TV mode |
 | 2026-10-25 | **Cloud saves** only for games without a store cloud (local folder, emulators…), never for games already synced (Steam Cloud…); optional, needs an account | Two clouds on the same save would conflict |
 | 2026-11-27 | **Translation of game descriptions** (English ↔ French) after the login (v1.1), through a server function, cached locally; then more interface languages | Many descriptions only exist in English; the key must stay on the server |
 | 2026-11-27 | Translation **moved into v1**, with **MyMemory** (free, no key, no card; 50,000 characters a day with a contact e-mail kept as a server secret). Each translation kept in a shared table (`translations`), so a description is translated once for everyone; marked "translated automatically" in the app | Completely free; the shared table keeps the daily quota enough. Behind one function, so the service can change later (Cloudflare, DeepL) |

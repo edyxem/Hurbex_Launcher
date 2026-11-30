@@ -82,6 +82,7 @@ void PaletteViewModel::rebuild() {
                            tr_.tr("palette.resume_hint")});
     }
     actions.push_back({"stats", tr_.tr("palette.stats"), tr_.tr("palette.stats_hint")});
+        actions.push_back({"actu-geek", tr_.tr("palette.actugeek"), tr_.tr("palette.actugeek_hint")});
     actions.push_back({"profile", tr_.tr("palette.profile"), tr_.tr("palette.profile_hint")});
     actions.push_back({"settings", tr_.tr("palette.settings"), tr_.tr("palette.settings_hint")});
     actions.push_back({"platforms", tr_.tr("palette.platforms"), tr_.tr("palette.platforms_hint")});
@@ -109,6 +110,7 @@ void PaletteViewModel::rebuild() {
             // Icon file per action (assets/icons); path relative to ui/screens/palette.rml.
             const char* icon = e.id == "resume"     ? "play"
                                : e.id == "stats"    ? "stats"
+                               : e.id == "actu-geek" ? "monitor"
                                : e.id == "profile"  ? "trophy"
                                : e.id == "settings" ? "settings"
                                                     : "gamepad";

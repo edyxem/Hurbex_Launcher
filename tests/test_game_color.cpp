@@ -88,8 +88,11 @@ TEST_CASE("Screens: names round-trip, Back goes to the right parent") {
     CHECK_FALSE(screenFromKey("friends")); // v1.1, not a screen of this version
     CHECK(parentScreen(Screen::Game) == Screen::Home);
     CHECK(parentScreen(Screen::Platforms) == Screen::Settings);
+    CHECK(showsHeader(Screen::Store));
+    CHECK_FALSE(showsHeader(Screen::Settings));
     CHECK(showsHeader(Screen::Home));
     CHECK(showsHeader(Screen::Stats));
+    CHECK(showsHeader(Screen::ActuGeek));
     CHECK_FALSE(showsHeader(Screen::Game));
     CHECK_FALSE(showsHeader(Screen::Settings));
     CHECK_FALSE(showsHeader(Screen::Welcome));
@@ -148,6 +151,10 @@ TEST_CASE("Settings values: switches, volume, language") {
     CHECK(readLanguage(std::string("en"), "fr") == "en");
     CHECK(readLanguage(std::string("de"), "fr") == "fr");
     CHECK(readLanguage(std::nullopt, "en") == "en");
+    CHECK(validWallpaperId("1732912345678901"));
+    CHECK_FALSE(validWallpaperId(""));
+    CHECK_FALSE(validWallpaperId("../outside"));
+    CHECK_FALSE(validWallpaperId("1234567890123456789012345"));
 }
 
 #include "hurbex/ui/SettingValues.h"
