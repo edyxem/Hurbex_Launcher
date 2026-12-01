@@ -60,6 +60,13 @@ TEST_CASE("Cover pictures: a real picture becomes a 400 x 560 TGA, a text file i
     in.read(head.data(), 22);
     CHECK(static_cast<unsigned char>(head[20]) > 150); // red channel of the first pixel
     CHECK_FALSE(covers.makeCover(dir.path() / "notes.txt", dir.path() / "bad.tga"));
+
+    // The small pictures of the gallery (Edit the visuals): any size, square corners.
+    REQUIRE(WicCoverImages::makeThumbnail(dir.path() / "red.bmp", dir.path() / "thumb.tga", 150, 210));
+    CHECK(std::filesystem::file_size(dir.path() / "thumb.tga") == 18 + 150 * 210 * 4);
+    CHECK_FALSE(WicCoverImages::makeThumbnail(dir.path() / "notes.txt", dir.path() / "bad-thumb.tga", 150, 210));
+    CHECK_FALSE(WicCoverImages::makeThumbnail(dir.path() / "red.bmp", dir.path() / "zero.tga", 0, 210));
+    CHECK_FALSE(std::filesystem::exists(dir.path() / "bad-thumb.tga")); // nothing half-written
 }
 
 TEST_CASE("Cover corners: transparent outside the rounded corners, untouched inside") {

@@ -58,6 +58,7 @@ std::string urlEncode(const std::string& text);
 // (<supabaseUrl>/functions/v1/metadata) and the anon key. Empty strings when not configured.
 struct OnlineConfig {
     std::string metadataEndpoint;
+    std::string visualsEndpoint; // the gallery of the "Edit the visuals" window (GalleryService.h)
     std::string anonKey;
 };
 [[nodiscard]] OnlineConfig readOnlineConfig(const std::filesystem::path& file);

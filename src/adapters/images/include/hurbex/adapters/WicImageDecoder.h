@@ -53,6 +53,11 @@ class WicCoverImages final : public ICoverImages {
 public:
     bool makeCover(const std::filesystem::path& picture, const std::filesystem::path& target) override;
     bool makeBanner(const std::filesystem::path& picture, const std::filesystem::path& target) override;
+    // A small picture for a list (the gallery of the "Edit the visuals" window): the middle of
+    // `picture` with the shape width:height, scaled down, square corners, as a TGA file.
+    // False when the picture cannot be read or the file cannot be written.
+    static bool makeThumbnail(const std::filesystem::path& picture, const std::filesystem::path& target, int width,
+                              int height);
 
     static constexpr int kWidth = 400;
     static constexpr int kHeight = 560;

@@ -4,10 +4,12 @@
 #include "MemoryStorage.h"
 #include "TempDir.h"
 #include "hurbex/library/CoverService.h"
+#include "hurbex/metadata/GalleryService.h"
 #include "hurbex/metadata/MetadataService.h"
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <format>
 #include <fstream>
 #include <map>
 #include <set>
@@ -147,6 +149,7 @@ TEST_CASE("Metadata: the online config gives the function's address, empty means
     dir.write("online.json", R"({"supabaseUrl":"https://abc.supabase.co/","anonKey":"public"})");
     const auto config = readOnlineConfig(dir.path() / "online.json");
     CHECK(config.metadataEndpoint == "https://abc.supabase.co/functions/v1/metadata");
+    CHECK(config.visualsEndpoint == "https://abc.supabase.co/functions/v1/visuals");
     CHECK(config.anonKey == "public");
     dir.write("empty.json", R"({"supabaseUrl":"","anonKey":""})");
     CHECK(readOnlineConfig(dir.path() / "empty.json").metadataEndpoint.empty());
@@ -447,4 +450,219 @@ TEST_CASE("Visuals: a banner chosen before the first scan; the automatic one is 
     CHECK(w.covers.hasOnlineBanner(game.id));              // the automatic one is ready behind it
     w.covers.resetBanner(game.id);                         // "Original banner", without the network
     CHECK(content(w.covers.banner(game.id)) == "HERO");
+}
+
+// ---- The gallery of the "Edit the visuals" window (GalleryService) ----
+namespace {
+
+const std::string kVisuals = "https://demo.supabase.co/functions/v1/visuals";
+
+std::string pageJson(int count, bool hasMore) {
+    std::string pictures;
+    for (int i = 0; i < count; ++i) {
+        pictures += std::format(
+            R"({}{{"thumb":"https://cdn2.steamgriddb.com/thumb/{}.jpg","url":"https://cdn2.steamgriddb.com/grid/{}.png","width":600,"height":900}})",
+            i == 0 ? "" : ",", i, i);
+    }
+    return std::format(R"({{"kind":"grids","page":0,"hasMore":{},"source":"SteamGridDB","pictures":[{}]}})",
+                       hasMore ? "true" : "false", pictures);
+}
+
+// The gallery wired to the real CoverService, as src/app/main.cpp does.
+struct Gallery {
+    test::TempDir dir;
+    test::FakeNetwork network;
+    test::MemoryStorage storage;
+    CopyingCoverImages images;
+    CoverService covers{storage, images, dir.path() / "covers"};
+    std::vector<VisualKind> thumbKinds;
+    GalleryService gallery{
+        network,
+        GalleryLinks{.endpoint = kVisuals,
+                     .anonKey = "anon-key",
+                     .language = "en",
+                     .makeThumbnail =
+                         [this](const std::filesystem::path& picture, const std::filesystem::path& target, VisualKind kind) {
+                             thumbKinds.push_back(kind);
+                             return images.makeCover(picture, target);
+                         },
+                     .saveChoice =
+                         [this](const GameId& id, VisualKind kind, const std::filesystem::path& picture) {
+                             return kind == VisualKind::Cover ? covers.importCover(id, picture)
+                                                              : covers.importChosenBanner(id, picture);
+                         }},
+        dir.path() / "gallery"};
+};
+
+GalleryPicture picture(int i) {
+    return {std::format("https://cdn2.steamgriddb.com/thumb/{}.jpg", i),
+            std::format("https://cdn2.steamgriddb.com/grid/{}.png", i), 600, 900};
+}
+
+} // namespace
+
+TEST_CASE("Gallery: the server's answer is read, only https pictures are kept") {
+    const auto page = parseGallery(R"({"page":2,"hasMore":true,"pictures":[
+        {"thumb":"https://cdn2.steamgriddb.com/thumb/a.jpg","url":"https://cdn2.steamgriddb.com/grid/a.png","width":600,"height":900},
+        {"thumb":"http://cdn2.steamgriddb.com/thumb/b.jpg","url":"https://cdn2.steamgriddb.com/grid/b.png"},
+        {"thumb":"https://cdn2.steamgriddb.com/thumb/c.jpg","url":"file:///C:/Windows/c.png"},
+        {"thumb":42}]})");
+    REQUIRE(page.has_value());
+    CHECK(page->page == 2);
+    CHECK(page->hasMore);
+    REQUIRE(page->pictures.size() == 1);
+    CHECK(page->pictures[0].url == "https://cdn2.steamgriddb.com/grid/a.png");
+    CHECK(page->pictures[0].width == 600);
+    CHECK_FALSE(parseGallery("not json").has_value());
+    CHECK_FALSE(parseGallery(R"({"pictures":"x"})").has_value());
+    CHECK(parseGallery(R"({"pictures":[]})")->pictures.empty()); // SteamGridDB has nothing: an empty page
+}
+
+TEST_CASE("Gallery: a page is asked with the anon key; offline and server errors are told apart") {
+    Gallery g;
+    const auto game = portal();
+    const std::string url = g.gallery.pageUrl(game, "Portal 2", VisualKind::Cover, 0);
+    CHECK(url == kVisuals + "?name=Portal%202&platform=steam&id=620&lang=en&kind=grids&page=0");
+    CHECK(g.gallery.pageUrl(game, "Portal 2", VisualKind::Banner, 3).ends_with("&kind=heroes&page=3"));
+
+    g.network.answers[url] = {200, pageJson(2, true)};
+    GalleryStatus status = GalleryStatus::Failed;
+    GalleryPage page;
+    g.gallery.page(game, "Portal 2", VisualKind::Cover, 0, [&](GalleryStatus s, GalleryPage p) {
+        status = s;
+        page = std::move(p);
+    });
+    CHECK(status == GalleryStatus::Ok);
+    CHECK(page.pictures.size() == 2);
+    CHECK(page.hasMore);
+    CHECK(g.network.headersSent.back()[0].second == "Bearer anon-key");
+
+    g.network.answers.clear(); // no network: status 0
+    g.gallery.page(game, "Portal 2", VisualKind::Cover, 0, [&](GalleryStatus s, GalleryPage) { status = s; });
+    CHECK(status == GalleryStatus::Offline);
+
+    g.network.answers[url] = {429, "too many requests"};
+    g.gallery.page(game, "Portal 2", VisualKind::Cover, 0, [&](GalleryStatus s, GalleryPage) { status = s; });
+    CHECK(status == GalleryStatus::Failed);
+
+    GalleryService offline(g.network, GalleryLinks{}, g.dir.path() / "x"); // no project configured
+    const auto asked = g.network.asked.size();
+    offline.page(game, "Portal 2", VisualKind::Cover, 0, [&](GalleryStatus s, GalleryPage) { status = s; });
+    CHECK(status == GalleryStatus::Offline);
+    CHECK(g.network.asked.size() == asked); // nothing asked
+}
+
+TEST_CASE("Gallery: small pictures one after the other; a broken one is skipped, never the others") {
+    Gallery g;
+    g.network.answers["https://cdn2.steamgriddb.com/thumb/0.jpg"] = {200, "T0"};
+    g.network.answers["https://cdn2.steamgriddb.com/thumb/1.jpg"] = {200, "CORRUPT"};
+    // thumb/2.jpg: no answer (lost connection)
+    g.network.answers["https://cdn2.steamgriddb.com/thumb/3.jpg"] = {200, "T3"};
+    std::vector<std::optional<std::filesystem::path>> made(4);
+    g.gallery.thumbnails({picture(0), picture(1), picture(2), picture(3)}, VisualKind::Banner,
+                         [&](std::size_t i, std::optional<std::filesystem::path> file) { made[i] = std::move(file); });
+    REQUIRE(made[0].has_value());
+    CHECK(content(made[0]) == "T0");
+    CHECK_FALSE(made[1].has_value());
+    CHECK_FALSE(made[2].has_value());
+    CHECK(content(made[3]) == "T3");
+    CHECK(made[0]->extension() == ".tga");
+    CHECK(made[0] != made[3]); // a new name for every picture
+    CHECK(g.thumbKinds.front() == VisualKind::Banner);
+
+    // Window closed: every small picture and download goes.
+    g.gallery.clearThumbnails();
+    CHECK_FALSE(std::filesystem::exists(*made[0]));
+    CHECK(std::filesystem::is_empty(g.dir.path() / "gallery"));
+}
+
+TEST_CASE("Gallery: a window closed while small pictures download stops them") {
+    Gallery g;
+    g.network.hold = true;
+    for (int i = 0; i < 3; ++i) {
+        g.network.answers[picture(i).thumbUrl] = {200, "T"};
+    }
+    int made = 0;
+    g.gallery.thumbnails({picture(0), picture(1), picture(2)}, VisualKind::Cover,
+                         [&](std::size_t, std::optional<std::filesystem::path> file) { made += file ? 1 : 0; });
+    REQUIRE(g.network.answerNext()); // the first one arrives
+    CHECK(made == 1);
+    g.gallery.stopThumbnails(); // the window is closed while the second one downloads
+    REQUIRE(g.network.answerNext());
+    CHECK(made == 1);                    // nothing more is made
+    CHECK_FALSE(g.network.answerNext()); // and the third one is never asked
+    CHECK(g.network.asked.size() == 2);
+}
+
+TEST_CASE("Gallery: the chosen picture becomes the game's cover or banner; a failure keeps the old one") {
+    Gallery g;
+    const GameId id = "steam:620";
+    g.dir.write("old.png", "OLD");
+    REQUIRE(g.covers.importCover(id, g.dir.path() / "old.png"));
+
+    g.network.answers[picture(1).url] = {200, "NEW"};
+    bool ok = false;
+    g.gallery.choose(id, VisualKind::Cover, picture(1), [&](bool kept) { ok = kept; });
+    CHECK(ok);
+    CHECK(content(g.covers.cover(id)) == "NEW");
+    CHECK(g.covers.hasChosenCover(id));
+
+    g.network.answers[picture(2).url] = {200, "CORRUPT"}; // cannot be read
+    g.gallery.choose(id, VisualKind::Cover, picture(2), [&](bool kept) { ok = kept; });
+    CHECK_FALSE(ok);
+    CHECK(content(g.covers.cover(id)) == "NEW");
+
+    g.gallery.choose(id, VisualKind::Cover, picture(3), [&](bool kept) { ok = kept; }); // offline
+    CHECK_FALSE(ok);
+    CHECK(content(g.covers.cover(id)) == "NEW");
+
+    g.network.answers[picture(4).url] = {200, "WIDE"};
+    g.gallery.choose(id, VisualKind::Banner, picture(4), [&](bool kept) { ok = kept; });
+    CHECK(ok);
+    CHECK(content(g.covers.banner(id)) == "WIDE");
+    CHECK(content(g.covers.cover(id)) == "NEW"); // the cover is untouched
+
+    GalleryPicture local = picture(5);
+    local.url = "file:///C:/Windows/notepad.exe";
+    g.gallery.choose(id, VisualKind::Cover, local, [&](bool kept) { ok = kept; });
+    CHECK_FALSE(ok); // only https pictures
+}
+
+TEST_CASE("Gallery: two quick clicks keep the last picture only") {
+    Gallery g;
+    const GameId id = "steam:620";
+    g.network.hold = true;
+    g.network.answers[picture(1).url] = {200, "FIRST"};
+    g.network.answers[picture(2).url] = {200, "SECOND"};
+    std::vector<bool> results;
+    g.gallery.choose(id, VisualKind::Cover, picture(1), [&](bool kept) { results.push_back(kept); });
+    g.gallery.choose(id, VisualKind::Cover, picture(2), [&](bool kept) { results.push_back(kept); });
+    while (g.network.answerNext()) {
+    }
+    CHECK(results == std::vector<bool>{false, true});
+    CHECK(content(g.covers.cover(id)) == "SECOND");
+
+    // A choice for another game, or for the banner, is never cancelled by it.
+    g.network.answers[picture(3).url] = {200, "BANNER"};
+    g.network.answers[picture(4).url] = {200, "OTHER"};
+    results.clear();
+    g.gallery.choose(id, VisualKind::Banner, picture(3), [&](bool kept) { results.push_back(kept); });
+    g.gallery.choose("steam:440", VisualKind::Cover, picture(4), [&](bool kept) { results.push_back(kept); });
+    while (g.network.answerNext()) {
+    }
+    CHECK(results == std::vector<bool>{true, true});
+}
+
+TEST_CASE("Gallery: a choice still applies when the window was closed during its download") {
+    Gallery g;
+    const GameId id = "steam:620";
+    g.network.hold = true;
+    g.network.answers[picture(1).url] = {200, "CHOSEN"};
+    bool ok = false;
+    g.gallery.choose(id, VisualKind::Cover, picture(1), [&](bool kept) { ok = kept; });
+    g.gallery.stopThumbnails(); // the window is closed
+    g.gallery.clearThumbnails();
+    REQUIRE(g.network.answerNext());
+    CHECK(ok);
+    CHECK(content(g.covers.cover(id)) == "CHOSEN");
 }

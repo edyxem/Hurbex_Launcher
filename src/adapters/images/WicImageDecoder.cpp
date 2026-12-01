@@ -164,6 +164,16 @@ bool WicCoverImages::makeCover(const std::filesystem::path& picture, const std::
     return writeWhole(target, encodeTga(*image));
 }
 
+bool WicCoverImages::makeThumbnail(const std::filesystem::path& picture, const std::filesystem::path& target,
+                                   int width, int height) {
+    if (width <= 0 || height <= 0) {
+        return false;
+    }
+    WicImageDecoder decoder;
+    const auto image = decoder.decodeCropped(picture, width, height);
+    return image && writeWhole(target, encodeTga(*image));
+}
+
 bool WicCoverImages::makeBanner(const std::filesystem::path& picture, const std::filesystem::path& target) {
     WicImageDecoder decoder;
     const auto image = decoder.decodeCropped(picture, kBannerWidth, kBannerHeight);

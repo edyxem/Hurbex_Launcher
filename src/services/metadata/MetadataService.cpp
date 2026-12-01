@@ -42,6 +42,7 @@ OnlineConfig readOnlineConfig(const std::filesystem::path& file) {
     }
     if (base.starts_with("https://") && key != nullptr && *key != '\0') {
         config.metadataEndpoint = base + "/functions/v1/metadata";
+        config.visualsEndpoint = base + "/functions/v1/visuals";
         config.anonKey = key;
     }
     yyjson_doc_free(doc);
