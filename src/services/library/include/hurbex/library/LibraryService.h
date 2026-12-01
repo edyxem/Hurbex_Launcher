@@ -10,6 +10,7 @@
 #include "hurbex/library/LibraryQuery.h"
 
 #include <cstddef>
+#include <map>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -40,6 +41,15 @@ public:
     [[nodiscard]] std::optional<Game> find(const GameId& id) const;
     [[nodiscard]] std::size_t hiddenCount() const;
 
+    // The player's own name for a game ("Edit the visuals" window), setting "game.<id>.name":
+    // games() and find() give it as Game::name with Game::nameChosen. It is kept when the game
+    // is uninstalled and installed again. An empty name, or the found name itself, goes back to
+    // the found name. The name typed is trimmed and cut to 120 characters.
+    void setDisplayName(const GameId& id, const std::string& name);
+    // The name found by the store or the folder, whatever the player chose (empty if unknown).
+    [[nodiscard]] std::string foundName(const GameId& id) const;
+    static constexpr std::size_t kMaxNameLength = 120;
+
     void setFavorite(const GameId& id, bool favorite);
     void setHidden(const GameId& id, bool hidden);
     // Glisser-déposer d'une carte : place le jeu à la position donnée (« Ma disposition »).
@@ -55,6 +65,10 @@ public:
 
 private:
     Game* findLocked(const GameId& id);
+    // Reads the player's names of these games that are not known yet (settings, once each).
+    void loadNames(const std::vector<Game>& games);
+    // The game as the screens see it: with the player's name when there is one. Under mutex_.
+    [[nodiscard]] Game shownLocked(const Game& game) const;
     std::vector<Game*> layoutOrderLocked();
     static void placeLocked(std::vector<Game*>& order, const GameId& id, std::size_t newIndex,
                             std::vector<Game>& changed);
@@ -64,7 +78,8 @@ private:
     EventBus& bus_;
     mutable std::mutex mutex_;
     std::mutex refreshMutex_; // two scans (start-up + folder watcher) never run at the same time
-    std::vector<Game> games_;
+    std::vector<Game> games_; // with the names found (the database keeps those)
+    std::map<GameId, std::string> names_; // the player's names, read once per game; empty = none
     std::vector<PlatformId> excluded_;
 };
 

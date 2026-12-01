@@ -10,10 +10,86 @@ namespace hurbex {
 LibraryService::LibraryService(PlatformRegistry& platforms, IStorage& storage, EventBus& bus)
     : platforms_(platforms), storage_(storage), bus_(bus) {}
 
+namespace {
+
+std::string trimmed(const std::string& text) {
+    constexpr const char* kBlanks = " \t\r\n";
+    const auto first = text.find_first_not_of(kBlanks);
+    if (first == std::string::npos) {
+        return {};
+    }
+    const auto last = text.find_last_not_of(kBlanks);
+    return text.substr(first, last - first + 1);
+}
+
+std::string nameKey(const GameId& id) { return "game." + id + ".name"; }
+
+// At most `max` bytes, never cutting a UTF-8 character in two.
+std::string cutUtf8(std::string text, std::size_t max) {
+    if (text.size() <= max) {
+        return text;
+    }
+    std::size_t end = max;
+    while (end > 0 && (static_cast<unsigned char>(text[end]) & 0xC0) == 0x80) {
+        --end; // a continuation byte: step back to the start of its character
+    }
+    text.resize(end);
+    return text;
+}
+
+} // namespace
+
 void LibraryService::loadFromStorage() {
     auto loaded = storage_.loadGames();
+    loadNames(loaded);
     std::scoped_lock lock(mutex_);
     games_ = std::move(loaded);
+}
+
+void LibraryService::loadNames(const std::vector<Game>& games) {
+    std::vector<GameId> unknown;
+    {
+        std::scoped_lock lock(mutex_);
+        for (const auto& g : games) {
+            if (!names_.contains(g.id)) {
+                unknown.push_back(g.id);
+            }
+        }
+    }
+    std::map<GameId, std::string> read; // the database is read outside the lock
+    for (const auto& id : unknown) {
+        read.emplace(id, storage_.setting(nameKey(id)).value_or(""));
+    }
+    std::scoped_lock lock(mutex_);
+    names_.merge(read);
+}
+
+Game LibraryService::shownLocked(const Game& game) const {
+    Game shown = game;
+    if (const auto it = names_.find(game.id); it != names_.end() && !it->second.empty()) {
+        shown.name = it->second;
+        shown.nameChosen = true;
+    }
+    return shown;
+}
+
+void LibraryService::setDisplayName(const GameId& id, const std::string& name) {
+    std::string chosen = cutUtf8(trimmed(name), kMaxNameLength);
+    {
+        std::scoped_lock lock(mutex_);
+        const auto it = std::ranges::find(games_, id, &Game::id);
+        if (it != games_.end() && chosen == it->name) {
+            chosen.clear(); // the found name itself: nothing to remember
+        }
+        names_[id] = chosen;
+    }
+    storage_.setSetting(nameKey(id), chosen);
+}
+
+std::string LibraryService::foundName(const GameId& id) const {
+    std::scoped_lock lock(mutex_);
+    const auto it = std::ranges::find(games_, id, &Game::id);
+    return it != games_.end() ? it->name : std::string();
 }
 
 void LibraryService::refresh() {
@@ -28,6 +104,7 @@ void LibraryService::refresh() {
         detected.insert(detected.end(), std::make_move_iterator(found.begin()),
                         std::make_move_iterator(found.end()));
     }
+    loadNames(detected); // a game installed again finds its name again
 
     std::vector<Game> added;
     std::vector<GameId> removed;
@@ -101,7 +178,7 @@ std::vector<Game> LibraryService::games(const LibraryFilter& filter) const {
             if (!filter.allPlatforms && std::ranges::find(excluded_, g.platform) != excluded_.end()) {
                 continue;
             }
-            out.push_back(g);
+            out.push_back(shownLocked(g));
         }
     }
     static const GameStatsById kNoStats;
@@ -116,7 +193,7 @@ std::optional<Game> LibraryService::find(const GameId& id) const {
     std::scoped_lock lock(mutex_);
     for (const auto& g : games_) {
         if (g.id == id) {
-            return g;
+            return shownLocked(g);
         }
     }
     return std::nullopt;

@@ -263,9 +263,10 @@ void HomeViewModel::rebuildList(const GameId& keepSelected) {
             sub = upper(std::format("{} · {}", played,
                                     days == 0 ? tr_.tr("home.today_short") : std::format("{} {}", days, tr_.tr("home.days_short"))));
         }
-        // Games of a local folder: the proper name found online wins over the folder's name.
+        // Games of a local folder: the proper name found online wins over the folder's name,
+        // unless the player typed their own name (Edit the visuals).
         std::string shown = g.name;
-        if (g.platform == PlatformId::Local && infoLookup_) {
+        if (g.platform == PlatformId::Local && !g.nameChosen && infoLookup_) {
             if (auto info = infoLookup_(g.id); !info.name.empty()) {
                 shown = std::move(info.name);
             }

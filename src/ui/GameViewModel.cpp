@@ -160,7 +160,7 @@ void GameViewModel::refresh() {
     const GameColors colours = colorsFor(game_.id, actions_.tint ? actions_.tint(game_.id) : std::nullopt);
     glow_ = std::format("linear-gradient(160deg, {} 0%, {} 100%)", toHex(colours.accent), toHex(colours.deep));
     const GameInfo info = actions_.info ? actions_.info(game_.id) : GameInfo{};
-    if (game_.platform == PlatformId::Local && !info.name.empty()) {
+    if (game_.platform == PlatformId::Local && !game_.nameChosen && !info.name.empty()) {
         name_ = info.name; // a local folder's game: its proper name
     }
     hasLauncher_ = game_.platform != PlatformId::Local;

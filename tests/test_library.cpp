@@ -92,3 +92,59 @@ TEST_CASE("Library: a game needing an update is reported") {
     f.library.refresh();
     CHECK(updates == 1);
 }
+
+TEST_CASE("Library: the player's own name is shown everywhere, the found name stays in the database") {
+    Fixture f;
+    f.steam->games = {test::FakePlatform::game(PlatformId::Steam, "1", "Zeta"),
+                      test::FakePlatform::game(PlatformId::Steam, "2", "Alpha")};
+    f.library.refresh();
+    CHECK_FALSE(f.library.find("steam:1")->nameChosen);
+
+    f.library.setDisplayName("steam:1", "  Aaa my game  ");
+    const auto shown = f.library.find("steam:1");
+    REQUIRE(shown.has_value());
+    CHECK(shown->name == "Aaa my game"); // trimmed
+    CHECK(shown->nameChosen);
+    CHECK(f.library.games().front().id == "steam:1"); // sorted by the shown name
+    CHECK(f.library.games({.search = "aaa"}).size() == 1); // found by the shown name
+    CHECK(f.library.foundName("steam:1") == "Zeta");
+    CHECK(f.storage.settings["game.steam:1.name"] == "Aaa my game");
+    CHECK(f.storage.games.at("steam:1").name == "Zeta"); // the database keeps the found name
+
+    f.library.refresh(); // a new scan keeps the choice
+    CHECK(f.library.find("steam:1")->name == "Aaa my game");
+
+    // Uninstalled, then installed again: the name comes back (kept by game id).
+    const auto all = f.steam->games;
+    f.steam->games = {all[1]};
+    f.library.refresh();
+    f.steam->games = all;
+    f.library.refresh();
+    CHECK(f.library.find("steam:1")->name == "Aaa my game");
+
+    // Hurbex restarted: read again from the settings.
+    LibraryService again(f.reg, f.storage, f.bus);
+    again.loadFromStorage();
+    CHECK(again.find("steam:1")->name == "Aaa my game");
+    CHECK(again.find("steam:1")->nameChosen);
+
+    // Back to the found name: an empty name, or the found name itself.
+    f.library.setDisplayName("steam:1", "   ");
+    CHECK(f.library.find("steam:1")->name == "Zeta");
+    CHECK_FALSE(f.library.find("steam:1")->nameChosen);
+    f.library.setDisplayName("steam:1", "Zeta");
+    CHECK_FALSE(f.library.find("steam:1")->nameChosen);
+    CHECK(f.storage.settings["game.steam:1.name"].empty());
+}
+
+TEST_CASE("Library: a name typed far too long is cut, never in the middle of a letter") {
+    Fixture f;
+    f.steam->games = {test::FakePlatform::game(PlatformId::Steam, "1", "Zeta")};
+    f.library.refresh();
+    std::string longName(LibraryService::kMaxNameLength - 1, 'a');
+    longName += "\xC3\xA9\xC3\xA9"; // "éé": the first é crosses the limit
+    f.library.setDisplayName("steam:1", longName);
+    const auto name = f.library.find("steam:1")->name;
+    CHECK(name.size() == LibraryService::kMaxNameLength - 1); // the é that did not fit is left out whole
+    CHECK(name == std::string(LibraryService::kMaxNameLength - 1, 'a'));
+}
