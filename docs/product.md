@@ -157,7 +157,7 @@ The Version column says when a requirement arrives.
 | F-FI-02 | Sessions tab: last sessions with duration and FPS, average FPS, 1 % low, average and longest session | v1 |
 | F-FI-03 | Properties tab: executable, renderer, resolution, arguments, launch mode, administrator, fullscreen optimizations, compatibility, scripts before and after, "before launching" (Do not disturb, HUD), hide, verify, uninstall | v1 |
 | F-FI-04 | Saves tab: copy after each session, manual copy, confirmed restore with a safety copy first, keep 5, 10 or 20 copies | v1 |
-| F-FI-05 | Edit the page: displayed name, cover among several proposals or an imported picture, genres | v1 |
+| F-FI-05 | Edit the page: displayed name, cover, banner among several proposals or an imported picture, genres | v1 |
 
 ### 6.7 Statistics, profile and badges
 | ID | Requirement | Version |

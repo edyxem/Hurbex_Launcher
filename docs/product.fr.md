@@ -157,7 +157,7 @@ La colonne Version dit quand une exigence arrive.
 | F-FI-02 | Onglet Sessions : dernières sessions avec durée et FPS, FPS moyen, 1 % bas, session moyenne et la plus longue | v1 |
 | F-FI-03 | Onglet Propriétés : exécutable, rendu, résolution, arguments, mode de lancement, administrateur, optimisations plein écran, compatibilité, scripts avant et après, « avant de lancer » (Ne pas déranger, HUD), masquer, vérifier, désinstaller | v1 |
 | F-FI-04 | Onglet Sauvegardes : copie après chaque session, copie manuelle, restauration confirmée avec copie de sécurité préalable, garder 5, 10 ou 20 copies | v1 |
-| F-FI-05 | Modifier la fiche : nom affiché, jaquette parmi plusieurs propositions ou image importée, genres | v1 |
+| F-FI-05 | Modifier la fiche : nom affiché, jaquette, bannière parmi plusieurs propositions ou image importée, genres | v1 |
 
 ### 6.7 Statistiques, profil et badges
 | ID | Exigence | Version |

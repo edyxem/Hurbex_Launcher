@@ -30,6 +30,9 @@ What changes in each version of Hurbex, for players. Format inspired by
 - Windows installer, per user, without administrator rights.
 - Updates: a new version of Hurbex is offered in the header and installed only when the player
   says so (never during a game), after checking its signature; can be turned off in the settings.
+- The "Edit Artwork" window: names, SteamGridDB covers and banners, PC image, and reverting to original assets.
+- Security fixes based on audit findings.
+- A fix for image files that were being left open.
 - Legal notice and privacy policy, in Settings → About and in the documentation.
 
 ### Fixed (beta)

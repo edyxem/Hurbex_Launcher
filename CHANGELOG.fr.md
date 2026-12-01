@@ -33,6 +33,9 @@ Ce qui change dans chaque version d'Hurbex, pour les joueurs. Format inspiré de
 - Mises à jour : une nouvelle version d'Hurbex est proposée dans l'en-tête et installée seulement si
   le joueur le veut (jamais pendant une partie), après vérification de sa signature ; désactivable
   dans les réglages.
+- la fenêtre « Modifier les visuels » : nom, jaquettes et bannières SteamGridDB, image du PC, retour d'origine.
+- les corrections de sécurité de l'audit.
+- la correction des fichiers images qui restaient ouverts.
 - Mentions légales et politique de confidentialité, dans Paramètres → À propos et dans la documentation.
 
 ### Corrigé (bêta)
