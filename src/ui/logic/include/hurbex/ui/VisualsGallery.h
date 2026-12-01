@@ -70,6 +70,8 @@ public:
     // The download of the picture from tiles()[index] ended. The tile is marked "chosen" only
     // when it worked, and it is still the last click of this session.
     void choiceDone(std::uint64_t session, std::size_t index, bool ok);
+    // "Original cover / banner": no tile of the list is the game's picture any more.
+    void forgetChosen() { chosen_.reset(); }
 
     [[nodiscard]] GalleryView view() const;
     [[nodiscard]] const std::vector<GalleryTile>& tiles() const { return tiles_; }

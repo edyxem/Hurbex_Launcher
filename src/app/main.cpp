@@ -16,6 +16,7 @@
 #include "hurbex/adapters/WinHttpNetwork.h"
 #include "hurbex/adapters/EcdsaSignatureCheck.h"
 #include "hurbex/update/UpdateService.h"
+#include "hurbex/metadata/GalleryService.h"
 #include "hurbex/metadata/MetadataService.h"
 #include "hurbex/adapters/ShareCardRenderer.h"
 #include "hurbex/adapters/WicImageDecoder.h"
@@ -43,6 +44,7 @@
 #include "hurbex/ui/ScreenHost.h"
 #include "hurbex/ui/SettingValues.h"
 #include "hurbex/ui/SettingsViewModel.h"
+#include "hurbex/ui/VisualsViewModel.h"
 #include "hurbex/ui/WelcomeViewModel.h"
 #include "hurbex/ui/PlatformsViewModel.h"
 #include "hurbex/startup/LauncherStartupService.h"
@@ -438,6 +440,27 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
                                     const std::filesystem::path& picture) { return covers.importBanner(id, picture); },
             .language = hurbex::isFrench(translator.tr("app.locale")) ? "fr" : "en"},
         hurbex::paths::dataDir() / "covers" / "downloads");
+    // The other covers and banners of the "Edit the visuals" window (GalleryService.h), through the
+    // server function "visuals" (the SteamGridDB key stays there). Its small pictures live in
+    // covers/gallery, only while the window is open; a choice becomes the player's picture.
+    hurbex::GalleryService gallery(
+        network,
+        hurbex::GalleryLinks{
+            .endpoint = online.visualsEndpoint,
+            .anonKey = online.anonKey,
+            .language = hurbex::isFrench(translator.tr("app.locale")) ? "fr" : "en",
+            .makeThumbnail =
+                [](const std::filesystem::path& picture, const std::filesystem::path& target, hurbex::VisualKind kind) {
+                    return kind == hurbex::VisualKind::Cover
+                               ? hurbex::WicCoverImages::makeThumbnail(picture, target, 150, 210)  // 5:7
+                               : hurbex::WicCoverImages::makeThumbnail(picture, target, 310, 100); // 31:10
+                },
+            .saveChoice =
+                [&covers](const hurbex::GameId& id, hurbex::VisualKind kind, const std::filesystem::path& picture) {
+                    return kind == hurbex::VisualKind::Cover ? covers.importCover(id, picture)
+                                                             : covers.importChosenBanner(id, picture);
+                }},
+        hurbex::paths::dataDir() / "covers" / "gallery");
     // What was found online, kept in memory (the database is read once per game); emptied when
     // a new answer arrives.
     auto infoCache = std::make_shared<std::map<hurbex::GameId, hurbex::GameInfo>>();
@@ -546,9 +569,9 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
                                                       .exportFile = wide("files.export"),
                                                       .png = wide("files.png")});
     };
-    const auto pickFile = [makePicker](hurbex::FileKind kind) { return makePicker().pickFile(kind, {}); };
     home.refresh(); // with the collections
     hurbex::GameActions gameActions;
+    hurbex::VisualsViewModel* visualsWindow = nullptr; // made after the game page (below)
     gameActions.openFolder = [&app](const std::filesystem::path& folder) { app.system.openFolder(folder); };
     gameActions.folderSize = [&background](const std::filesystem::path& folder,
                                            std::function<void(std::uint64_t)> done) {
@@ -598,32 +621,16 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
                                                         std::function<void(std::optional<std::filesystem::path>)> done) {
         dispatcher.post([makePicker, folder, done] { done(makePicker().pickFile(hurbex::FileKind::Program, folder)); });
     };
-    gameActions.changeCover = [&covers, &background, &home, &dispatcher, pickFile](const hurbex::GameId& id,
-                                                                                  std::function<void(bool, bool)> done) {
-        dispatcher.post([&covers, &background, &home, pickFile, id, done] { // after the click (see above)
-        const auto picture = pickFile(hurbex::FileKind::Picture);
-        if (!picture) {
-            done(false, false);
-            return;
+    gameActions.editVisuals = [&visualsWindow](const hurbex::GameId& id) {
+        if (visualsWindow != nullptr) {
+            visualsWindow->open(id);
         }
-        auto ok = std::make_shared<bool>(false);
-        background.run([&covers, id, picture, ok] { *ok = covers.importCover(id, *picture); },
-                       [&home, ok, done] {
-                           home.refresh(); // the cards show the new cover
-                           done(true, *ok);
-                       });
-        });
     };
-    gameActions.hasChosenCover = [&covers](const hurbex::GameId& id) { return covers.hasChosenCover(id); };
     gameActions.banner = [&covers](const hurbex::GameId& id) {
         const auto file = covers.banner(id);
         return file ? hurbex::pathToUtf8(*file) : std::string();
     };
     gameActions.tint = tintOf;
-    gameActions.resetCover = [&covers, &home](const hurbex::GameId& id) {
-        covers.resetCover(id);
-        home.refresh();
-    };
     hurbex::GameViewModel gamePage(*app.library, *app.launch, *app.sessions, *app.storage, gameSettings, screens,
                                    translator, gameActions);
     gamePage.bind(*context);
@@ -658,6 +665,69 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
             });
         });
     });
+
+    // "Edit the visuals" window (VisualsViewModel.h): name, cover and banner of a game, above the
+    // game page. Every change refreshes the cards and the page.
+    const auto pathOf = [](const std::optional<std::filesystem::path>& file) {
+        return file ? hurbex::pathToUtf8(*file) : std::string();
+    };
+    hurbex::VisualsViewModel visualsPage(
+        *app.library, gallery, translator,
+        hurbex::VisualsActions{
+            .post = [&dispatcher](std::function<void()> work) { dispatcher.post(std::move(work)); },
+            .background = [&background](std::function<void()> work,
+                                        std::function<void()> done) { background.run(std::move(work), std::move(done)); },
+            .cover = [&covers, pathOf](const hurbex::GameId& id) { return pathOf(covers.cover(id)); },
+            .banner = [&covers, pathOf](const hurbex::GameId& id) { return pathOf(covers.banner(id)); },
+            .hasChosen =
+                [&covers](const hurbex::GameId& id, hurbex::VisualKind kind) {
+                    return kind == hurbex::VisualKind::Cover ? covers.hasChosenCover(id) : covers.hasChosenBanner(id);
+                },
+            .pickPicture =
+                [makePicker, &dispatcher](std::function<void(std::optional<std::filesystem::path>)> done) {
+                    // After the click (see pickProgram above): the "Open" window runs its own loop.
+                    dispatcher.post([makePicker, done] { done(makePicker().pickFile(hurbex::FileKind::Picture, {})); });
+                },
+            .importPicture =
+                [&covers](const hurbex::GameId& id, hurbex::VisualKind kind, const std::filesystem::path& picture) {
+                    return kind == hurbex::VisualKind::Cover ? covers.importCover(id, picture)
+                                                             : covers.importChosenBanner(id, picture);
+                },
+            .reset =
+                [&covers](const hurbex::GameId& id, hurbex::VisualKind kind) {
+                    if (kind == hurbex::VisualKind::Cover) {
+                        covers.resetCover(id);
+                    } else {
+                        covers.resetBanner(id);
+                    }
+                },
+            .changed =
+                [&home, &gamePage](const hurbex::GameId&) {
+                    home.refresh();
+                    gamePage.refresh();
+                }});
+    visualsPage.bind(*context);
+    Rml::ElementDocument* visualsDoc = context->LoadDocument(screenFile("visuals.rml"));
+    if (visualsDoc != nullptr) {
+        visualsDoc->Hide();
+    }
+    visualsPage.setVisibility([&screens, &motion, visualsDoc](bool visible) {
+        if (visualsDoc == nullptr) {
+            return;
+        }
+        if (visible) {
+            visualsDoc->Show(Rml::ModalFlag::Modal, Rml::FocusFlag::Document);
+            motion.enter(*visualsDoc, hurbex::Motion::Entrance::Pop);
+        } else {
+            visualsDoc->Hide();
+            if (Rml::ElementDocument* current = screens.document(screens.current())) {
+                current->Focus();
+            }
+        }
+    });
+    visualsWindow = &visualsPage;
+    // Small pictures left by a Hurbex closed with the window open: deleted at start.
+    background.run([&gallery] { gallery.clearThumbnails(); }, [] {});
 
     // Statistics screen: recomputed each time it is shown (sessions may have changed).
     hurbex::StatsViewModel statsPage(*app.storage, *app.library, translator);

@@ -1,0 +1,86 @@
+<rml>
+<head>
+    <title>app.title</title>
+    <link type="text/rcss" href="../styles/base.rcss"/>
+    <link type="text/rcss" href="../styles/icons.rcss"/>
+    <link type="text/rcss" href="../styles/visuals.rcss"/>
+</head>
+<!-- "Edit the visuals" window, opened from the game page (F-FI-05). Data: VisualsViewModel
+     ("visuals"). One window for the name, the cover and the banner; the lists of other covers and
+     banners come from SteamGridDB (credited at the bottom). -->
+<body id="visuals-doc" data-model="visuals" data-event-keydown="key(ev.key_identifier)">
+    <div id="backdrop" data-event-click="close()"></div>
+    <div id="panel">
+        <div id="top">
+            <span class="title">visuals.title</span>
+            <span class="close" data-event-click="close()"><span class="icon alone i-close"></span></span>
+        </div>
+        <div class="status" data-if="status != ''">{{ status }}</div>
+
+        <!-- Name -->
+        <div class="section">
+            <div class="label">visuals.name</div>
+            <input type="text" class="text" data-value="name" data-event-change="name_changed(ev.value)"/>
+            <div class="muted small" data-if="name_chosen">
+                <span>visuals.found_name</span> {{ found_name }} ·
+                <span class="link" data-event-click="name_reset()">visuals.name_reset</span>
+            </div>
+        </div>
+
+        <!-- Cover -->
+        <div class="section">
+            <div class="label">visuals.cover</div>
+            <div class="current-row">
+                <div class="current cover" data-style-decorator="cover"></div>
+                <div class="current-actions">
+                    <span class="button ghost small" data-event-click="pick('cover')"><span class="icon i-folder"></span><span>visuals.pick_pc</span></span>
+                    <span class="button ghost small" data-if="cover_chosen" data-event-click="reset('cover')"><span class="icon i-restore"></span><span>visuals.reset_cover</span></span>
+                </div>
+            </div>
+            <div class="label sub">visuals.other_covers</div>
+            <div class="muted state" data-if="covers_view == 'loading'">visuals.loading</div>
+            <div class="muted state" data-if="covers_view == 'empty'">visuals.none_covers</div>
+            <div class="muted state" data-if="covers_view == 'offline'"><span>visuals.offline</span> <span class="link" data-event-click="more('cover')">visuals.retry</span></div>
+            <div class="muted state" data-if="covers_view == 'failed'"><span>visuals.failed</span> <span class="link" data-event-click="more('cover')">visuals.retry</span></div>
+            <div class="grid" data-if="covers_view == 'pictures'">
+                <div class="tile cover" data-for="t, i : covers" data-class-pending="t.pending" data-class-chosen="t.chosen"
+                     data-class-broken="t.broken" data-event-click="choose('cover', i)">
+                    <div class="pic" data-if="t.art != ''" data-style-decorator="t.art"></div>
+                    <span class="icon alone i-check-dark mark" data-if="t.chosen"></span>
+                </div>
+            </div>
+            <span class="button ghost small more" data-if="covers_more" data-event-click="more('cover')">visuals.more</span>
+            <div class="muted small" data-if="covers_more_failed">visuals.more_failed</div>
+        </div>
+
+        <!-- Banner -->
+        <div class="section">
+            <div class="label">visuals.banner</div>
+            <div class="current-row">
+                <div class="current banner" data-if="banner != ''" data-style-decorator="banner"></div>
+                <div class="current banner none muted" data-if="banner == ''">visuals.no_banner</div>
+                <div class="current-actions">
+                    <span class="button ghost small" data-event-click="pick('banner')"><span class="icon i-folder"></span><span>visuals.pick_pc</span></span>
+                    <span class="button ghost small" data-if="banner_chosen" data-event-click="reset('banner')"><span class="icon i-restore"></span><span>visuals.reset_banner</span></span>
+                </div>
+            </div>
+            <div class="label sub">visuals.other_banners</div>
+            <div class="muted state" data-if="banners_view == 'loading'">visuals.loading</div>
+            <div class="muted state" data-if="banners_view == 'empty'">visuals.none_banners</div>
+            <div class="muted state" data-if="banners_view == 'offline'"><span>visuals.offline</span> <span class="link" data-event-click="more('banner')">visuals.retry</span></div>
+            <div class="muted state" data-if="banners_view == 'failed'"><span>visuals.failed</span> <span class="link" data-event-click="more('banner')">visuals.retry</span></div>
+            <div class="grid" data-if="banners_view == 'pictures'">
+                <div class="tile banner" data-for="t, i : banners" data-class-pending="t.pending" data-class-chosen="t.chosen"
+                     data-class-broken="t.broken" data-event-click="choose('banner', i)">
+                    <div class="pic" data-if="t.art != ''" data-style-decorator="t.art"></div>
+                    <span class="icon alone i-check-dark mark" data-if="t.chosen"></span>
+                </div>
+            </div>
+            <span class="button ghost small more" data-if="banners_more" data-event-click="more('banner')">visuals.more</span>
+            <div class="muted small" data-if="banners_more_failed">visuals.more_failed</div>
+        </div>
+
+        <div class="credit muted small">visuals.credit</div>
+    </div>
+</body>
+</rml>

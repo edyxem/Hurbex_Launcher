@@ -64,13 +64,11 @@ bool GameViewModel::bind(Rml::Context& context) {
     ctor.RegisterArray<std::vector<PageGenreVM>>();
     ctor.Bind("description", &description_);
     ctor.Bind("genres", &genres_);
-    ctor.Bind("has_cover", &hasCover_);
     ctor.Bind("executable", &executable_);
     ctor.Bind("custom_exe", &customExe_);
     ctor.BindEventCallback("choose_exe", &GameViewModel::onChooseExe, this);
     ctor.BindEventCallback("auto_exe", &GameViewModel::onAutoExe, this);
-    ctor.BindEventCallback("change_cover", &GameViewModel::onChangeCover, this);
-    ctor.BindEventCallback("reset_cover", &GameViewModel::onResetCover, this);
+    ctor.BindEventCallback("edit_visuals", &GameViewModel::onEditVisuals, this);
     ctor.Bind("hours", &hours_);
     ctor.Bind("session_count", &sessionCount_);
     ctor.Bind("last_played", &lastPlayed_);
@@ -151,7 +149,6 @@ void GameViewModel::refresh() {
     name_ = game_.name;
     platform_ = upperTag(tr_.tr("platform." + std::string(toKey(game_.platform))));
     const std::string cover = actions_.cover ? actions_.cover(game_.id) : std::string();
-    hasCover_ = actions_.hasChosenCover ? actions_.hasChosenCover(game_.id) : !cover.empty();
     art_ = cardDecorator(game_.id, cover);
     // At the top: the game's banner when it has one; otherwise a glow in the colour of its cover
     // (or of the game itself when it has no cover).
@@ -261,19 +258,11 @@ void play(const std::function<void(const char*)>& sound, const char* name) {
 }
 } // namespace
 
-void GameViewModel::onChangeCover(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
-    if (!actions_.changeCover) {
-        return;
+void GameViewModel::onEditVisuals(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+    if (actions_.editVisuals) {
+        hurbex::play(sound_, "ui/open.ogg");
+        actions_.editVisuals(game_.id); // the "Edit the visuals" window (VisualsViewModel)
     }
-    const GameId id = game_.id;
-    actions_.changeCover(id, [this, id](bool picked, bool ok) {
-        if (!picked || id != game_.id) {
-            return; // cancelled, or another game is shown now
-        }
-        hurbex::play(sound_, ok ? "ui/saved.wav" : "ui/deny.wav");
-        setStatus(ok ? "game.cover_changed" : "game.cover_unreadable");
-        refresh();
-    });
 }
 
 void GameViewModel::onChooseExe(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
@@ -301,14 +290,6 @@ void GameViewModel::onAutoExe(Rml::DataModelHandle, Rml::Event&, const Rml::Vari
     saveProperties();
     hurbex::play(sound_, "ui/switch.wav");
     refresh();
-}
-
-void GameViewModel::onResetCover(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
-    if (actions_.resetCover) {
-        actions_.resetCover(game_.id);
-        hurbex::play(sound_, "ui/switch.wav");
-        refresh();
-    }
 }
 
 void GameViewModel::setStatus(const std::string& key) {

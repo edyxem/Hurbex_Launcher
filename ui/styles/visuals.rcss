@@ -1,0 +1,86 @@
+/* "Edit the visuals" window (screens/visuals.rml): a panel in the middle of the screen, above
+   the game page. Sizes in dp, like every screen. */
+
+body#visuals-doc { background-color: transparent; z-index: 19; }
+#backdrop {
+    position: absolute;
+    top: 0; right: 0; bottom: 0; left: 0;
+    background-color: #000000aa;
+}
+#panel {
+    position: absolute;
+    top: 6%; bottom: 6%;
+    left: 50%;
+    width: 760dp;
+    margin-left: -380dp;
+    padding: 24dp 26dp;
+    border-radius: 18dp;
+    background-color: #0e0e0e;
+    border: 1dp #ffffff14;
+    overflow-y: auto;
+}
+#top { display: flex; align-items: center; margin-bottom: 14dp; }
+#top .title { font-family: Anybody; font-weight: 800; font-size: 24dp; flex: 1; }
+#top .close { cursor: pointer; padding: 6dp; }
+#top .close .icon { width: 14dp; height: 14dp; }
+
+.status { margin-bottom: 14dp; padding: 10dp 14dp; border-radius: 12dp; background-color: #1c1c1c; font-size: 13dp; }
+
+.section { margin-bottom: 26dp; }
+.section .label { margin-bottom: 10dp; }
+.section .label.sub { margin-top: 16dp; }
+.small { font-size: 12dp; margin-top: 6dp; }
+.link { color: #f2f2f2; text-decoration: underline; cursor: pointer; }
+.state { font-size: 13dp; padding: 10dp 0; }
+.state .link { margin-left: 6dp; }
+
+input.text {
+    display: block;
+    width: 100%;
+    padding: 12dp 14dp;
+    border-radius: 12dp;
+    background-color: #0b0b0b;
+    border: 1dp #262626;
+    color: #f2f2f2;
+    font-size: 14dp;
+}
+input.text:focus { border-color: #a3a3a3; }
+
+.current-row { display: flex; align-items: center; }
+.current { border-radius: 10dp; background-color: #161616; flex-shrink: 0; }
+.current.cover { width: 90dp; height: 126dp; }
+.current.banner { width: 279dp; height: 90dp; }
+.current.banner.none { font-size: 12dp; text-align: center; line-height: 90dp; }
+.current-actions { margin-left: 18dp; }
+.current-actions .button { display: block; margin-bottom: 8dp; }
+.button.small { padding: 5dp 12dp; font-size: 12dp; }
+.button .icon { width: 13dp; height: 13dp; margin-right: 6dp; }
+
+/* The lists: small pictures in rows, clicked to become the game's picture. */
+.grid { display: flex; flex-wrap: wrap; }
+.tile {
+    position: relative;
+    margin: 0 10dp 10dp 0;
+    border-radius: 8dp;
+    border: 2dp #00000000;
+    background-color: #161616;
+    cursor: pointer;
+    transition: border-color 0.12s cubic-out;
+}
+.tile.cover { width: 96dp; height: 134dp; }
+.tile.banner { width: 220dp; height: 71dp; }
+.tile:hover { border-color: #a3a3a3; }
+.tile.chosen { border-color: #f2f2f2; }
+.tile.pending { border-color: #ffb347; }
+.tile.broken { background-color: #0b0b0b; cursor: default; }
+.tile .pic { position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 6dp; }
+.tile .mark {
+    position: absolute;
+    right: 6dp; bottom: 6dp;
+    width: 14dp; height: 14dp;
+    padding: 4dp;
+    border-radius: 999dp;
+    background-color: #f2f2f2;
+}
+.more { margin-top: 6dp; }
+.credit { margin-top: 4dp; text-align: right; }

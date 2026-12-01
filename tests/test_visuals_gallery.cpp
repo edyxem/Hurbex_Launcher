@@ -163,3 +163,16 @@ TEST_CASE("Visuals gallery: a choice ending after the window was closed changes 
     CHECK(g.pending() == std::optional<std::size_t>(1));
     CHECK_FALSE(g.chosen().has_value());
 }
+
+TEST_CASE("Visuals gallery: back to the original, no tile is marked any more") {
+    VisualsGallery g;
+    g.reset();
+    const auto ask = g.nextPage();
+    g.pageArrived(ask->token, PageResult::Ok, pictures(0, 2), false);
+    CHECK(g.choose(0).has_value());
+    g.choiceDone(g.session(), 0, true);
+    REQUIRE(g.chosen().has_value());
+    g.forgetChosen();
+    CHECK_FALSE(g.chosen().has_value());
+    CHECK(g.tiles().size() == 2); // the list stays
+}
