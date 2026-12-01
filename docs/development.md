@@ -154,7 +154,7 @@ openssl ec -in hurbex-update-private.pem -pubout -outform DER -out hurbex-update
 |---|---|
 | `Operation REMOVE_DUPLICATES not recognized` during `cmake --preset` | Wrong console: use `scripts\dev.bat` |
 | `No space left on device`, `LNK1140`, a build that stops for no reason | The disk is full: free space, delete `build\debug\src\app\hurbex.pdb` and `.ilk`, build again |
-| A crash right after changing a header, or code that seems not to be rebuilt | Ninja lost track of the header dependencies: run `cmake --preset debug --fresh` from the `dev.bat` console, then build again |
+| A crash right after changing a header, or code that seems not to be rebuilt | Ninja lost track of the header dependencies. Cause: a French MSVC writes "Remarque : inclusion du fichier" with a no-break space, written in the console's code page; Ninja only recognises it in UTF-8. `dev.bat` now switches the console to UTF-8 (`chcp 65001`). A console opened another way: type `chcp 65001` first. Then rebuild everything once: `cmake --build --preset debug --clean-first` |
 | The first build is very long | Normal: vcpkg builds every library once, then reuses them |
 
 ## 8. Recipes

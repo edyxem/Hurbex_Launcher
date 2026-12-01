@@ -13,6 +13,10 @@ if not defined VSDIR (
     exit /b 1
 )
 call "%VSDIR%\VC\Auxiliary\Build\vcvarsall.bat" x64 >nul
+rem Console en UTF-8 : un MSVC en français écrit « Remarque : inclusion du fichier » avec une
+rem espace insécable, que Ninja ne reconnaît qu'en UTF-8. Sinon il ne suit plus les en-têtes et
+rem un .h modifié ne recompile pas les fichiers qui l'incluent (docs/development.md).
+chcp 65001 >nul
 if not defined HURBEX_VCPKG set "HURBEX_VCPKG=C:\dev\vcpkg"
 set "VCPKG_ROOT=%HURBEX_VCPKG%"
 cd /d "%~dp0.."

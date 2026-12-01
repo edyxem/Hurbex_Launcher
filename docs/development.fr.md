@@ -160,7 +160,7 @@ openssl ec -in hurbex-update-private.pem -pubout -outform DER -out hurbex-update
 |---|---|
 | `Operation REMOVE_DUPLICATES not recognized` pendant `cmake --preset` | Mauvaise console : utilise `scripts\dev.bat` |
 | `No space left on device`, `LNK1140`, une compilation qui s'arrête sans raison | Le disque est plein : libère de la place, supprime `build\debug\src\app\hurbex.pdb` et `.ilk`, recompile |
-| Un plantage juste après la modification d'un en-tête, ou du code qui ne semble pas recompilé | Ninja a perdu le suivi des en-têtes : lance `cmake --preset debug --fresh` depuis la console `dev.bat`, puis recompile |
+| Un plantage juste après la modification d'un en-tête, ou du code qui ne semble pas recompilé | Ninja a perdu le suivi des en-têtes. Cause : un MSVC en français écrit « Remarque : inclusion du fichier » avec une espace insécable, écrite dans la page de codes de la console ; Ninja ne la reconnaît qu'en UTF-8. `dev.bat` passe maintenant la console en UTF-8 (`chcp 65001`). Console ouverte autrement : tape d'abord `chcp 65001`. Puis recompile tout une fois : `cmake --build --preset debug --clean-first` |
 | La première compilation est très longue | Normal : vcpkg compile chaque bibliothèque une fois, puis les réutilise |
 
 ## 8. Recettes
