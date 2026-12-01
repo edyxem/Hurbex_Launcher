@@ -2,11 +2,15 @@
 #include "MemoryStorage.h"
 #include "TempDir.h"
 #include "hurbex/core/Utf8Path.h"
+#include "FakePlatform.h"
+#include "hurbex/core/PlatformRegistry.h"
 #include "hurbex/library/CoverService.h"
+#include "hurbex/library/LibraryService.h"
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <fstream>
+#include <memory>
 
 using namespace hurbex;
 using hurbex::test::TempDir;
@@ -159,4 +163,66 @@ TEST_CASE("Covers: the downloaded cover and the chosen one are kept apart") {
     CHECK(back->filename().string().starts_with("steam-620-"));
     CHECK(storage.settings["game.steam:620.cover"].empty());
     CHECK_FALSE(storage.settings["game.steam:620.cover_online"].empty());
+}
+
+// ---- Behaviour fixed before the "Edit the visuals" window (F-FI-05): must stay the same. ----
+
+TEST_CASE("Covers today: the player's choice is kept when the game is uninstalled and installed again") {
+    TempDir dir;
+    test::MemoryStorage storage;
+    FakeCoverImages images;
+    EventBus bus;
+    PlatformRegistry platforms;
+    auto store = std::make_unique<test::FakePlatform>(PlatformId::Steam);
+    auto* steam = store.get();
+    platforms.add(std::move(store));
+    LibraryService library(platforms, storage, bus);
+    CoverService covers(storage, images, dir.path() / "covers");
+
+    steam->games = {test::FakePlatform::game(PlatformId::Steam, "620", "Portal 2")};
+    library.refresh();
+    REQUIRE(covers.importOnlineCover("steam:620", dir.path() / "grid.png"));
+    REQUIRE(covers.importBanner("steam:620", dir.path() / "hero.png"));
+    REQUIRE(covers.importCover("steam:620", dir.path() / "mine.png"));
+    const auto chosen = covers.cover("steam:620");
+    const auto banner = covers.banner("steam:620");
+
+    steam->games.clear(); // uninstalled
+    library.refresh();
+    REQUIRE_FALSE(library.find("steam:620").has_value());
+    steam->games = {test::FakePlatform::game(PlatformId::Steam, "620", "Portal 2")}; // installed again
+    library.refresh();
+    REQUIRE(library.find("steam:620").has_value());
+
+    CoverService restarted(storage, images, dir.path() / "covers");
+    CHECK(restarted.cover("steam:620") == chosen);
+    CHECK(restarted.hasChosenCover("steam:620"));
+    CHECK(restarted.hasOnlineCover("steam:620"));
+    CHECK(restarted.banner("steam:620") == banner);
+}
+
+TEST_CASE("Covers today: reset with no chosen cover changes nothing") {
+    TempDir dir;
+    test::MemoryStorage storage;
+    FakeCoverImages images;
+    CoverService covers(storage, images, dir.path() / "covers");
+    REQUIRE(covers.importOnlineCover("steam:620", dir.path() / "grid.png"));
+    const auto online = covers.cover("steam:620");
+    covers.resetCover("steam:620");
+    CHECK(covers.cover("steam:620") == online);
+    CHECK(std::filesystem::exists(*online));
+    covers.resetCover("steam:999"); // a game without any picture: nothing happens
+    CHECK_FALSE(covers.cover("steam:999").has_value());
+}
+
+TEST_CASE("Covers today: an unreadable download keeps the previous downloaded cover") {
+    TempDir dir;
+    test::MemoryStorage storage;
+    FakeCoverImages images;
+    CoverService covers(storage, images, dir.path() / "covers");
+    REQUIRE(covers.importOnlineCover("steam:620", dir.path() / "grid.png"));
+    const auto online = covers.cover("steam:620");
+    CHECK_FALSE(covers.importOnlineCover("steam:620", dir.path() / "broken.png"));
+    CHECK(covers.cover("steam:620") == online);
+    CHECK(std::filesystem::exists(*online));
 }

@@ -67,6 +67,19 @@ void writeTga(const std::filesystem::path& file, const Picture& picture) {
                                                 static_cast<std::streamsize>(bytes.size()));
 }
 
+// Makes a blue TGA cover when the picture's name says "blue", a red one otherwise.
+class TwoColourCoverImages final : public ICoverImages {
+public:
+    bool makeCover(const std::filesystem::path& picture, const std::filesystem::path& target) override {
+        const bool blue = picture.filename().string().find("blue") != std::string::npos;
+        writeTga(target, Picture(blue ? Tint{40, 110, 230} : Tint{190, 40, 30}));
+        return true;
+    }
+    bool makeBanner(const std::filesystem::path& picture, const std::filesystem::path& target) override {
+        return makeCover(picture, target);
+    }
+};
+
 // Makes a red TGA cover, whatever the picture (a real one would be decoded by WIC).
 class RedCoverImages final : public ICoverImages {
 public:
@@ -175,4 +188,27 @@ TEST_CASE("Covers: a cover made before tints existed gets its tint once") {
     REQUIRE(tint.has_value());
     CHECK(strongest(*tint) == 2);
     CHECK_FALSE(covers.computeMissingTint("steam:999")); // no cover: nothing to do
+}
+
+TEST_CASE("Covers today: the tint follows the cover on screen: the chosen one, then the downloaded one again") {
+    TempDir dir;
+    test::MemoryStorage storage;
+    TwoColourCoverImages images;
+    CoverService covers(storage, images, dir.path() / "covers");
+
+    REQUIRE(covers.importOnlineCover("steam:620", dir.path() / "red-grid.png"));
+    REQUIRE(covers.tint("steam:620").has_value());
+    CHECK(strongest(*covers.tint("steam:620")) == 0); // red, from the downloaded cover
+
+    REQUIRE(covers.importCover("steam:620", dir.path() / "blue-mine.png"));
+    CHECK(strongest(*covers.tint("steam:620")) == 2); // blue, from the player's cover
+
+    REQUIRE(covers.importOnlineCover("steam:620", dir.path() / "red-grid2.png"));
+    CHECK(strongest(*covers.tint("steam:620")) == 2); // a new download never changes the tint shown
+
+    covers.resetCover("steam:620");
+    CHECK(strongest(*covers.tint("steam:620")) == 0); // back to the downloaded cover's red
+
+    CoverService restarted(storage, images, dir.path() / "covers");
+    CHECK(strongest(*restarted.tint("steam:620")) == 0); // kept in the database
 }
