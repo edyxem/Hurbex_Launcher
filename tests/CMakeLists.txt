@@ -16,6 +16,7 @@ add_executable(hurbex_tests
     test_demo.cpp
     test_game_color.cpp
     test_cover_retry.cpp
+    test_visuals_gallery.cpp
     test_card_drag.cpp
     test_interface_size.cpp
     test_library_query.cpp
