@@ -23,6 +23,8 @@ body#visuals-doc { background-color: transparent; z-index: 19; }
     padding: 0 26dp;
     display: flex;
     align-items: center;
+    position: relative;
+    z-index: 1;
 }
 #content {
     position: absolute;

@@ -1,7 +1,9 @@
-# Website screenshots — plan (not started)
+# Website screenshots — plan
 
-Status: **approach approved by the owner: showcase mode** (2026-11-27). Nothing below is built yet;
-next decision: the sample library (§3).
+French version: [website-screenshots.fr.md](website-screenshots.fr.md).
+
+Status (2026-11-27): **showcase mode chosen by the owner; step 2 built** (showcase platform,
+`showcase.db`, sample history). Steps 3 to 5 are still to do.
 Today the site mockup shows the screens of the app **mockup** (`design/captures/*.png`, tagged
 `MAQUETTE`). The real site needs screenshots of the **real app** showing **real games** with
 their real covers, names, descriptions and genres: the final product.
@@ -18,13 +20,13 @@ their real covers, names, descriptions and genres: the final product.
 `hurbex.exe --showcase` = the real app with a curated sample library, used only to take
 screenshots. Same idea as `--demo`, but with real games.
 
-| Piece | What it does | Where |
-|---|---|---|
-| Showcase platform | ~40 well-known games, each declared under its **real** store and id (Steam app id, Epic, Riot, HoYoPlay…), so the normal metadata path brings real covers, names, French/English descriptions and genres. No executable: Play shows the session screen without starting anything. | `src/platforms/showcase` (one `IPlatform`, registered only with `--showcase`) |
-| Own database | `showcase.db`, never mixed with `hurbex.db` or `demo.db`. | `src/app/Composition.cpp` |
-| Sample history | A year of believable sessions (reuse `DemoPlatform::demoSessions`) so Stats, the calendar, the top games and the badges are full. | same as demo |
-| Fixed window | Opens at exactly 1920 × 1080, interface size Normal, animations on. | `src/app` |
-| Capture key | One key (e.g. F10, showcase only) saves the window to `screens/<screen>-<lang>.png` without the cursor. | `src/adapters/windows` (WIC already used for images) |
+| Piece | What it does | Where | State |
+|---|---|---|---|
+| Showcase platform | 31 well-known games, each declared under its **real** store and id (Steam app id, Epic, Riot, HoYoPlay…), so the normal metadata path brings real covers, names, descriptions and genres. One stand-in per store, so every game shows its real store tag. Play starts nothing (like the demo). | `src/platforms/showcase` | built |
+| Own database | `showcase.db`, never mixed with `hurbex.db` or `demo.db`. | `src/app/Composition.cpp` (`LibraryMode::Showcase`) | built |
+| Sample history | A year of believable sessions, Red Dead Redemption 2 the most played and the last played (so it opens in the middle of the carousel). | `ShowcasePlatform::showcaseSessions` | built |
+| Fixed window | Opens at exactly 1920 × 1080, interface size Normal, animations on. | `src/app` | to do |
+| Capture key | One key (F12; F10 is reserved by Windows), showcase only, saves the window to `screens/<screen>-<lang>.png` without the cursor. | `src/adapters/windows` (WIC already used for images) | to do |
 
 Rules it must keep (AGENTS.md):
 - No launcher, no game, nothing installed or injected. Covers and texts come through the
@@ -32,23 +34,28 @@ Rules it must keep (AGENTS.md):
 - Visible on screenshots = sample data. The site says so once, discreetly (stats page footnote).
 - Friends: the Friends screen does not exist yet. Its screenshot waits for the screen; until
   then the site keeps the drawn friends panel.
+- Descriptions: Steam games get theirs in French from the Steam store; the others depend on
+  IGDB (English only, and only when its secrets are set on the server).
 
-Alternative (no code): the owner installs free games (Fortnite, Valorant, League of Legends,
-Genshin Impact, Marvel Rivals, Counter-Strike 2, Apex Legends, Warframe, Rocket League…) and
-captures his own library after a few weeks of play. Cheaper to build, but slow, heavy
-(hundreds of GB) and exposes private paths and history. **Not recommended.**
+Alternative (no code): the owner installs free games and captures his own library after a few
+weeks of play. Slow, heavy (hundreds of GB) and exposes private paths and history. Not chosen.
 
-## 3. Sample library (draft, to be chosen by the owner)
-A mix of stores so every platform tag is true, and of genres so the covers are colourful:
-- Steam: Counter-Strike 2 (730), Elden Ring (1245620), Cyberpunk 2077 (1091500),
-  Baldur's Gate 3 (1086940), Hades II (1145350), Hollow Knight: Silksong (1030300),
-  Balatro (2379780), Stardew Valley (413150), Marvel Rivals (2767030), Helldivers 2 (553850),
-  Black Myth: Wukong (2358720), Red Dead Redemption 2 (1174180), Forza Horizon 5 (1551360),
-  Monster Hunter Wilds (2246340), Clair Obscur: Expedition 33 (1903340).
-- Epic: Fortnite. Riot: Valorant, League of Legends. HoYoPlay: Genshin Impact, Honkai: Star Rail,
-  Zenless Zone Zero. Battle.net: Overwatch 2, Diablo IV. EA app: EA Sports FC. Ubisoft
-  Connect: Assassin's Creed Valhalla. Xbox: Minecraft. Rockstar: GTA V. GOG: The Witcher 3.
-- Local folder: two or three itch.io / DRM-free indie games, to show "Tes dossiers".
+## 3. Sample library (chosen by the owner)
+Hero game, in the middle of the carousel: **Red Dead Redemption 2**.
+
+| Store | Games |
+|---|---|
+| Steam (17) | Red Dead Redemption 2, Elden Ring, Cyberpunk 2077, Baldur's Gate 3, Counter-Strike 2, Marvel Rivals, Helldivers 2, Black Myth: Wukong, Hades II, Hollow Knight: Silksong, Balatro, Stardew Valley, Forza Horizon 5, Monster Hunter Wilds, Clair Obscur: Expedition 33, God of War, Resident Evil 4 |
+| Epic | Fortnite |
+| Riot | Valorant, League of Legends |
+| HoYoPlay | Genshin Impact, Honkai: Star Rail, Zenless Zone Zero |
+| Battle.net | Overwatch 2, Diablo IV |
+| EA app | EA Sports FC 25 |
+| Ubisoft Connect | Assassin's Creed Shadows |
+| Xbox | Minecraft |
+| Rockstar | Grand Theft Auto V |
+| GOG | The Witcher 3: Wild Hunt |
+| Local folder | Celeste |
 
 ## 4. Shot list
 One file per screen and language (`fr`, `en`), PNG, 1920 × 1080, saved by the capture key, then
@@ -56,7 +63,7 @@ exported to WebP for the site (`website/public/screens/`).
 
 | File | Screen and state | Used on the site |
 |---|---|---|
-| `home` | Library, 3D carousel centred on a colourful cover, summary and ▶ Jouer visible | Home hero, Download hero, News "À la une", release article |
+| `home` | Library, 3D carousel centred on Red Dead Redemption 2, summary and ▶ Jouer visible | Home hero, Download hero, News "À la une", release article |
 | `session` | A game "running": session screen with time and FPS | Home "Un clic. Le jeu démarre." |
 | `game` | Game page of a well-known game: cover, description, sessions, genres | Features: "Une bibliothèque qui claque" |
 | `palette` | Ctrl K open, three letters typed, results shown | Features: "Trouve tout, tout de suite" |
@@ -66,15 +73,13 @@ exported to WebP for the site (`website/public/screens/`).
 | `platforms` | Detected stores with game counts | Optional: Download page |
 | `friends` | Friends online, an invitation (when the screen exists) | Home "Joue avec tes potes" |
 
-## 5. Steps, later (one visible step per session)
-1. Owner picks the sample library (§3) and approves the showcase approach.
-2. Showcase platform + `showcase.db` + sample sessions; tests.
+## 5. Steps (one visible step per session)
+1. ~~Owner picks the sample library and approves the showcase approach.~~ Done.
+2. ~~Showcase platform + `showcase.db` + sample sessions; tests.~~ Done.
 3. Fixed 1920 × 1080 window and the capture key.
 4. Capture every screen in French and English; owner checks each picture.
 5. Replace the mockup pictures in the site; remove the `MAQUETTE` tags.
 
-## 6. Open questions for the owner
-- The sample library: which games, how many?
-- Hero screenshot: which game in the centre of the carousel?
-- Is the showcase mode shipped in the installer (hidden flag) or only in debug builds?
-  Proposal: debug builds only.
+## 6. Open question
+- `--showcase` is available in every build, like `--demo` (it only uses its own database).
+  Keep it that way, or limit it to debug builds?

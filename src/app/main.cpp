@@ -237,22 +237,23 @@ bool moveLibraryAside(const std::filesystem::path& database) {
 // The modules, with the library file. When SQLite cannot open it (in use by another program,
 // damaged, or made by a newer Hurbex), the player is asked instead of a crash at every start:
 // keep the file aside and start with an empty library, or close Hurbex. Empty = close.
-std::unique_ptr<hurbex::App> openApp(hurbex::UiDispatcher& dispatcher, bool demo, const std::filesystem::path& exeDir) {
+std::unique_ptr<hurbex::App> openApp(hurbex::UiDispatcher& dispatcher, hurbex::LibraryMode mode,
+                                    const std::filesystem::path& exeDir) {
     try {
-        return std::make_unique<hurbex::App>(dispatcher, demo);
+        return std::make_unique<hurbex::App>(dispatcher, mode);
     } catch (const std::exception&) {
     }
     hurbex::Translator tr; // the language setting is in the file that cannot be read: Windows' language
     tr.load(exeDir / "ui" / "i18n" / (defaultLanguage() + ".json"));
     const auto wide = [&tr](const char* key) { return hurbex::pathFromUtf8(tr.tr(key)).wstring(); };
-    const auto database = hurbex::App::databaseFile(demo);
+    const auto database = hurbex::App::databaseFile(mode);
     const std::wstring question = wide("startup.library_broken") + std::wstring(2, L'\n') + database.wstring();
     if (MessageBoxW(nullptr, question.c_str(), wide("app.title").c_str(), MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) != IDYES) {
         return nullptr;
     }
     if (moveLibraryAside(database)) {
         try {
-            return std::make_unique<hurbex::App>(dispatcher, demo);
+            return std::make_unique<hurbex::App>(dispatcher, mode);
         } catch (const std::exception&) {
         }
     }
@@ -271,10 +272,14 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     const auto startTime = std::chrono::steady_clock::now(); // for the "first frame < 1 s" budget
     const std::string_view arguments = commandLine != nullptr ? commandLine : "";
     // --bench always uses the demo games (it never touches the real library).
+    // --showcase: well-known real games for the website screenshots (docs/website-screenshots.md).
     const bool bench = hasArgument(arguments, "--bench");
+    const auto mode = (bench || hasArgument(arguments, "--demo")) ? hurbex::LibraryMode::Demo
+                      : hasArgument(arguments, "--showcase")      ? hurbex::LibraryMode::Showcase
+                                                                  : hurbex::LibraryMode::Real;
     const auto exeDir = hurbex::paths::executableDir();
     hurbex::UiDispatcher dispatcher;
-    const auto appHolder = openApp(dispatcher, bench || hasArgument(arguments, "--demo"), exeDir);
+    const auto appHolder = openApp(dispatcher, mode, exeDir);
     if (!appHolder) {
         return 1;
     }

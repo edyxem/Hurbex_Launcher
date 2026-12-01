@@ -14,14 +14,15 @@ add_executable(hurbex_tests
     test_saves.cpp
     test_sqlite.cpp
     test_demo.cpp
+    test_showcase.cpp
     test_game_color.cpp
     test_cover_retry.cpp
     test_visuals_gallery.cpp
     test_card_drag.cpp
     test_interface_size.cpp
-    test_library_query.cpp
     test_calendar_labels.cpp
     test_update.cpp
+    test_library_query.cpp
     test_sqlite_schema.cpp
     test_gog.cpp
     test_process_tracker.cpp
@@ -55,6 +56,7 @@ target_link_libraries(hurbex_tests PRIVATE
     Catch2::Catch2WithMain
     hurbex_core hurbex_startup hurbex_notifications hurbex_library hurbex_launch hurbex_sessions hurbex_saves
     hurbex_platform_steam hurbex_platform_epic hurbex_platform_local hurbex_platform_demo hurbex_platform_gog hurbex_platform_ubisoft hurbex_platform_ea hurbex_platform_battlenet hurbex_platform_riot hurbex_platform_hoyoplay hurbex_platform_rockstar hurbex_platform_xbox
+    hurbex_platform_showcase
     hurbex_adapter_sqlite hurbex_adapter_images hurbex_export hurbex_metadata hurbex_adapter_http hurbex_ui_logic hurbex_update
     unofficial::sqlite3::sqlite3 # test_sqlite_schema.cpp builds "old" databases directly
     yyjson::yyjson) # test_export.cpp reads the exported JSON back

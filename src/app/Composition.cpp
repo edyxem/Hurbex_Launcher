@@ -11,16 +11,17 @@
 #include "hurbex/platforms/LocalPlatform.h"
 #include "hurbex/platforms/RiotPlatform.h"
 #include "hurbex/platforms/RockstarPlatform.h"
+#include "hurbex/platforms/ShowcasePlatform.h"
 #include "hurbex/platforms/SteamPlatform.h"
 #include "hurbex/platforms/UbisoftPlatform.h"
 #include "hurbex/platforms/XboxPlatform.h"
 
 namespace hurbex {
 
-App::App(UiDispatcher& d, bool demo) : dispatcher(d) {
+App::App(UiDispatcher& d, LibraryMode mode) : dispatcher(d) {
     const auto data = paths::dataDir();
-    storage = std::make_unique<SqliteStorage>(databaseFile(demo));
-    registerPlatforms(demo);
+    storage = std::make_unique<SqliteStorage>(databaseFile(mode));
+    registerPlatforms(mode);
 
     library = std::make_unique<LibraryService>(platforms, *storage, bus);
     launch = std::make_unique<LaunchService>(platforms, system, bus);
@@ -46,8 +47,14 @@ App::App(UiDispatcher& d, bool demo) : dispatcher(d) {
     startTrackerThread();
 
     // Demo mode: a year of fake sessions (only in demo.db, only once) for the statistics and profile.
-    if (demo && storage->allSessions().size() < 10) {
+    if (mode == LibraryMode::Demo && storage->allSessions().size() < 10) {
         for (const auto& s : DemoPlatform::demoSessions(Clock::now())) {
+            storage->addSession(s);
+        }
+    }
+    // Showcase mode: the same, with the real games of the showcase (only in showcase.db, only once).
+    if (mode == LibraryMode::Showcase && storage->allSessions().size() < 10) {
+        for (const auto& s : ShowcasePlatform::showcaseSessions(Clock::now())) {
             storage->addSession(s);
         }
     }
@@ -59,19 +66,29 @@ App::App(UiDispatcher& d, bool demo) : dispatcher(d) {
     notifications->setQuietFirstScan(storage->loadGames().empty());
 }
 
-std::filesystem::path App::databaseFile(bool demo) {
-    // Le mode démo a sa propre base : la vraie bibliothèque (hurbex.db) n'est jamais touchée.
-    return paths::dataDir() / (demo ? "demo.db" : "hurbex.db");
+std::filesystem::path App::databaseFile(LibraryMode mode) {
+    // Demo and showcase have their own database: the real library (hurbex.db) is never touched.
+    const char* database = mode == LibraryMode::Demo       ? "demo.db"
+                           : mode == LibraryMode::Showcase ? "showcase.db"
+                                                           : "hurbex.db";
+    return paths::dataDir() / database;
 }
 
 App::~App() {
     folderWatcher.stop(); // before the library it calls goes away
 }
 
-void App::registerPlatforms(bool demo) {
-    if (demo) {
+void App::registerPlatforms(LibraryMode mode) {
+    if (mode == LibraryMode::Demo) {
         platforms.add(std::make_unique<DemoPlatform>());
         return; // aucune vraie plateforme en mode démo
+    }
+    if (mode == LibraryMode::Showcase) {
+        // One stand-in per store: each game keeps its real store tag, nothing is read on the PC.
+        for (const PlatformId store : ShowcasePlatform::stores()) {
+            platforms.add(std::make_unique<ShowcasePlatform>(store));
+        }
+        return;
     }
     platforms.add(std::make_unique<SteamPlatform>(system));
     platforms.add(std::make_unique<EpicPlatform>(

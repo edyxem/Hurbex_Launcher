@@ -26,12 +26,19 @@
 
 namespace hurbex {
 
+// Which games the app shows. Demo and Showcase each have their own database: the player's real
+// library (hurbex.db) is never touched.
+enum class LibraryMode {
+    Real,     // the games installed on this PC (hurbex.db)
+    Demo,     // hurbex.exe --demo: 50 invented games (demo.db)
+    Showcase, // hurbex.exe --showcase: ~30 well-known real games for the website screenshots (showcase.db)
+};
+
 struct App {
-    // demo = true (hurbex.exe --demo) : base séparée demo.db et seulement les jeux fictifs.
     // Throws when the library file cannot be opened (SqliteStorage): main.cpp asks the player.
-    App(UiDispatcher& dispatcher, bool demo);
-    // The library file: hurbex.db, or demo.db for the demo.
-    [[nodiscard]] static std::filesystem::path databaseFile(bool demo);
+    App(UiDispatcher& dispatcher, LibraryMode mode);
+    // The library file of this mode: hurbex.db, demo.db or showcase.db.
+    [[nodiscard]] static std::filesystem::path databaseFile(LibraryMode mode);
     ~App();
     App(const App&) = delete;
     App& operator=(const App&) = delete;
@@ -66,9 +73,9 @@ struct App {
     GameProcessTracker tracker; // games started by their platform (no process id known)
 
 private:
-    void registerPlatforms(bool demo);
+    void registerPlatforms(LibraryMode mode);
     bool refreshLibrary(); // library->refresh() on a worker thread; false after a database error
-    class LocalPlatform* local_ = nullptr; // owned by `platforms`; null in demo mode
+    class LocalPlatform* local_ = nullptr; // owned by `platforms`; null in demo and showcase modes
     std::function<void()> afterLocalScan_; // UI refresh after a local folders rescan
 
     // Process tracking of platform launches (GameProcessTracker.h). The thread polls every
