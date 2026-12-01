@@ -94,7 +94,7 @@ powershell -ExecutionPolicy Bypass -File scripts\setup.ps1   # the tools, once
 cmake --preset debug
 cmake --build --preset debug
 ctest --preset debug
-build\debug\src\app\hurbex.exe --demo                        # 50 fake games to look around
+build\debug\src\app\hurbex.exe --showcase                        # 50 fake games to look around
 ```
 
 C++20, CMake and Ninja, vcpkg, RmlUi (HTML/CSS-like interface) with Direct3D 11, SQLite. Every
