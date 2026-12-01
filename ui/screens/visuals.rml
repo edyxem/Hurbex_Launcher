@@ -15,6 +15,8 @@
             <span class="title">visuals.title</span>
             <span class="close" data-event-click="close()"><span class="icon alone i-close"></span></span>
         </div>
+        <!-- Only this part scrolls: the title and the close button stay in view. -->
+        <div id="content">
         <div class="status" data-if="status != ''">{{ status }}</div>
 
         <!-- Name -->
@@ -81,6 +83,7 @@
         </div>
 
         <div class="credit muted small">visuals.credit</div>
+        </div>
     </div>
 </body>
 </rml>

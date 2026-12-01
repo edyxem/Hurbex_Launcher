@@ -13,13 +13,23 @@ body#visuals-doc { background-color: transparent; z-index: 19; }
     left: 50%;
     width: 760dp;
     margin-left: -380dp;
-    padding: 24dp 26dp;
     border-radius: 18dp;
     background-color: #0e0e0e;
     border: 1dp #ffffff14;
+}
+/* The title and the close button stay at the top; only #content scrolls below them. */
+#top {
+    height: 68dp;
+    padding: 0 26dp;
+    display: flex;
+    align-items: center;
+}
+#content {
+    position: absolute;
+    top: 68dp; left: 0; right: 0; bottom: 0;
+    padding: 0 26dp 20dp 26dp;
     overflow-y: auto;
 }
-#top { display: flex; align-items: center; margin-bottom: 14dp; }
 #top .title { font-family: Anybody; font-weight: 800; font-size: 24dp; flex: 1; }
 #top .close { cursor: pointer; padding: 6dp; }
 #top .close .icon { width: 14dp; height: 14dp; }
@@ -37,6 +47,7 @@ body#visuals-doc { background-color: transparent; z-index: 19; }
 input.text {
     display: block;
     width: 100%;
+    box-sizing: border-box; /* the padding and the border inside the 100 %: never wider than the panel */
     padding: 12dp 14dp;
     border-radius: 12dp;
     background-color: #0b0b0b;
