@@ -351,7 +351,7 @@ struct Wired {
                       .hasCover = [this](const GameId& id) { return covers.hasOnlineCover(id); },
                       .saveCover = [this](const GameId& id,
                                           const std::filesystem::path& picture) { return covers.importOnlineCover(id, picture); },
-                      .hasBanner = [this](const GameId& id) { return covers.banner(id).has_value(); },
+                      .hasBanner = [this](const GameId& id) { return covers.hasOnlineBanner(id); },
                       .saveBanner = [this](const GameId& id,
                                            const std::filesystem::path& picture) { return covers.importBanner(id, picture); },
                       .language = "en"},
@@ -433,4 +433,18 @@ TEST_CASE("Visuals today: a local game without a Steam id is asked by its name",
     w.network.answers["https://cdn2.steamgriddb.com/grid/c.png"] = {200, "CELESTE"};
     w.service.fetch(game, [](bool) {});
     CHECK(content(w.covers.cover(game.id)) == "CELESTE");
+}
+
+TEST_CASE("Visuals: a banner chosen before the first scan; the automatic one is still downloaded behind it", "[banner]") {
+    Wired w;
+    const auto game = portal();
+    w.dir.write("wide.png", "MYBANNER");
+    REQUIRE(w.covers.importChosenBanner(game.id, w.dir.path() / "wide.png"));
+    w.network.answers[askUrl(game)] = {200, R"({"banner":"https://cdn2.steamgriddb.com/hero/p2.png"})"};
+    w.network.answers["https://cdn2.steamgriddb.com/hero/p2.png"] = {200, "HERO"};
+    w.service.fetch(game, [](bool) {});
+    CHECK(content(w.covers.banner(game.id)) == "MYBANNER"); // the player's choice stays on screen
+    CHECK(w.covers.hasOnlineBanner(game.id));              // the automatic one is ready behind it
+    w.covers.resetBanner(game.id);                         // "Original banner", without the network
+    CHECK(content(w.covers.banner(game.id)) == "HERO");
 }

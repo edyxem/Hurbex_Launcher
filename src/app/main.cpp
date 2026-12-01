@@ -431,7 +431,9 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
             .hasCover = [&covers](const hurbex::GameId& id) { return covers.hasOnlineCover(id); },
             .saveCover = [&covers](const hurbex::GameId& id,
                                    const std::filesystem::path& picture) { return covers.importOnlineCover(id, picture); },
-            .hasBanner = [&covers](const hurbex::GameId& id) { return covers.banner(id).has_value(); },
+            // Online banner only: a banner chosen by the player never stops the automatic one
+            // from being downloaded ("Original banner" then works without the network).
+            .hasBanner = [&covers](const hurbex::GameId& id) { return covers.hasOnlineBanner(id); },
             .saveBanner = [&covers](const hurbex::GameId& id,
                                     const std::filesystem::path& picture) { return covers.importBanner(id, picture); },
             .language = hurbex::isFrench(translator.tr("app.locale")) ? "fr" : "en"},

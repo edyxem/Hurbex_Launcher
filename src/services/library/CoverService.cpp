@@ -12,6 +12,7 @@ std::string chosenKey(const GameId& id) { return "game." + id + ".cover"; }
 std::string onlineKey(const GameId& id) { return "game." + id + ".cover_online"; }
 std::string tintKey(const GameId& id) { return "game." + id + ".tint"; }
 std::string bannerKey(const GameId& id) { return "game." + id + ".banner"; }
+std::string chosenBannerKey(const GameId& id) { return "game." + id + ".banner_chosen"; }
 
 } // namespace
 
@@ -112,11 +113,34 @@ void CoverService::resetCover(const GameId& id) {
 }
 
 std::optional<std::filesystem::path> CoverService::banner(const GameId& id) {
+    if (auto chosen = file(chosenBannerKey(id), chosenBanners_, id)) {
+        return chosen;
+    }
     return file(bannerKey(id), banners_, id);
 }
 
+bool CoverService::hasChosenBanner(const GameId& id) { return file(chosenBannerKey(id), chosenBanners_, id).has_value(); }
+
+bool CoverService::hasOnlineBanner(const GameId& id) { return file(bannerKey(id), banners_, id).has_value(); }
+
 bool CoverService::importBanner(const GameId& id, const std::filesystem::path& picture) {
     return keep(bannerKey(id), banners_, id, picture, true).has_value();
+}
+
+bool CoverService::importChosenBanner(const GameId& id, const std::filesystem::path& picture) {
+    return keep(chosenBannerKey(id), chosenBanners_, id, picture, true).has_value();
+}
+
+void CoverService::resetBanner(const GameId& id) {
+    const auto previous = file(chosenBannerKey(id), chosenBanners_, id);
+    {
+        std::scoped_lock lock(mutex_);
+        storage_.setSetting(chosenBannerKey(id), "");
+        chosenBanners_[id] = std::nullopt;
+    }
+    if (previous) {
+        removeOwnFile(*previous);
+    }
 }
 
 void CoverService::keepTint(const GameId& id, const std::optional<std::filesystem::path>& shown) {

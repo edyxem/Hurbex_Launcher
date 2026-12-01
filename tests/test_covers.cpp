@@ -226,3 +226,60 @@ TEST_CASE("Covers today: an unreadable download keeps the previous downloaded co
     CHECK(covers.cover("steam:620") == online);
     CHECK(std::filesystem::exists(*online));
 }
+
+TEST_CASE("Covers: a banner chosen by the player is shown, the downloaded one is kept behind it") {
+    TempDir dir;
+    test::MemoryStorage storage;
+    FakeCoverImages images;
+    CoverService covers(storage, images, dir.path() / "covers");
+
+    REQUIRE(covers.importBanner("steam:620", dir.path() / "hero.png"));
+    const auto online = covers.banner("steam:620");
+    REQUIRE(online.has_value());
+    CHECK(covers.hasOnlineBanner("steam:620"));
+    CHECK_FALSE(covers.hasChosenBanner("steam:620"));
+
+    REQUIRE(covers.importChosenBanner("steam:620", dir.path() / "mine.png"));
+    const auto chosen = covers.banner("steam:620");
+    REQUIRE(chosen.has_value());
+    CHECK(*chosen != *online);
+    CHECK(covers.hasChosenBanner("steam:620"));
+    CHECK(std::filesystem::exists(*online)); // the downloaded banner is still there
+    CHECK(storage.settings["game.steam:620.banner_chosen"] == pathToUtf8(*chosen));
+
+    REQUIRE(covers.importBanner("steam:620", dir.path() / "hero2.png")); // a new download
+    CHECK(covers.banner("steam:620") == chosen);                        // never replaces the choice on screen
+
+    CHECK_FALSE(covers.importChosenBanner("steam:620", dir.path() / "broken.png")); // unreadable: kept
+    CHECK(covers.banner("steam:620") == chosen);
+
+    // A new service (Hurbex restarted) finds the choice again.
+    CoverService restarted(storage, images, dir.path() / "covers");
+    CHECK(restarted.banner("steam:620") == chosen);
+
+    // "Original banner": the player's file goes, the downloaded banner comes back.
+    covers.resetBanner("steam:620");
+    CHECK_FALSE(covers.hasChosenBanner("steam:620"));
+    CHECK_FALSE(std::filesystem::exists(*chosen));
+    REQUIRE(covers.banner("steam:620").has_value());
+    CHECK(covers.banner("steam:620") != chosen);
+    CHECK(covers.hasOnlineBanner("steam:620"));
+}
+
+TEST_CASE("Covers: the cover and the banner are reset one at a time") {
+    TempDir dir;
+    test::MemoryStorage storage;
+    FakeCoverImages images;
+    CoverService covers(storage, images, dir.path() / "covers");
+    REQUIRE(covers.importCover("local:x", dir.path() / "box.png"));
+    REQUIRE(covers.importChosenBanner("local:x", dir.path() / "wide.png"));
+
+    covers.resetBanner("local:x");
+    CHECK(covers.hasChosenCover("local:x")); // the cover is untouched
+    CHECK_FALSE(covers.banner("local:x").has_value()); // no banner downloaded: none
+
+    REQUIRE(covers.importChosenBanner("local:x", dir.path() / "wide.png"));
+    covers.resetCover("local:x");
+    CHECK(covers.hasChosenBanner("local:x")); // the banner is untouched
+    CHECK_FALSE(covers.cover("local:x").has_value());
+}

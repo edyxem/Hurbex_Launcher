@@ -7,7 +7,10 @@
 // - the cover CHOSEN by the player (game page, "Change the cover"), setting "game.<id>.cover".
 // The chosen one is shown when there is one, otherwise the online one, otherwise the game's
 // colour gradient. "Original cover" forgets only the chosen one: the online cover comes back.
-// The banner (the wide picture at the top of the profile) is downloaded too: "game.<id>.banner".
+// The banner (the wide picture at the top of the game page and the profile) works the same way:
+// - the ONLINE banner, downloaded with the game information: "game.<id>.banner";
+// - the banner CHOSEN by the player ("Edit the visuals"): "game.<id>.banner_chosen".
+// The chosen one is shown when there is one; "Original banner" forgets only the chosen one.
 //
 // Every picture is turned into a TGA file by ICoverImages; the original picture is never changed.
 // The cover shown has a tint (CoverTint.h), kept as "game.<id>.tint" ("#rrggbb"; empty = no colour).
@@ -51,11 +54,20 @@ public:
     // cover comes back when there is one, otherwise the colour gradient.
     void resetCover(const GameId& id);
 
-    // The banner of this game (the wide picture of the profile), if one was downloaded.
+    // The banner to show: the one the player chose, else the online one (if its file still exists).
     [[nodiscard]] std::optional<std::filesystem::path> banner(const GameId& id);
-    // Makes a banner from `picture` (ICoverImages::makeBanner) and keeps it, setting
-    // "game.<id>.banner". False when the picture cannot be read: the old banner stays.
+    // Did the player choose a banner? ("Original banner" is offered only then.)
+    [[nodiscard]] bool hasChosenBanner(const GameId& id);
+    // Was a banner downloaded for this game?
+    [[nodiscard]] bool hasOnlineBanner(const GameId& id);
+    // Makes a banner from a downloaded `picture` (ICoverImages::makeBanner) and keeps it as the
+    // online banner, "game.<id>.banner" (never replaces a chosen one on screen). False when the
+    // picture cannot be read: the old banner stays.
     bool importBanner(const GameId& id, const std::filesystem::path& picture);
+    // The same for a banner chosen by the player (a SteamGridDB picture or their own file).
+    bool importChosenBanner(const GameId& id, const std::filesystem::path& picture);
+    // Back to the original banner: forgets the player's choice and removes its file.
+    void resetBanner(const GameId& id);
 
     // The tint of the cover shown, if there is a cover and its tint is known.
     [[nodiscard]] std::optional<Tint> tint(const GameId& id);
@@ -85,7 +97,8 @@ private:
     std::mutex mutex_;
     Cache chosen_;  // read once per game
     Cache online_;  // read once per game
-    Cache banners_; // read once per game
+    Cache banners_; // read once per game: the online banners
+    Cache chosenBanners_; // read once per game
     std::map<GameId, std::optional<Tint>> tints_;
     std::uint64_t counter_ = 0;
 };
