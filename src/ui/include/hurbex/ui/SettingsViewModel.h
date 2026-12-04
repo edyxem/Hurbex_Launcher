@@ -45,6 +45,9 @@ struct SettingsActions {
     // Asks for games folders (the Windows "Choose a folder" window, several at once when
     // `several`), right after the click; done(UTF-8 paths) on the UI thread, empty if cancelled.
     std::function<void(bool several, std::function<void(std::vector<std::string>)>)> pickFolders;
+    // "Delete all my data": asks for the erase (done at the next start, DataErase.h) and closes
+    // Hurbex. False if it could not be asked.
+    std::function<bool(bool withSaveCopies)> eraseAllData;
 };
 
 // A row of "Games folders": the path and how many games Hurbex found in it.
@@ -99,6 +102,13 @@ private:
 
     Rml::String section_ = "library", animations_ = "full", size_ = "auto", language_ = "fr", platforms_, status_;
     bool launchScreen_ = true;
+    bool eraseConfirm_ = false, eraseCopies_ = false; // the confirmation box of "Delete all my data"
+    // "See the welcome screen again" is a test tool: only in the debug build.
+#ifdef NDEBUG
+    bool debugBuild_ = false;
+#else
+    bool debugBuild_ = true;
+#endif
     bool sounds_ = true, music_ = false, sleep_ = true, closeLauncher_ = true, savesAuto_ = true, scanOnStart_ = true,
          metadataOnline_ = true, updateCheck_ = true, languageChanged_ = false;
     Rml::String version_;

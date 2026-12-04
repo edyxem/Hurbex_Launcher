@@ -71,6 +71,36 @@ bool SettingsViewModel::bind(Rml::Context& context) {
             model_.DirtyVariable("status");
         });
     });
+    ctor.Bind("debug_build", &debugBuild_);
+    ctor.Bind("erase_confirm", &eraseConfirm_);
+    ctor.Bind("erase_copies", &eraseCopies_);
+    // "Delete all my data": first a confirmation box (nothing is deleted on the first click),
+    // the copies of saves kept unless the player ticks the box.
+    ctor.BindEventCallback("erase_ask", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+        eraseConfirm_ = true;
+        eraseCopies_ = false;
+        model_.DirtyVariable("erase_confirm");
+        model_.DirtyVariable("erase_copies");
+    });
+    ctor.BindEventCallback("erase_cancel", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+        eraseConfirm_ = false;
+        model_.DirtyVariable("erase_confirm");
+    });
+    ctor.BindEventCallback("erase_toggle_copies", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+        eraseCopies_ = !eraseCopies_;
+        model_.DirtyVariable("erase_copies");
+    });
+    ctor.BindEventCallback("erase_now", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+        if (!eraseConfirm_ || !actions_.eraseAllData) {
+            return;
+        }
+        if (!actions_.eraseAllData(eraseCopies_)) {
+            status_ = tr_.tr("settings.erase_failed");
+            model_.DirtyVariable("status");
+        }
+        eraseConfirm_ = false;
+        model_.DirtyVariable("erase_confirm");
+    });
     ctor.BindEventCallback("show_hidden", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
         if (actions_.showHiddenGames) {
             actions_.showHiddenGames();

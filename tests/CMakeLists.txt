@@ -39,6 +39,7 @@ add_executable(hurbex_tests
     test_notifications.cpp
     test_trouble.cpp
     test_game_folders.cpp
+    test_data_erase.cpp
     test_platform_info.cpp
     test_home_filter.cpp
     test_menu_placement.cpp

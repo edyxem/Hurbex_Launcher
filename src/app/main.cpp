@@ -25,6 +25,7 @@
 #include "hurbex/adapters/SingleInstance.h"
 #include "hurbex/core/Events.h"
 #include "hurbex/core/Utf8Path.h"
+#include "hurbex/export/DataErase.h"
 #include "hurbex/export/DataExport.h"
 #include "hurbex/library/CoverService.h"
 #include "hurbex/ui/Format.h"
@@ -278,6 +279,8 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
                       : hasArgument(arguments, "--showcase")      ? hurbex::LibraryMode::Showcase
                                                                   : hurbex::LibraryMode::Real;
     const auto exeDir = hurbex::paths::executableDir();
+    // "Delete all my data" was asked last time: done now, before the database opens (DataErase.h).
+    hurbex::eraseIfAsked(hurbex::paths::dataDir());
     hurbex::UiDispatcher dispatcher;
     const auto appHolder = openApp(dispatcher, mode, exeDir);
     if (!appHolder) {
@@ -835,6 +838,14 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     hurbex::StartupEntries startupEntries;
     hurbex::LauncherStartupService startupLaunchers(startupEntries, *app.storage);
     hurbex::SettingsActions settingsActions;
+    bool closeAfterErase = false; // set by "Delete all my data"; the main loop ends on it
+    settingsActions.eraseAllData = [&closeAfterErase](bool withSaveCopies) {
+        if (!hurbex::askErase(hurbex::paths::dataDir(), withSaveCopies)) {
+            return false;
+        }
+        closeAfterErase = true;
+        return true;
+    };
     settingsActions.applyAnimations = [&applyAnimations, &homeView](hurbex::AnimationLevel level) {
         applyAnimations(level);
         (void)homeView;
@@ -1200,6 +1211,9 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         // power_save = true : la boucle dort tant qu'il ne se passe rien (0 % CPU).
         running = Backend::ProcessEvents(context, &onKeyDown, true);
         const bool uiWork = dispatcher.drain(); // may set running = false (end of the benchmark)
+        if (closeAfterErase) {
+            break; // the data is deleted at the next start, once the database is closed
+        }
         if (!frames.needsFrame(uiWork, *context)) {
             continue; // woke up for nothing (backend timer): nothing to draw
         }

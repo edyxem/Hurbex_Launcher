@@ -46,10 +46,10 @@
                 </div>
                 <div class="muted small" data-if="folders.size == 0">settings.no_folder</div>
                 <div class="row add">
-                    <span class="button" data-event-click="add_folder()"><span class="icon i-plus"></span>settings.add_folder</span>
+                    <span class="button ghost" data-event-click="add_folder()"><span class="icon i-plus"></span>settings.add_folder</span>
                     <span class="grow"></span>
                     <span class="button ghost" data-event-click="rescan()">settings.rescan</span>
-                    <span class="button ghost" data-event-click="go('welcome')">settings.welcome_again</span>
+                    <span class="button ghost" data-if="debug_build" data-event-click="go('welcome')">settings.welcome_again</span>
                 </div>
                 <div class="switch-row" data-event-click="toggle('saves_auto')">
                     <div class="grow"><div>settings.saves_auto</div><div class="muted small">settings.saves_auto_help</div></div>
@@ -78,6 +78,22 @@
                 <div class="switch-row locked">
                     <div class="grow"><div>settings.export_title</div><div class="muted small">settings.export_help</div></div>
                     <span class="button ghost small" data-event-click="export_data()">settings.export_button</span>
+                </div>
+                <div class="switch-row locked">
+                    <div class="grow"><div>settings.erase_title</div><div class="muted small">settings.erase_help</div></div>
+                    <span class="button ghost small danger" data-if="!erase_confirm" data-event-click="erase_ask()">settings.erase_button</span>
+                </div>
+                <div class="erase-box" data-if="erase_confirm">
+                    <div class="erase-title">settings.erase_confirm_title</div>
+                    <div class="muted small">settings.erase_confirm_text</div>
+                    <div class="erase-check" data-event-click="erase_toggle_copies()">
+                        <span class="switch" data-class-on="erase_copies"><span class="knob"></span></span>
+                        <span>settings.erase_copies</span>
+                    </div>
+                    <div class="row">
+                        <span class="button ghost small" data-event-click="erase_cancel()">settings.erase_cancel</span>
+                        <span class="button small danger" data-event-click="erase_now()">settings.erase_now</span>
+                    </div>
                 </div>
             </div>
 

@@ -32,6 +32,10 @@ Ce qui change dans chaque version d'Hurbex, pour les joueurs. Format inspiré de
 - Les dossiers de jeux et le dossier des sauvegardes d'un jeu se choisissent dans la fenêtre
   Windows des dossiers (plusieurs dossiers de jeux d'un coup), au lieu de taper leur chemin.
 - Les notifications se suppriment une par une (la croix) ou toutes d'un coup (« Tout effacer »).
+- « Supprimer toutes mes données » dans les Paramètres, avec une confirmation ; les copies des
+  sauvegardes sont gardées sauf si le joueur demande le contraire.
+- Fiches des jeux : genres dans la langue du joueur, descriptions redemandées après un changement
+  de langue, et plus de codes HTML (comme &#39;) dans les textes traduits.
 - Installateur Windows, par utilisateur, sans droits administrateur.
 - Mises à jour : une nouvelle version d'Hurbex est proposée dans l'en-tête et installée seulement si
   le joueur le veut (jamais pendant une partie), après vérification de sa signature ; désactivable
