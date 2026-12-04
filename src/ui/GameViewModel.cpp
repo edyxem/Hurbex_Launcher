@@ -98,7 +98,7 @@ bool GameViewModel::bind(Rml::Context& context) {
     ctor.BindEventCallback("toggle_collection", &GameViewModel::onCollection, this);
     ctor.BindEventCallback("open_folder", &GameViewModel::onOpenFolder, this);
     ctor.BindEventCallback("arguments_changed", &GameViewModel::onArguments, this);
-    ctor.BindEventCallback("save_folder_changed", &GameViewModel::onSaveFolder, this);
+    ctor.BindEventCallback("clear_save_folder", &GameViewModel::onClearSaveFolder, this);
     ctor.BindEventCallback("choose_save_folder", &GameViewModel::onChooseSaveFolder, this);
     ctor.BindEventCallback("toggle_admin", &GameViewModel::onAdmin, this);
     ctor.BindEventCallback("toggle_hidden", &GameViewModel::onHidden, this);
@@ -374,8 +374,10 @@ void GameViewModel::onArguments(Rml::DataModelHandle, Rml::Event&, const Rml::Va
     saveProperties();
 }
 
-void GameViewModel::onSaveFolder(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
-    setSaveFolder(argText(args));
+// "Remove": the game has no saves folder any more (its copies already made are kept).
+void GameViewModel::onClearSaveFolder(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+    setSaveFolder({});
+    model_.DirtyVariable("save_folder");
 }
 
 // "Browse…": the Windows "Choose a folder" window, opened in the current saves folder (or the

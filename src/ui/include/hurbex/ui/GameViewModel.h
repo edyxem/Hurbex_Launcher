@@ -119,7 +119,7 @@ private:
     void onCollection(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
     void onOpenFolder(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&);
     void onArguments(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
-    void onSaveFolder(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
+    void onClearSaveFolder(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&);
     void onChooseSaveFolder(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&);
     void setSaveFolder(const Rml::String& folder);
     void onAdmin(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&);
