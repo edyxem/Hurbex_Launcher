@@ -470,7 +470,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     // a new answer arrives.
     auto infoCache = std::make_shared<std::map<hurbex::GameId, hurbex::GameInfo>>();
     const bool playerReadsFrench = hurbex::isFrench(translator.tr("app.locale"));
-    const auto infoOf = [&metadata, infoCache, playerReadsFrench](const hurbex::GameId& id) {
+    const auto infoOf = [&metadata, &translator, infoCache, playerReadsFrench](const hurbex::GameId& id) {
         if (const auto it = infoCache->find(id); it != infoCache->end()) {
             return it->second;
         }
@@ -480,7 +480,12 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
             info.description = page->description;
             info.english = playerReadsFrench && page->descriptionLang != "fr" && !page->description.empty();
             info.translated = !page->translatedFrom.empty() && !page->description.empty();
-            info.genres = page->genres;
+            // IGDB gives its genres in English: shown in the player's language ("genre" in the
+            // translation files). Steam's genres are already translated: shown as they are.
+            for (const auto& genre : page->genres) {
+                const std::string key = "genre." + genre;
+                info.genres.push_back(translator.has(key) ? translator.tr(key) : genre);
+            }
         }
         infoCache->emplace(id, info);
         return info;

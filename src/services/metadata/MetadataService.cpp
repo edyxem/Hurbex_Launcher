@@ -71,11 +71,12 @@ std::optional<GameMetadata> parseMetadata(const std::string& json) {
                 m.bannerUrl = url;
             }
         }
+        // The translations (MyMemory) may carry HTML codes: "l&#39;aventure" -> "l'aventure".
         if (const char* text = yyjson_get_str(yyjson_obj_get(root, "description"))) {
-            m.description = text;
+            m.description = decodeHtmlEntities(text);
         }
         if (const char* name = yyjson_get_str(yyjson_obj_get(root, "name"))) {
-            m.name = name;
+            m.name = decodeHtmlEntities(name);
         }
         if (const char* lang = yyjson_get_str(yyjson_obj_get(root, "descriptionLang"))) {
             m.descriptionLang = lang;
@@ -131,6 +132,71 @@ bool looksEnglish(std::string_view text) {
     return english >= 2 && english > french;
 }
 
+std::string decodeHtmlEntities(std::string_view text) {
+    static constexpr std::pair<std::string_view, std::string_view> kNamed[] = {
+        {"&amp;", "&"}, {"&quot;", "\""}, {"&apos;", "'"}, {"&lt;", "<"}, {"&gt;", ">"}, {"&nbsp;", " "}};
+    std::string out;
+    out.reserve(text.size());
+    std::size_t i = 0;
+    while (i < text.size()) {
+        if (text[i] != '&') {
+            out += text[i++];
+            continue;
+        }
+        bool done = false;
+        for (const auto& [code, character] : kNamed) {
+            if (text.substr(i).starts_with(code)) {
+                out += character;
+                i += code.size();
+                done = true;
+                break;
+            }
+        }
+        // "&#39;" or "&#x27;": a character by its number, written back in UTF-8.
+        const std::size_t end = text.find(';', i);
+        if (!done && end != std::string_view::npos && end - i <= 9 && text.substr(i).starts_with("&#")) {
+            const bool hex = end > i + 2 && (text[i + 2] == 'x' || text[i + 2] == 'X');
+            const auto digits = text.substr(i + (hex ? 3 : 2), end - i - (hex ? 3 : 2));
+            unsigned long code = 0;
+            bool valid = !digits.empty();
+            for (const char c : digits) {
+                const int value = c >= '0' && c <= '9'             ? c - '0'
+                                  : hex && c >= 'a' && c <= 'f' ? c - 'a' + 10
+                                  : hex && c >= 'A' && c <= 'F' ? c - 'A' + 10
+                                                                : -1;
+                if (value < 0) {
+                    valid = false;
+                    break;
+                }
+                code = code * (hex ? 16 : 10) + static_cast<unsigned long>(value);
+            }
+            if (valid && code > 0 && code <= 0x10FFFF && !(code >= 0xD800 && code <= 0xDFFF)) {
+                if (code < 0x80) {
+                    out += static_cast<char>(code);
+                } else if (code < 0x800) {
+                    out += static_cast<char>(0xC0 | (code >> 6));
+                    out += static_cast<char>(0x80 | (code & 0x3F));
+                } else if (code < 0x10000) {
+                    out += static_cast<char>(0xE0 | (code >> 12));
+                    out += static_cast<char>(0x80 | ((code >> 6) & 0x3F));
+                    out += static_cast<char>(0x80 | (code & 0x3F));
+                } else {
+                    out += static_cast<char>(0xF0 | (code >> 18));
+                    out += static_cast<char>(0x80 | ((code >> 12) & 0x3F));
+                    out += static_cast<char>(0x80 | ((code >> 6) & 0x3F));
+                    out += static_cast<char>(0x80 | (code & 0x3F));
+                }
+                i = end + 1;
+                done = true;
+            }
+        }
+        if (!done) {
+            out += text[i++]; // a lone "&": kept as it is
+        }
+    }
+    return out;
+}
+
 MetadataService::MetadataService(INetwork& network, IStorage& storage, MetadataLinks links,
                                  std::filesystem::path tempFolder)
     : network_(network), storage_(storage), links_(std::move(links)), tempFolder_(std::move(tempFolder)) {}
@@ -161,7 +227,10 @@ void MetadataService::fetch(const Game& game, std::function<void(bool)> done) {
     }
     const auto kept = storage_.setting(cacheKey(game.id));
     const auto keptPage = kept ? parseMetadata(*kept) : std::nullopt;
-    if (kept.has_value() && !(keptPage && keptPage->translationPending)) {
+    // Asked in another language (the player changed the language of Hurbex): asked again.
+    const bool otherLanguage =
+        kept.has_value() && storage_.setting(languageKey(game.id)).value_or(links_.language) != links_.language;
+    if (kept.has_value() && !otherLanguage && !(keptPage && keptPage->translationPending)) {
         // Already asked. Only a picture that could not be downloaded last time is asked again,
         // and, once, a cover the PC lost (kept page with a cover address, no online cover).
         std::string coverRetry = storage_.setting(coverRetryKey(game.id)).value_or("");
@@ -196,6 +265,7 @@ void MetadataService::fetch(const Game& game, std::function<void(bool)> done) {
         }
         const auto meta = parseMetadata(r.body);
         storage_.setSetting(cacheKey(game.id), r.body); // asked: not again, even when nothing was found
+        storage_.setSetting(languageKey(game.id), links_.language);
         storage_.setSetting(coverCheckedKey(game.id), "1");
         if (!meta) {
             done(false);

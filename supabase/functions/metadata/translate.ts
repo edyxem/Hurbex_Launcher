@@ -36,6 +36,19 @@ export function looksEnglish(text: string): boolean {
 
 const bytes = (s: string) => new TextEncoder().encode(s).length;
 
+// A character by its number; a number that is no character keeps its code (never an error).
+const character = (n: number, code: string) =>
+  n > 0 && n <= 0x10ffff && !(n >= 0xd800 && n <= 0xdfff) ? String.fromCodePoint(n) : code;
+
+// MyMemory answers with HTML codes in the text ("l&#39;aventure"): put back as characters.
+export function unescapeHtml(s: string): string {
+  return s
+    .replace(/&#x([0-9a-f]{1,6});/gi, (code, h) => character(parseInt(h, 16), code))
+    .replace(/&#(\d{1,7});/g, (code, d) => character(Number(d), code))
+    .replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
+}
+
 // Pieces of at most MAX_BYTES: whole sentences when possible, words when a sentence is too long.
 export function pieces(text: string): string[] {
   const out: string[] = [];
@@ -74,7 +87,7 @@ async function translateText(text: string, from: Lang, to: Lang): Promise<string
         /MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID/i.test(translated)) {
       return null;
     }
-    done.push(translated);
+    done.push(unescapeHtml(translated));
   }
   return done.join(" ");
 }
@@ -96,7 +109,7 @@ export async function translateCached(text: string, from: Lang, to: Lang): Promi
     if (r.ok) {
       const rows = await r.json();
       if (Array.isArray(rows) && rows.length > 0 && typeof rows[0].translated === "string") {
-        return rows[0].translated;
+        return unescapeHtml(rows[0].translated); // kept before the codes were decoded
       }
     }
   }

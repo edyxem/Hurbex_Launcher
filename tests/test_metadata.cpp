@@ -666,3 +666,32 @@ TEST_CASE("Gallery: a choice still applies when the window was closed during its
     CHECK(ok);
     CHECK(content(g.covers.cover(id)) == "CHOSEN");
 }
+
+TEST_CASE("Metadata: a page kept in another language is asked again once, in the new one") {
+    Setup s;
+    const auto game = portal();
+    s.covers.insert(game.id);
+    s.banners.insert(game.id);
+    // Kept while Hurbex was in French; Hurbex is in English now (Setup: language "en").
+    s.storage.settings[MetadataService::cacheKey(game.id)] = R"({"description":"Des casse-tete","descriptionLang":"fr"})";
+    s.storage.settings[MetadataService::languageKey(game.id)] = "fr";
+    s.network.answers[askUrl(game)] = {200, R"({"description":"Puzzles","descriptionLang":"en"})"};
+    s.service.fetch(game, [](bool) {});
+    REQUIRE(s.network.asked.size() == 1);
+    CHECK(s.service.cached(game.id)->description == "Puzzles");
+    CHECK(s.storage.settings[MetadataService::languageKey(game.id)] == "en");
+
+    s.service.fetch(game, [](bool) {}); // same language now: not asked again
+    CHECK(s.network.asked.size() == 1);
+}
+
+TEST_CASE("Metadata: HTML codes of the translations are put back as characters") {
+    CHECK(decodeHtmlEntities("l&#39;aventure") == "l'aventure");
+    CHECK(decodeHtmlEntities("&quot;Portal&quot; &amp; co") == "\"Portal\" & co");
+    CHECK(decodeHtmlEntities("caf&#233; &#x2014; fin") == "caf\xC3\xA9 \xE2\x80\x94 fin");
+    CHECK(decodeHtmlEntities("R&D, 5 & 6, &unknown; &#xZZ;") == "R&D, 5 & 6, &unknown; &#xZZ;");
+    CHECK(decodeHtmlEntities("&#0; &#55296;") == "&#0; &#55296;"); // not characters: kept
+    const auto m = parseMetadata(R"({"description":"Une aventure d&#39;un robot","descriptionLang":"fr"})");
+    REQUIRE(m.has_value());
+    CHECK(m->description == "Une aventure d'un robot");
+}

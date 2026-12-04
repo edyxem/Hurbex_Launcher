@@ -14,6 +14,8 @@
 // Older answers (versions 4 and 3) stay readable until the game is asked again.
 // A description not in the player's language is translated by the function (MyMemory); when the
 // translation failed (its daily quota), the page is kept but asked again at the next scan.
+// The language of each kept page is noted ("metadata.lang.<id>"): after the player changes the
+// language of Hurbex, every page is asked again once, in the new language.
 // Everything kept (page in the database, cover file on disk) stays usable offline.
 //
 // Threads: the callbacks of INetwork run on the network thread; so do `saveCover` and `done`.
@@ -51,6 +53,10 @@ struct GameMetadata {
 // Is this text English rather than French? Counts the small common words of each language
 // ("the", "and", "you"… against "le", "et", "vous"…). Enough for a game description.
 [[nodiscard]] bool looksEnglish(std::string_view text);
+
+// The HTML codes some services leave in their texts ("l&#39;aventure", "&quot;", "&amp;") put
+// back as the characters they stand for. Unknown codes stay as they are.
+[[nodiscard]] std::string decodeHtmlEntities(std::string_view text);
 
 std::string urlEncode(const std::string& text);
 
@@ -95,6 +101,9 @@ public:
     [[nodiscard]] static std::array<std::string, 2> previousCacheKeys(const GameId& id) {
         return {"metadata.v4." + id, "metadata.v3." + id};
     }
+    // The language ("en", "fr") the kept page was asked in. Missing (pages kept before this
+    // note existed): taken as the current language, nothing is asked again.
+    [[nodiscard]] static std::string languageKey(const GameId& id) { return "metadata.lang." + id; }
     // The address of a cover whose download failed for lack of network (empty: nothing to retry).
     [[nodiscard]] static std::string coverRetryKey(const GameId& id) { return "metadata.cover_retry." + id; }
     // The same for the banner.
