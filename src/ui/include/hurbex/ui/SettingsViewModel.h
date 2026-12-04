@@ -42,6 +42,9 @@ struct SettingsActions {
     // Exports the player's data: asks where ("Save as"), writes the files, then done(picked, ok,
     // file) on the UI thread (picked = false when the player cancelled).
     std::function<void(std::function<void(bool, bool, std::string)>)> exportData;
+    // Asks for games folders (the Windows "Choose a folder" window, several at once when
+    // `several`), right after the click; done(UTF-8 paths) on the UI thread, empty if cancelled.
+    std::function<void(bool several, std::function<void(std::vector<std::string>)>)> pickFolders;
 };
 
 // A row of "Games folders": the path and how many games Hurbex found in it.
@@ -78,7 +81,6 @@ private:
     void onSwitch(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
     void onVolume(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
     void onLanguage(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
-    void onNewFolder(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
     void onAddFolder(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&);
     void onRemoveFolder(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
     void onRescan(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&);
@@ -95,7 +97,7 @@ private:
     SettingsActions actions_;
     Rml::DataModelHandle model_;
 
-    Rml::String section_ = "library", animations_ = "full", size_ = "auto", language_ = "fr", newFolder_, platforms_, status_;
+    Rml::String section_ = "library", animations_ = "full", size_ = "auto", language_ = "fr", platforms_, status_;
     bool launchScreen_ = true;
     bool sounds_ = true, music_ = false, sleep_ = true, closeLauncher_ = true, savesAuto_ = true, scanOnStart_ = true,
          metadataOnline_ = true, updateCheck_ = true, languageChanged_ = false;

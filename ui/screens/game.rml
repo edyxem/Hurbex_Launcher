@@ -135,7 +135,10 @@
             </div>
             <div class="field">
                 <div class="label">game.prop_save_folder</div>
-                <input type="text" class="text" data-value="save_folder" data-event-change="save_folder_changed(ev.value)"/>
+                <div class="exe-row">
+                    <input type="text" class="text" data-value="save_folder" data-event-change="save_folder_changed(ev.value)"/>
+                    <span class="button ghost small" data-event-click="choose_save_folder()"><span class="icon i-folder"></span>game.save_folder_choose</span>
+                </div>
                 <div class="muted small">game.prop_save_folder_help</div>
             </div>
             <div class="field toggle" data-event-click="toggle_admin()">

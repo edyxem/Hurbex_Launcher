@@ -99,4 +99,42 @@ std::optional<std::filesystem::path> FilePicker::pickSaveFile(FileKind kind, con
     return showAndRead(*dialog.Get(), owner_);
 }
 
+std::vector<std::filesystem::path> FilePicker::pickFolders(const std::filesystem::path& startFolder, bool several) {
+    std::vector<std::filesystem::path> chosen;
+    const ComScope com;
+    ComPtr<IFileOpenDialog> dialog;
+    if (FAILED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dialog)))) {
+        return chosen;
+    }
+    // The same "Open" window, in folder mode (FOS_PICKFOLDERS); FOS_FORCEFILESYSTEM refuses the
+    // places that are not real folders (This PC, Libraries…).
+    DWORD options = 0;
+    if (SUCCEEDED(dialog->GetOptions(&options))) {
+        options |= FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST;
+        if (several) {
+            options |= FOS_ALLOWMULTISELECT;
+        }
+        dialog->SetOptions(options);
+    }
+    ComPtr<IShellItem> folder;
+    if (!startFolder.empty() && SUCCEEDED(SHCreateItemFromParsingName(startFolder.c_str(), nullptr, IID_PPV_ARGS(&folder)))) {
+        dialog->SetFolder(folder.Get());
+    }
+    ComPtr<IShellItemArray> results;
+    DWORD count = 0;
+    if (FAILED(dialog->Show(static_cast<HWND>(owner_))) || FAILED(dialog->GetResults(&results)) ||
+        FAILED(results->GetCount(&count))) {
+        return chosen; // cancelled
+    }
+    for (DWORD i = 0; i < count; ++i) {
+        ComPtr<IShellItem> item;
+        PWSTR path = nullptr;
+        if (SUCCEEDED(results->GetItemAt(i, &item)) && SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &path))) {
+            chosen.emplace_back(path);
+            CoTaskMemFree(path);
+        }
+    }
+    return chosen;
+}
+
 } // namespace hurbex

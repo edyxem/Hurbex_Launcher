@@ -1,5 +1,6 @@
 #include "hurbex/ui/SettingsViewModel.h"
 
+#include "hurbex/ui/GameFolders.h"
 #include "hurbex/ui/SettingValues.h"
 
 #include <RmlUi/Core/Context.h>
@@ -75,7 +76,6 @@ bool SettingsViewModel::bind(Rml::Context& context) {
             actions_.showHiddenGames();
         }
     });
-    ctor.Bind("new_folder", &newFolder_);
     ctor.Bind("platforms", &platforms_);
     ctor.Bind("status", &status_);
     ctor.Bind("launchers", &launcherRows_);
@@ -85,7 +85,6 @@ bool SettingsViewModel::bind(Rml::Context& context) {
     ctor.BindEventCallback("toggle", &SettingsViewModel::onSwitch, this);
     ctor.BindEventCallback("volume_changed", &SettingsViewModel::onVolume, this);
     ctor.BindEventCallback("set_language", &SettingsViewModel::onLanguage, this);
-    ctor.BindEventCallback("new_folder_changed", &SettingsViewModel::onNewFolder, this);
     ctor.BindEventCallback("add_folder", &SettingsViewModel::onAddFolder, this);
     ctor.BindEventCallback("remove_folder", &SettingsViewModel::onRemoveFolder, this);
     ctor.BindEventCallback("rescan", &SettingsViewModel::onRescan, this);
@@ -111,20 +110,7 @@ void SettingsViewModel::refresh() {
     metadataOnline_ = readSwitch(storage_.setting(key(kMetadataOnline)), true);
     updateCheck_ = readSwitch(storage_.setting(key(kUpdateCheck)), true);
 
-    folders_.clear();
-    const std::string text = storage_.setting(kFoldersKey).value_or("");
-    std::size_t start = 0;
-    while (start < text.size()) {
-        const auto end = text.find('\n', start);
-        auto line = text.substr(start, end == std::string::npos ? std::string::npos : end - start);
-        if (!line.empty() && line.back() == '\r') {
-            line.pop_back();
-        }
-        if (!line.empty()) {
-            folders_.push_back(line);
-        }
-        start = end == std::string::npos ? text.size() : end + 1;
-    }
+    folders_ = readFolders(storage_.setting(kFoldersKey).value_or(""));
 
     updateFolderRows();
     hiddenCount_ = actions_.hiddenGames ? actions_.hiddenGames() : 0;
@@ -252,10 +238,6 @@ void SettingsViewModel::onLanguage(Rml::DataModelHandle, Rml::Event&, const Rml:
     model_.DirtyVariable("language_changed");
 }
 
-void SettingsViewModel::onNewFolder(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
-    newFolder_ = args.empty() ? Rml::String() : args[0].Get<Rml::String>();
-}
-
 void SettingsViewModel::libraryChanged() {
     updateFolderRows();
     hiddenCount_ = actions_.hiddenGames ? actions_.hiddenGames() : 0;
@@ -274,32 +256,25 @@ void SettingsViewModel::updateFolderRows() {
 }
 
 void SettingsViewModel::saveFolders() {
-    std::string text;
-    std::vector<std::string> list;
-    for (const auto& f : folders_) {
-        text += (text.empty() ? "" : "\n") + f;
-        list.push_back(f);
-    }
-    storage_.setSetting(kFoldersKey, text);
+    storage_.setSetting(kFoldersKey, writeFolders(folders_));
     if (actions_.applyFolders) {
-        actions_.applyFolders(list);
+        actions_.applyFolders(folders_);
     }
     updateFolderRows(); // a new folder shows 0 games until its scan is done
     model_.DirtyVariable("folders");
 }
 
+// "Add a folder": the Windows "Choose a folder" window opens; the player may choose several
+// folders at once (Ctrl+click), and come back for more.
 void SettingsViewModel::onAddFolder(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
-    auto folder = newFolder_;
-    while (!folder.empty() && (folder.back() == ' ' || folder.back() == '\\' || folder.back() == '/')) {
-        folder.pop_back();
-    }
-    if (folder.empty() || std::ranges::find(folders_, folder) != folders_.end()) {
+    if (!actions_.pickFolders) {
         return;
     }
-    folders_.push_back(folder);
-    newFolder_.clear();
-    model_.DirtyVariable("new_folder");
-    saveFolders();
+    actions_.pickFolders(true, [this](std::vector<std::string> chosen) {
+        if (addFolders(folders_, chosen) > 0) {
+            saveFolders();
+        }
+    });
 }
 
 void SettingsViewModel::onRemoveFolder(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {

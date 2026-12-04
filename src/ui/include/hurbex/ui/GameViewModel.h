@@ -61,6 +61,10 @@ struct GameActions {
     // done(nothing) if cancelled.
     std::function<void(const std::filesystem::path& folder, std::function<void(std::optional<std::filesystem::path>)>)>
         pickProgram;
+    // Asks for a folder (Windows "Choose a folder" window, starting in `folder`), right after
+    // the click; done(nothing) if cancelled.
+    std::function<void(const std::filesystem::path& folder, std::function<void(std::optional<std::filesystem::path>)>)>
+        pickFolder;
 };
 
 // A genre tag of the game page ("PLATFORM"); its own type (see SheetGenreVM in HomeViewModel.h).
@@ -116,6 +120,8 @@ private:
     void onOpenFolder(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&);
     void onArguments(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
     void onSaveFolder(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
+    void onChooseSaveFolder(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&);
+    void setSaveFolder(const Rml::String& folder);
     void onAdmin(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&);
     void onHidden(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&);
     void onBackup(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&);

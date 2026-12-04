@@ -1,11 +1,13 @@
 #pragma once
 // Port: the Windows "Open" and "Save as" windows, to let the player choose a file on the PC
-// (a picture for a cover, the program of a game, where to save an export or a share card).
+// (a picture for a cover, the program of a game, where to save an export or a share card,
+// a games folder or a saves folder).
 // Implemented by src/adapters/windows (IFileOpenDialog, IFileSaveDialog).
 
 #include <filesystem>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace hurbex {
 
@@ -26,6 +28,10 @@ public:
 
     // Opens the "Save as" window with this file name already typed (UTF-8, without folder).
     virtual std::optional<std::filesystem::path> pickSaveFile(FileKind kind, const std::string& suggestedName) = 0;
+
+    // Opens the "Choose a folder" window and returns the chosen folders (several when `several`
+    // is true: Ctrl+click in the window), or nothing when the player cancels.
+    virtual std::vector<std::filesystem::path> pickFolders(const std::filesystem::path& startFolder, bool several) = 0;
 };
 
 } // namespace hurbex

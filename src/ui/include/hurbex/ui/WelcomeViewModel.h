@@ -13,12 +13,18 @@
 #include <RmlUi/Core/Types.h>
 
 #include <functional>
+#include <vector>
 
 namespace Rml {
 class Context;
 }
 
 namespace hurbex {
+
+// A games folder chosen on step 3 (its own type: RmlUi registers each type once per window).
+struct WelcomeFolderVM {
+    Rml::String path;
+};
 
 class WelcomeViewModel {
 public:
@@ -35,7 +41,7 @@ private:
     void onNext(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&);
     void onBack(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&);
     void onName(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
-    void onFolder(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
+    void onChooseFolders(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&);
     void onAnimations(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
     void onSounds(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&);
     void onKey(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
@@ -49,7 +55,10 @@ private:
     Rml::DataModelHandle model_;
 
     int step_ = 1;
-    Rml::String name_, folder_, platforms_, animations_ = "full";
+    Rml::String name_, platforms_, animations_ = "full";
+    std::vector<std::string> folders_; // games folders chosen on step 3, added on "Next"
+    std::vector<WelcomeFolderVM> folderRows_; // the same, for the screen
+
     bool sounds_ = true;
 };
 

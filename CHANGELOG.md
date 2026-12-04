@@ -27,6 +27,8 @@ What changes in each version of Hurbex, for players. Format inspired by
 - Profile: the banner of the most played game at the top (SteamGridDB), or the colour of its cover.
 - Game page: the game's banner at the top, or a glow in the colour of its cover.
 - Game descriptions translated automatically between English and French (MyMemory), marked as such.
+- Games folders and the saves folder of a game are chosen in the Windows folder window
+  (several games folders at once), instead of typing their path.
 - Windows installer, per user, without administrator rights.
 - Updates: a new version of Hurbex is offered in the header and installed only when the player
   says so (never during a game), after checking its signature; can be turned off in the settings.

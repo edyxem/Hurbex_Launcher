@@ -57,6 +57,9 @@ input.text:focus { border-color: #f2f2f2; }
     background-color: #00000088;
 }
 .actions { margin-top: 18dp; }
+/* Step 3: the games folders chosen in the Windows "Choose a folder" window, one per line. */
+.chosen { display: block; margin: 12dp 0 0 0; }
+.chosen .icon { margin-right: 10dp; }
 .actions .button { margin-right: 10dp; }
 .segmented {
     display: inline-block;

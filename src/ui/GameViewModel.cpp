@@ -99,6 +99,7 @@ bool GameViewModel::bind(Rml::Context& context) {
     ctor.BindEventCallback("open_folder", &GameViewModel::onOpenFolder, this);
     ctor.BindEventCallback("arguments_changed", &GameViewModel::onArguments, this);
     ctor.BindEventCallback("save_folder_changed", &GameViewModel::onSaveFolder, this);
+    ctor.BindEventCallback("choose_save_folder", &GameViewModel::onChooseSaveFolder, this);
     ctor.BindEventCallback("toggle_admin", &GameViewModel::onAdmin, this);
     ctor.BindEventCallback("toggle_hidden", &GameViewModel::onHidden, this);
     ctor.BindEventCallback("backup", &GameViewModel::onBackup, this);
@@ -374,7 +375,28 @@ void GameViewModel::onArguments(Rml::DataModelHandle, Rml::Event&, const Rml::Va
 }
 
 void GameViewModel::onSaveFolder(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
-    saveFolder_ = argText(args);
+    setSaveFolder(argText(args));
+}
+
+// "Browse…": the Windows "Choose a folder" window, opened in the current saves folder (or the
+// game's folder). The chosen folder is checked like a typed one.
+void GameViewModel::onChooseSaveFolder(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+    if (!actions_.pickFolder) {
+        return;
+    }
+    const auto start = !properties_.saveFolder.empty() ? properties_.saveFolder : game_.installDir;
+    const GameId id = game_.id;
+    actions_.pickFolder(start, [this, id](std::optional<std::filesystem::path> chosen) {
+        if (!chosen || id != game_.id) {
+            return; // cancelled, or another game is shown now
+        }
+        setSaveFolder(pathToUtf8(*chosen));
+        model_.DirtyVariable("save_folder");
+    });
+}
+
+void GameViewModel::setSaveFolder(const Rml::String& folder) {
+    saveFolder_ = folder;
     saveProperties();
     confirmRestore_ = -1;
     model_.DirtyVariable("confirm_restore");

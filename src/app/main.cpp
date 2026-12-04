@@ -626,6 +626,13 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
                                                         std::function<void(std::optional<std::filesystem::path>)> done) {
         dispatcher.post([makePicker, folder, done] { done(makePicker().pickFile(hurbex::FileKind::Program, folder)); });
     };
+    gameActions.pickFolder = [makePicker, &dispatcher](const std::filesystem::path& folder,
+                                                       std::function<void(std::optional<std::filesystem::path>)> done) {
+        dispatcher.post([makePicker, folder, done] {
+            const auto chosen = makePicker().pickFolders(folder, false);
+            done(chosen.empty() ? std::nullopt : std::optional<std::filesystem::path>(chosen.front()));
+        });
+    };
     gameActions.editVisuals = [&visualsWindow](const hurbex::GameId& id) {
         if (visualsWindow != nullptr) {
             visualsWindow->open(id);
@@ -849,6 +856,18 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         app.setLocalFolders(paths);
     };
     settingsActions.rescan = [&app, &home] { app.refreshLibraryInBackground([&home] { home.refresh(); }); };
+    // "Add a folder" (Settings, welcome screen): the Windows "Choose a folder" window, right after
+    // the click (see pickProgram above).
+    settingsActions.pickFolders = [makePicker, &dispatcher](bool several,
+                                                            std::function<void(std::vector<std::string>)> done) {
+        dispatcher.post([makePicker, several, done] {
+            std::vector<std::string> folders;
+            for (const auto& folder : makePicker().pickFolders({}, several)) {
+                folders.push_back(hurbex::pathToUtf8(folder));
+            }
+            done(std::move(folders));
+        });
+    };
     settingsActions.detectPlatforms = [&app, &background](std::function<void(std::vector<std::string>, int)> done) {
         auto names = std::make_shared<std::vector<std::string>>();
         background.run([&app, names] { *names = app.installedPlatforms(); },

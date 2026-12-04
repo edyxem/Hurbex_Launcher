@@ -46,8 +46,8 @@
                 </div>
                 <div class="muted small" data-if="folders.size == 0">settings.no_folder</div>
                 <div class="row add">
-                    <input type="text" class="text grow" data-value="new_folder" data-event-change="new_folder_changed(ev.value)"/>
-                    <span class="button ghost" data-event-click="add_folder()"><span class="icon i-plus"></span>settings.add_folder</span>
+                    <span class="button" data-event-click="add_folder()"><span class="icon i-plus"></span>settings.add_folder</span>
+                    <span class="grow"></span>
                     <span class="button ghost" data-event-click="rescan()">settings.rescan</span>
                     <span class="button ghost" data-event-click="go('welcome')">settings.welcome_again</span>
                 </div>

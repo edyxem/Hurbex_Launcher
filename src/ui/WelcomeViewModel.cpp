@@ -1,5 +1,6 @@
 #include "hurbex/ui/WelcomeViewModel.h"
 
+#include "hurbex/ui/GameFolders.h"
 #include "hurbex/ui/ProfileViewModel.h"
 #include "hurbex/ui/SettingValues.h"
 
@@ -34,14 +35,18 @@ bool WelcomeViewModel::bind(Rml::Context& context) {
     }
     ctor.Bind("step", &step_);
     ctor.Bind("name", &name_);
-    ctor.Bind("folder", &folder_);
+    if (auto row = ctor.RegisterStruct<WelcomeFolderVM>()) {
+        row.RegisterMember("path", &WelcomeFolderVM::path);
+    }
+    ctor.RegisterArray<std::vector<WelcomeFolderVM>>();
+    ctor.Bind("folders", &folderRows_);
     ctor.Bind("platforms", &platforms_);
     ctor.Bind("animations", &animations_);
     ctor.Bind("sounds", &sounds_);
     ctor.BindEventCallback("next", &WelcomeViewModel::onNext, this);
     ctor.BindEventCallback("back", &WelcomeViewModel::onBack, this);
     ctor.BindEventCallback("name_changed", &WelcomeViewModel::onName, this);
-    ctor.BindEventCallback("folder_changed", &WelcomeViewModel::onFolder, this);
+    ctor.BindEventCallback("choose_folders", &WelcomeViewModel::onChooseFolders, this);
     ctor.BindEventCallback("set_animations", &WelcomeViewModel::onAnimations, this);
     ctor.BindEventCallback("toggle_sounds", &WelcomeViewModel::onSounds, this);
     ctor.BindEventCallback("key", &WelcomeViewModel::onKey, this);
@@ -52,7 +57,8 @@ bool WelcomeViewModel::bind(Rml::Context& context) {
 void WelcomeViewModel::start() {
     step_ = 1;
     name_ = storage_.setting(ProfileViewModel::kNameSetting).value_or("");
-    folder_.clear();
+    folders_.clear();
+    folderRows_.clear();
     animations_ = toString(parseAnimationLevel(storage_.setting(std::string(settings::kAnimations)).value_or("full")));
     sounds_ = settings::readSwitch(storage_.setting(std::string(settings::kSounds)), true);
     platforms_ = tr_.tr("settings.platforms_searching");
@@ -79,20 +85,12 @@ void WelcomeViewModel::onNext(Rml::DataModelHandle, Rml::Event&, const Rml::Vari
             onName_();
         }
     }
-    if (step_ == 3 && !folder_.empty()) {
+    if (step_ == 3 && !folders_.empty()) {
         // Added to the existing folders (the player may come back to this screen later).
-        auto folders = storage_.setting(kFoldersKey).value_or("");
-        if (folders.find(folder_) == std::string::npos) {
-            folders += (folders.empty() ? "" : "\n") + folder_;
-            storage_.setSetting(kFoldersKey, folders);
+        auto list = readFolders(storage_.setting(kFoldersKey).value_or(""));
+        if (addFolders(list, folders_) > 0) {
+            storage_.setSetting(kFoldersKey, writeFolders(list));
             if (actions_.applyFolders) {
-                std::vector<std::string> list;
-                std::size_t start = 0;
-                while (start < folders.size()) {
-                    const auto end = folders.find('\n', start);
-                    list.push_back(folders.substr(start, end == std::string::npos ? std::string::npos : end - start));
-                    start = end == std::string::npos ? folders.size() : end + 1;
-                }
                 actions_.applyFolders(list);
             }
         }
@@ -121,11 +119,20 @@ void WelcomeViewModel::onName(Rml::DataModelHandle, Rml::Event&, const Rml::Vari
     name_ = args.empty() ? Rml::String() : args[0].Get<Rml::String>();
 }
 
-void WelcomeViewModel::onFolder(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
-    folder_ = args.empty() ? Rml::String() : args[0].Get<Rml::String>();
-    while (!folder_.empty() && (folder_.back() == ' ' || folder_.back() == '\\' || folder_.back() == '/')) {
-        folder_.pop_back();
+// "Choose a folder": the Windows "Choose a folder" window (several folders with Ctrl+click).
+void WelcomeViewModel::onChooseFolders(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+    if (!actions_.pickFolders) {
+        return;
     }
+    actions_.pickFolders(true, [this](std::vector<std::string> chosen) {
+        if (addFolders(folders_, chosen) > 0) {
+            folderRows_.clear();
+            for (const auto& f : folders_) {
+                folderRows_.push_back({f});
+            }
+            model_.DirtyVariable("folders");
+        }
+    });
 }
 
 void WelcomeViewModel::onAnimations(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
@@ -150,7 +157,7 @@ void WelcomeViewModel::onSounds(Rml::DataModelHandle, Rml::Event&, const Rml::Va
 void WelcomeViewModel::onKey(Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList& args) {
     const int key = args.empty() ? 0 : args[0].Get<int>(0);
     if (key == Rml::Input::KI_RETURN || key == Rml::Input::KI_NUMPADENTER) {
-        // Enter validates the text box too (name, folder): the value comes with the change event first.
+        // Enter validates the text box too (the name): the value comes with the change event first.
         if (event.GetTargetElement() != nullptr && event.GetTargetElement()->GetTagName() == "input") {
             event.GetTargetElement()->Blur();
         }

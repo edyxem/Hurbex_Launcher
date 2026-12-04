@@ -24,6 +24,7 @@ public:
 
     std::optional<std::filesystem::path> pickFile(FileKind kind, const std::filesystem::path& startFolder) override;
     std::optional<std::filesystem::path> pickSaveFile(FileKind kind, const std::string& suggestedName) override;
+    std::vector<std::filesystem::path> pickFolders(const std::filesystem::path& startFolder, bool several) override;
 
 private:
     void* owner_;

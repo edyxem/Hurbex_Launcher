@@ -38,7 +38,10 @@
         <div class="title headline">welcome.games_title</div>
         <div class="box"><span class="icon i-gamepad"></span>{{ platforms }}</div>
         <div class="muted text">welcome.folder_help</div>
-        <input type="text" class="text" data-value="folder" data-event-change="folder_changed(ev.value)"/>
+        <span class="button ghost" data-event-click="choose_folders()"><span class="icon i-folder"></span>welcome.choose_folders</span>
+        <div class="box chosen" data-if="folders.size > 0">
+            <div data-for="f : folders"><span class="icon i-folder"></span>{{ f.path }}</div>
+        </div>
         <div class="actions">
             <span class="button ghost" data-event-click="back()">welcome.back</span>
             <button data-event-click="next()">welcome.next</button>
