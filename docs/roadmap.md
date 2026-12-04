@@ -80,8 +80,13 @@ Only the profile, the presence and what the player chooses to share go online: t
 the sessions stay on the PC, with no sync (F-PL-08). Requirements: [product.md](product.md)
 (sections 6.1, 6.8, 6.10).
 
+**Play in private**: the player can stop showing what they play, for every game or for one game
+only (F-AM-11, F-AM-12). A hidden game is filtered on the PC before anything is sent: the server
+never knows it, friends just see "online".
+
 **Steps (one per session)**: 1. Discord login · 2. e-mail login · 3. profile and username ·
-4. friend requests, remove, block · 5. "Playing" presence · 6. Friends hub and friends column ·
+4. friend requests, remove, block · 5. "Playing" presence, with the games hidden from friends ·
+6. Friends hub and friends column ·
 7. chat · 8. invitations · 9. planned games · 10. Discord and Steam friends · 11. wishlist and
 deals · 12. Shelf view · 13. public link · 14. account deletion · 15. acceptance.
 
@@ -133,6 +138,13 @@ Nothing is invented just to fill the number. Leads, sorted at the start of the m
 
 - **Library**: advanced filters (store, genre, game mode, never played), sort by date added and
   by genre, smart collections (rule-based), customisable display, better metadata correction.
+- **Games found without a store, by themselves** (to think through first): Hurbex suggests the
+  games it finds on the PC outside the stores, with signs left by the games themselves, read on
+  the PC (UnityPlayer.dll and a `*_Data` folder, Unreal's `Engine\Binaries`, a Godot `.pck`,
+  itch.io's `.itch.toml`, GOG's `goggame-*.info`), only in the usual places (`C:\Games`, the
+  first level of each drive). The player confirms each suggestion. Never a scan of the whole
+  disk (disk and CPU budgets), never the names of the PC's folders sent online (privacy):
+  SteamGridDB only gives the pictures afterwards.
 - **Social**: custom statuses, activity history shared according to permissions, richer
   profiles.
 - **Stronger e-mail login**: two-factor authentication, a check against leaked passwords.

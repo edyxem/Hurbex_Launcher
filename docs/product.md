@@ -184,6 +184,8 @@ The Version column says when a requirement arrives.
 | F-AM-08 | A solo-only game never offers Join or Invite: friends only see "Playing X" | v1.2 |
 | F-AM-09 | Remove a friend (they are not told) | v1.1 |
 | F-AM-10 | Block a player: they can no longer find me, write to me or invite me | v1.1 |
+| F-AM-11 | "Show my friends what I play" (Settings, on by default, asked at the first sign-in): off, friends see me online without a game, and no game is sent to the server | v1.1 |
+| F-AM-12 | Hide one game from my friends (game page, right click): while I play it, friends see me online without a game; the game is never sent to the server (filtered on the PC, not only hidden on screen) | v1.1 |
 
 #### 6.8.1 What "Join" means
 

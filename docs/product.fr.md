@@ -184,6 +184,8 @@ La colonne Version dit quand une exigence arrive.
 | F-AM-08 | Un jeu uniquement solo ne propose jamais Rejoindre ni Inviter : les amis voient seulement « Joue à X » | v1.2 |
 | F-AM-09 | Retirer un ami (il n'est pas prévenu) | v1.1 |
 | F-AM-10 | Bloquer un joueur : il ne peut plus me trouver, m'écrire ni m'inviter | v1.1 |
+| F-AM-11 | « Montrer à mes amis à quoi je joue » (Paramètres, activé par défaut, demandé à la première connexion) : désactivé, les amis me voient en ligne sans jeu, et aucun jeu n'est envoyé au serveur | v1.1 |
+| F-AM-12 | Masquer un jeu à mes amis (fiche du jeu, clic droit) : quand j'y joue, les amis me voient en ligne sans jeu ; le jeu n'est jamais envoyé au serveur (filtré sur le PC, pas seulement caché à l'écran) | v1.1 |
 
 #### 6.8.1 Ce que veut dire « Rejoindre »
 

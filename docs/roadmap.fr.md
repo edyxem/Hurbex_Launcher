@@ -85,8 +85,13 @@ Seuls le profil, la présence et ce que le joueur choisit de partager vont en li
 bibliothèque et les sessions restent sur le PC, sans synchronisation (F-PL-08). Exigences :
 [product.fr.md](product.fr.md) (sections 6.1, 6.8, 6.10).
 
+**Jouer en privé** : le joueur peut ne plus montrer à quoi il joue, pour tous ses jeux ou pour un
+seul (F-AM-11, F-AM-12). Un jeu masqué est filtré sur le PC avant tout envoi : le serveur ne le
+connaît jamais, les amis voient seulement « en ligne ».
+
 **Étapes (une par session)** : 1. connexion Discord · 2. connexion e-mail · 3. profil et pseudo ·
-4. demandes d'ami, retirer, bloquer · 5. présence « Joue à » · 6. hub Amis et colonne des amis ·
+4. demandes d'ami, retirer, bloquer · 5. présence « Joue à », avec les jeux masqués aux amis ·
+6. hub Amis et colonne des amis ·
 7. chat · 8. invitations · 9. parties prévues · 10. amis Discord et Steam · 11. wishlist et
 offres · 12. vue Étagère · 13. lien public · 14. suppression du compte · 15. recette.
 
@@ -140,6 +145,13 @@ v1.2**. On n'invente rien pour remplir le numéro. Pistes, triées en début de 
 - **Bibliothèque** : filtres avancés (boutique, genre, mode de jeu, jamais joué), tri par date
   d'ajout et par genre, collections intelligentes (par règles), affichage personnalisable,
   meilleure correction des métadonnées.
+- **Jeux trouvés hors des boutiques, tout seuls** (à approfondir d'abord) : Hurbex propose les jeux
+  qu'il trouve sur le PC en dehors des boutiques, grâce aux traces laissées par les jeux eux-mêmes,
+  lues sur le PC (UnityPlayer.dll et un dossier `*_Data`, `Engine\Binaries` d'Unreal, un `.pck`
+  de Godot, `.itch.toml` d'itch.io, `goggame-*.info` de GOG), seulement aux endroits habituels
+  (`C:\Games`, le premier niveau de chaque disque). Le joueur confirme chaque proposition. Jamais
+  d'analyse du disque entier (budgets disque et processeur), jamais les noms des dossiers du PC
+  envoyés en ligne (vie privée) : SteamGridDB ne fournit que les images ensuite.
 - **Social** : statuts personnalisés, historique d'activité partagé selon les permissions,
   profils enrichis.
 - **Connexion par e-mail renforcée** : double authentification, vérification des mots de passe
