@@ -48,6 +48,8 @@ public:
     void updateNotification(const Notification& notification) override;
     std::vector<Notification> notifications(std::size_t limit) override;
     void markNotificationsRead() override;
+    void deleteNotification(std::int64_t id) override;
+    void deleteNotifications() override;
 
     // Version of the schema of this database, and the newest version this Hurbex knows.
     [[nodiscard]] int schemaVersion();

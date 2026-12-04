@@ -450,4 +450,16 @@ void SqliteStorage::markNotificationsRead() {
     exec("UPDATE notifications SET read = 1 WHERE read = 0;");
 }
 
+void SqliteStorage::deleteNotification(std::int64_t id) {
+    std::scoped_lock lock(mutex_);
+    Statement s(db_.get(), "DELETE FROM notifications WHERE id = ?1");
+    s.bind(1, id);
+    s.step();
+}
+
+void SqliteStorage::deleteNotifications() {
+    std::scoped_lock lock(mutex_);
+    exec("DELETE FROM notifications;");
+}
+
 } // namespace hurbex

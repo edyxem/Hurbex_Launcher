@@ -31,6 +31,7 @@ Ce qui change dans chaque version d'Hurbex, pour les joueurs. Format inspiré de
 - Descriptions des jeux traduites automatiquement entre l'anglais et le français (MyMemory), avec une mention.
 - Les dossiers de jeux et le dossier des sauvegardes d'un jeu se choisissent dans la fenêtre
   Windows des dossiers (plusieurs dossiers de jeux d'un coup), au lieu de taper leur chemin.
+- Les notifications se suppriment une par une (la croix) ou toutes d'un coup (« Tout effacer »).
 - Installateur Windows, par utilisateur, sans droits administrateur.
 - Mises à jour : une nouvelle version d'Hurbex est proposée dans l'en-tête et installée seulement si
   le joueur le veut (jamais pendant une partie), après vérification de sa signature ; désactivable

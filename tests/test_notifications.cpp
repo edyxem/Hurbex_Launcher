@@ -85,3 +85,49 @@ TEST_CASE("SQLite: notifications table round-trip") {
     CHECK(db.notifications(1)[0].read);
     CHECK(db.notifications(1).size() == 1);
 }
+
+TEST_CASE("Notifications: one is deleted, then all of them") {
+    test::MemoryStorage storage;
+    EventBus bus;
+    Clock::time_point now(1000h);
+    NotificationService service(storage, bus, [&] { return now; });
+    int changes = 0;
+    service.setOnChanged([&] { ++changes; });
+    bus.publish(events::MiseAJourRequise{"steam:1"});
+    bus.publish(events::JeuRetire{"steam:2"});
+    service.add({.kind = NotificationKind::BadgeUnlocked, .detail = "marathon"});
+    auto list = service.latest();
+    REQUIRE(list.size() == 3);
+    changes = 0;
+
+    service.remove(list[1].id); // the one in the middle
+    list = service.latest();
+    REQUIRE(list.size() == 2);
+    CHECK(list[0].kind == NotificationKind::BadgeUnlocked);
+    CHECK(list[1].kind == NotificationKind::UpdateNeeded);
+    CHECK(service.unreadCount() == 2);
+
+    service.clear();
+    CHECK(service.latest().empty());
+    CHECK(service.unreadCount() == 0);
+    CHECK(changes == 2); // the panel and the bell are told each time
+}
+
+TEST_CASE("SQLite: a notification is deleted, then all of them") {
+    SqliteStorage db(":memory:");
+    Notification n;
+    n.kind = NotificationKind::GameRemoved;
+    n.createdAt = Clock::time_point(1000h);
+    const auto first = db.addNotification(n);
+    n.createdAt = Clock::time_point(1001h);
+    const auto second = db.addNotification(n);
+    db.deleteNotification(first);
+    auto list = db.notifications(10);
+    REQUIRE(list.size() == 1);
+    CHECK(list[0].id == second);
+    db.deleteNotification(12345); // unknown id: nothing happens
+    CHECK(db.notifications(10).size() == 1);
+    db.addNotification(n);
+    db.deleteNotifications();
+    CHECK(db.notifications(10).empty());
+}

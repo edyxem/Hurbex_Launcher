@@ -45,7 +45,11 @@ body#notes-doc { background-color: transparent; z-index: 18; }
     cursor: pointer;
 }
 .segmented span.active { background-color: #f2f2f2; color: #000; }
-.read-all { text-align: right; font-size: 13dp; margin-bottom: 14dp; cursor: pointer; }
+/* "Mark all as read" on the left, "Clear all" on the right. */
+.tools { display: flex; font-size: 13dp; margin-bottom: 14dp; }
+.tools .grow { flex: 1; }
+.tools .link { cursor: pointer; }
+.tools .link:hover { color: #f2f2f2; }
 .empty { margin-top: 30dp; }
 .note {
     display: flex;
@@ -58,3 +62,7 @@ body#notes-doc { background-color: transparent; z-index: 18; }
 .note .body { margin-left: 14dp; flex: 1; }
 .small { font-size: 12dp; margin: 3dp 0 8dp 0; }
 .button.small { padding: 5dp 12dp; font-size: 12dp; }
+/* The cross of a notification: deletes it. Dim until the pointer is on the notification. */
+.note .remove { cursor: pointer; padding: 4dp; margin-left: 8dp; opacity: 0.35; flex-shrink: 0; }
+.note:hover .remove { opacity: 1; }
+.note .remove .icon { width: 12dp; height: 12dp; }

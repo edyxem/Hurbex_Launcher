@@ -35,6 +35,9 @@ public:
     [[nodiscard]] std::vector<Notification> latest(std::size_t limit = 50) const;
     [[nodiscard]] int unreadCount() const;
     void markAllRead();
+    // Deletes one notification (the cross of the panel), or all of them ("Clear all").
+    void remove(std::int64_t id);
+    void clear();
 
     // Called after every change, on the thread that made it.
     void setOnChanged(std::function<void()> callback);

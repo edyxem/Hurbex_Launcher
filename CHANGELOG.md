@@ -29,6 +29,7 @@ What changes in each version of Hurbex, for players. Format inspired by
 - Game descriptions translated automatically between English and French (MyMemory), marked as such.
 - Games folders and the saves folder of a game are chosen in the Windows folder window
   (several games folders at once), instead of typing their path.
+- Notifications can be deleted one by one (the cross) or all at once ("Clear all").
 - Windows installer, per user, without administrator rights.
 - Updates: a new version of Hurbex is offered in the header and installed only when the player
   says so (never during a game), after checking its signature; can be turned off in the settings.

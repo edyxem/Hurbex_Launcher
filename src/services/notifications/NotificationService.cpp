@@ -89,4 +89,20 @@ void NotificationService::markAllRead() {
     changed();
 }
 
+void NotificationService::remove(std::int64_t id) {
+    {
+        std::scoped_lock lock(mutex_);
+        storage_.deleteNotification(id);
+    }
+    changed();
+}
+
+void NotificationService::clear() {
+    {
+        std::scoped_lock lock(mutex_);
+        storage_.deleteNotifications();
+    }
+    changed();
+}
+
 } // namespace hurbex

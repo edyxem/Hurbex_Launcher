@@ -4,6 +4,7 @@
 
 #include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/DataModelHandle.h>
+#include <RmlUi/Core/Event.h>
 #include <RmlUi/Core/Input.h>
 
 #include <format>
@@ -34,6 +35,8 @@ bool NotificationsViewModel::bind(Rml::Context& context) {
     ctor.BindEventCallback("action", &NotificationsViewModel::onAction, this);
     ctor.BindEventCallback("set_filter", &NotificationsViewModel::onFilter, this);
     ctor.BindEventCallback("read_all", &NotificationsViewModel::onReadAll, this);
+    ctor.BindEventCallback("remove", &NotificationsViewModel::onRemove, this);
+    ctor.BindEventCallback("clear_all", &NotificationsViewModel::onClearAll, this);
     ctor.BindEventCallback("close", &NotificationsViewModel::onClose, this);
     ctor.BindEventCallback("key", &NotificationsViewModel::onKey, this);
     model_ = ctor.GetModelHandle();
@@ -143,6 +146,20 @@ void NotificationsViewModel::onFilter(Rml::DataModelHandle, Rml::Event&, const R
 
 void NotificationsViewModel::onReadAll(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
     service_.markAllRead(); // its onChanged refreshes this view-model
+}
+
+// The cross of a notification: deleted for good (the panel is rebuilt by onChanged).
+void NotificationsViewModel::onRemove(Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList& args) {
+    event.StopPropagation(); // the click stays on the cross
+    const int i = args.empty() ? -1 : args[0].Get<int>(-1);
+    if (i < 0 || i >= static_cast<int>(items_.size())) {
+        return;
+    }
+    service_.remove(items_[static_cast<std::size_t>(i)].id);
+}
+
+void NotificationsViewModel::onClearAll(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+    service_.clear();
 }
 
 void NotificationsViewModel::onClose(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { close(); }

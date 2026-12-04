@@ -99,6 +99,10 @@ public:
             n.read = true;
         }
     }
+    void deleteNotification(std::int64_t id) override {
+        std::erase_if(notices, [id](const Notification& n) { return n.id == id; });
+    }
+    void deleteNotifications() override { notices.clear(); }
 };
 
 } // namespace hurbex::test

@@ -44,6 +44,8 @@ private:
     void onAction(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
     void onFilter(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
     void onReadAll(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&);
+    void onRemove(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
+    void onClearAll(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&);
     void onClose(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&);
     void onKey(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
 

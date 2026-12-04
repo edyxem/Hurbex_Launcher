@@ -50,6 +50,9 @@ public:
     virtual void updateNotification(const Notification& notification) = 0;
     virtual std::vector<Notification> notifications(std::size_t limit) = 0;
     virtual void markNotificationsRead() = 0;
+    // Deletes one notification (by its id), or all of them.
+    virtual void deleteNotification(std::int64_t id) = 0;
+    virtual void deleteNotifications() = 0;
 };
 
 } // namespace hurbex

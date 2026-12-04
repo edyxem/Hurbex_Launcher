@@ -21,7 +21,11 @@
             <span data-class-active="filter == 'games'" data-event-click="set_filter('games')">notes.games</span>
             <span data-class-active="filter == 'system'" data-event-click="set_filter('system')">notes.system</span>
         </div>
-        <div class="read-all muted" data-if="unread > 0" data-event-click="read_all()">notes.read_all</div>
+        <div class="tools">
+            <span class="link muted" data-if="unread > 0" data-event-click="read_all()">notes.read_all</span>
+            <span class="grow"></span>
+            <span class="link muted" data-if="rows.size > 0" data-event-click="clear_all()">notes.clear_all</span>
+        </div>
         <div id="list" class="cascade">
             <div class="muted empty" data-if="rows.size == 0">notes.empty</div>
             <div class="note" data-for="n, i : rows" data-if="filter == 'all' || filter == n.kind"
@@ -32,6 +36,7 @@
                     <div class="muted small">{{ n.when }}</div>
                     <span class="button ghost small" data-if="n.action != ''" data-event-click="action(i)">{{ n.action }}</span>
                 </div>
+                <span class="remove" data-event-click="remove(i)"><span class="icon alone i-close"></span></span>
             </div>
         </div>
     </div>
