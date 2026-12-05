@@ -47,6 +47,7 @@
 #include "hurbex/ui/SettingsViewModel.h"
 #include "hurbex/ui/VisualsViewModel.h"
 #include "hurbex/ui/WelcomeViewModel.h"
+#include "hurbex/ui/WindowBarViewModel.h"
 #include "hurbex/ui/PlatformsViewModel.h"
 #include "hurbex/startup/LauncherStartupService.h"
 #include "hurbex/ui/TranslatingSystemInterface.h"
@@ -75,6 +76,8 @@
 namespace {
 
 constexpr int kWidth = 1280;
+// The player's last choice: full screen ("1", the default) or the simple window ("0").
+constexpr std::string_view kFullScreenKey = "window.fullscreen";
 constexpr int kHeight = 800;
 
 // What the global shortcuts need (onKeyDown is a plain function given to the backend).
@@ -298,9 +301,14 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     if (!Backend::Initialize("Hurbex", kWidth, kHeight, true)) {
         return 1;
     }
-    // The window opens maximized; --windowed keeps it at 1280 x 800 (benchmark comparisons).
-    if (hasArgument(arguments, "--windowed")) {
+    // Full screen, without the Windows title bar (Hurbex's own comes down from the top,
+    // windowbar.rml), or the simple window if the player chose it last time ("window.fullscreen").
+    // --windowed: a normal window of 1280 x 800 whatever the setting (benchmark comparisons).
+    const bool windowed = hasArgument(arguments, "--windowed");
+    if (windowed) {
         ShowWindow(GetActiveWindow(), SW_RESTORE);
+    } else {
+        Backend::SetFullScreen(app.storage->setting(std::string(kFullScreenKey)).value_or("1") != "0");
     }
     hurbex::TranslatingSystemInterface systemInterface(*Backend::GetSystemInterface(), translator);
     Rml::SetSystemInterface(&systemInterface);
@@ -1012,6 +1020,48 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     g_shortcuts.navigator = &screens;
     g_shortcuts.launch = app.launch.get();
 
+    // Hurbex's own title bar (full screen only): minimise, simple window, close. They run after
+    // the click is handled (dispatcher), never while RmlUi is still busy with it; the mouse
+    // "leaves" first, so the bar is not still down when the window comes back.
+    hurbex::WindowBarViewModel windowBar({
+        .minimize = [&dispatcher, context] {
+            dispatcher.post([context] {
+                context->ProcessMouseLeave();
+                Backend::Minimize();
+            });
+        },
+        .windowed = [&dispatcher, context] {
+            dispatcher.post([context] {
+                context->ProcessMouseLeave();
+                Backend::SetFullScreen(false);
+            });
+        },
+        .close = [&dispatcher] { dispatcher.post([] { Backend::Close(); }); },
+    });
+    if (!windowed) {
+        windowBar.bind(*context);
+        Rml::ElementDocument* windowBarDoc = context->LoadDocument(screenFile("windowbar.rml"));
+        const auto showWindowBar = [windowBarDoc](bool fullScreen) {
+            if (windowBarDoc == nullptr) {
+                return;
+            }
+            if (fullScreen) {
+                windowBarDoc->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
+            } else {
+                windowBarDoc->Hide(); // the Windows title bar is back
+            }
+        };
+        showWindowBar(Backend::IsFullScreen());
+        // Each change of mode (the bar's button, or "maximize" of the simple window): the bar,
+        // and the choice kept for the next start. Applied after the Windows message is handled.
+        Backend::SetOnFullScreenChanged([&dispatcher, &app, showWindowBar](bool fullScreen) {
+            dispatcher.post([&app, showWindowBar, fullScreen] {
+                showWindowBar(fullScreen);
+                app.storage->setSetting(std::string(kFullScreenKey), fullScreen ? "1" : "0");
+            });
+        });
+    }
+
     if (!bench && hurbex::WelcomeViewModel::shouldShow(*app.storage)) {
         screens.show(hurbex::Screen::Welcome);
         welcome.start(); // shown before any listener could react to a change of screen
@@ -1171,6 +1221,9 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         app.bus.subscribe<hurbex::events::PartieTerminee>([&](const hurbex::events::PartieTerminee& e) {
             if (sleepPolicy.gameEnded() == hurbex::GameSleepPolicy::Action::Wake) {
                 windowSleep.wake();
+                if (!windowed && Backend::IsFullScreen()) {
+                    Backend::SetFullScreen(true); // the whole screen again, even if the game changed its resolution
+                }
                 sounds.play("launch/wake.ogg");
             }
             if (sleepPolicy.runningGames() == 0) {
@@ -1258,6 +1311,9 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     systemInterface.setOnTextureFailed({}); // no retry scheduled while RmlUi shuts down
     app.notifications->setOnChanged({});
     g_shortcuts = {};
+    if (!windowed) {
+        Backend::SetOnFullScreenChanged({}); // nothing posted about a document RmlUi is about to destroy
+    }
     Rml::Shutdown();
     Backend::Shutdown();
     if (SUCCEEDED(comReady)) {

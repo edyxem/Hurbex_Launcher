@@ -1,0 +1,21 @@
+<rml>
+<head>
+    <title>app.title</title>
+    <link type="text/rcss" href="../styles/base.rcss"/>
+    <link type="text/rcss" href="../styles/icons.rcss"/>
+    <link type="text/rcss" href="../styles/windowbar.rcss"/>
+</head>
+<!-- Hurbex's own title bar: the window is full screen, without the Windows one. The document is
+     a thin strip along the top of the screen; touching it with the mouse brings the bar down,
+     leaving the bar takes it back up. "Simple window" gives back the Windows title bar (its
+     "maximize" button returns to full screen). Actions: WindowBarViewModel (data model "window"). -->
+<body id="window-doc" data-model="window">
+    <div id="bar">
+        <span class="label name">app.title</span>
+        <div class="spacer"></div>
+        <div class="wb" data-event-click="minimize()"><span class="minus"></span></div>
+        <div class="wb" data-event-click="windowed()"><span class="square"></span></div>
+        <div class="wb close" data-event-click="close()"><span class="icon alone i-close"></span></div>
+    </div>
+</body>
+</rml>

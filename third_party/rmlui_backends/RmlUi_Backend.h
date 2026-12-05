@@ -40,6 +40,18 @@ void RequestExit();
 // asks). Applied at once to `context` when given, then at every resize and screen change.
 void SetInterfaceScale(Rml::Context* context, std::function<float(float width_dp, float height_dp)> scale);
 
+// Hurbex: full screen = the window covers the whole screen it is on, without the Windows title bar
+// (Hurbex shows its own, ui/screens/windowbar.rml); it then follows a change of resolution or of
+// screen by itself. Called again, it fits the screen again (after a game). Off = the simple
+// window, with the Windows title bar, of the size given to Initialize; its "maximize" button goes
+// back to full screen. `changed` is called at each change of mode, whatever asked it.
+void SetFullScreen(bool full_screen);
+bool IsFullScreen();
+void SetOnFullScreenChanged(std::function<void(bool full_screen)> changed);
+// Hurbex: the buttons of Hurbex's title bar. Close() asks the way Alt+F4 does (WM_CLOSE).
+void Minimize();
+void Close();
+
 // Prepares the render state to accept rendering commands from RmlUi, call before rendering the RmlUi context.
 void BeginFrame();
 // Presents the rendered frame to the screen, call after rendering the RmlUi context.

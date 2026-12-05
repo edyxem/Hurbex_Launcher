@@ -60,7 +60,7 @@ Les options CMake sont dans `CMakeLists.txt` : `HURBEX_BUILD_TESTS` (activée),
 |---|---|
 | `hurbex.exe` | Ta vraie bibliothèque (`%LOCALAPPDATA%\Hurbex\hurbex.db`) |
 | `hurbex.exe --demo` | 50 faux jeux et un an de fausses sessions, dans un `demo.db` séparé : ta vraie bibliothèque n'est jamais touchée. Pour vérifier les écrans |
-| `hurbex.exe --windowed` | S'ouvre en 1280 × 800 au lieu d'agrandi |
+| `hurbex.exe --windowed` | S'ouvre dans une fenêtre normale de 1280 × 800 au lieu du plein écran |
 | `hurbex.exe --demo --bench` | Mode benchmark (voir section 5) |
 
 Touches de débogage (versions debug) : **F8** recharge les styles (modifie un fichier `.rcss` et

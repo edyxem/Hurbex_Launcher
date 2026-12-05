@@ -1,0 +1,44 @@
+/* Hurbex's own title bar (windowbar.rml), above every screen and panel, below the splash (100).
+   Hidden above the top of the screen; it comes down while the mouse is on the strip or on it. */
+
+body#window-doc {
+    background-color: transparent;
+    height: 4dp; /* the strip the mouse touches; the bar below hangs from it */
+    z-index: 90;
+}
+
+#bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 34dp;
+    display: flex;
+    align-items: center;
+    padding-left: 16dp;
+    background-color: #0b0b0bf2;
+    border-bottom: 1dp #262626;
+    transform: translateY(-36dp); /* out of the screen: it covers nothing while hidden */
+    transition: transform 0.14s cubic-out;
+}
+body#window-doc:hover #bar { transform: translateY(0dp); }
+
+#bar .name { font-size: 11dp; }
+#bar .spacer { flex: 1; }
+
+#bar .wb {
+    width: 46dp;
+    height: 34dp;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+#bar .wb:hover { background-color: #262626; }
+#bar .wb.close:hover { background-color: #c42b1c; }
+#bar .wb .icon { width: 14dp; height: 14dp; opacity: 0.8; }
+#bar .wb:hover .icon { opacity: 1; }
+#bar .minus { display: block; width: 12dp; height: 1dp; background-color: #f2f2f2; opacity: 0.8; }
+#bar .wb:hover .minus { opacity: 1; }
+#bar .square { display: block; width: 10dp; height: 10dp; border: 1dp #f2f2f2; opacity: 0.8; }
+#bar .wb:hover .square { opacity: 1; }

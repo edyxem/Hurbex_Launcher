@@ -174,8 +174,141 @@ struct BackendData {
 
 	// Hurbex: the "interface size" setting (Backend::SetInterfaceScale); empty = Windows' scale.
 	std::function<float(float, float)> interface_scale;
+
+	// Hurbex: the window covers its whole screen, without frame (Backend::SetFullScreen), and the
+	// screen it covers. `full_screen_used`: the app uses both modes (not with --windowed), so the
+	// Windows "maximize" button goes back to full screen.
+	bool fullscreen = false;
+	bool full_screen_used = false;
+	HMONITOR fullscreen_monitor = nullptr;
+	Rml::Vector2i windowed_size_dp = {1280, 800}; // the size of the simple window
+	std::function<void(bool)> on_full_screen_changed;
 };
 static Rml::UniquePtr<BackendData> data;
+
+// Hurbex: gives the window the size of the whole screen `monitor` (Backend::FillScreen). Never
+// activates the window: a game in front stays in front.
+static void FitToMonitor(HWND window_handle, HMONITOR monitor)
+{
+	MONITORINFO info = {};
+	info.cbSize = sizeof(info);
+	if (!monitor || !GetMonitorInfoW(monitor, &info))
+		return;
+	data->fullscreen_monitor = monitor; // before any move below: WM_MOVE then sees the same screen
+	const RECT screen = info.rcMonitor;
+
+	// Minimised or maximized: the size is given as the "normal" placement, the one Windows gives
+	// back when the window is restored. Its coordinates are "workspace" ones: the screen's, moved
+	// by the taskbar when it sits on the left or at the top.
+	const bool minimised = IsIconic(window_handle) != FALSE;
+	if (minimised || IsZoomed(window_handle))
+	{
+		WINDOWPLACEMENT placement = {};
+		placement.length = sizeof(placement);
+		if (GetWindowPlacement(window_handle, &placement))
+		{
+			placement.rcNormalPosition = screen;
+			OffsetRect(&placement.rcNormalPosition, info.rcMonitor.left - info.rcWork.left, info.rcMonitor.top - info.rcWork.top);
+			placement.flags &= ~static_cast<UINT>(WPF_RESTORETOMAXIMIZED); // restored = the whole screen
+			placement.showCmd = minimised ? SW_SHOWMINNOACTIVE : SW_SHOWNOACTIVATE;
+			SetWindowPlacement(window_handle, &placement);
+		}
+		if (minimised)
+			return; // the window gets that size when it is shown again
+	}
+	SetWindowPos(window_handle, nullptr, screen.left, screen.top, screen.right - screen.left, screen.bottom - screen.top,
+		SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+}
+
+// Hurbex: the simple window, centered on its screen: the size given to Initialize, smaller if
+// the screen is (its free area, without the taskbar).
+static void PlaceWindowed(HWND window_handle)
+{
+	MONITORINFO info = {};
+	info.cbSize = sizeof(info);
+	if (!GetMonitorInfoW(MonitorFromWindow(window_handle, MONITOR_DEFAULTTONEAREST), &info))
+		return;
+	const RECT work = info.rcWork;
+	const UINT dpi = GetWindowDpi(window_handle);
+	const DWORD style = static_cast<DWORD>(GetWindowLongPtrW(window_handle, GWL_STYLE));
+	const DWORD extended_style = static_cast<DWORD>(GetWindowLongPtrW(window_handle, GWL_EXSTYLE));
+	RECT frame = {0, 0, data->windowed_size_dp.x * int(dpi) / USER_DEFAULT_SCREEN_DPI,
+		data->windowed_size_dp.y * int(dpi) / USER_DEFAULT_SCREEN_DPI};
+	if (has_dpi_support)
+		procAdjustWindowRectExForDpi(&frame, style, FALSE, extended_style, dpi);
+	else
+		AdjustWindowRectEx(&frame, style, FALSE, extended_style);
+	const int width = Rml::Math::Min(int(frame.right - frame.left), int(work.right - work.left));
+	const int height = Rml::Math::Min(int(frame.bottom - frame.top), int(work.bottom - work.top));
+	RECT target;
+	target.left = work.left + (work.right - work.left - width) / 2;
+	target.top = work.top + (work.bottom - work.top - height) / 2;
+	target.right = target.left + width;
+	target.bottom = target.top + height;
+
+	// Through the "normal" placement (workspace coordinates, see FitToMonitor): right also when
+	// the window is minimised or maximized.
+	const bool minimised = IsIconic(window_handle) != FALSE;
+	WINDOWPLACEMENT placement = {};
+	placement.length = sizeof(placement);
+	if (GetWindowPlacement(window_handle, &placement))
+	{
+		placement.rcNormalPosition = target;
+		OffsetRect(&placement.rcNormalPosition, info.rcMonitor.left - info.rcWork.left, info.rcMonitor.top - info.rcWork.top);
+		placement.flags &= ~static_cast<UINT>(WPF_RESTORETOMAXIMIZED);
+		placement.showCmd = minimised ? SW_SHOWMINNOACTIVE : SW_SHOWNORMAL;
+		SetWindowPlacement(window_handle, &placement);
+	}
+	if (!minimised)
+		SetWindowPos(window_handle, nullptr, target.left, target.top, width, height,
+			SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
+}
+
+void Backend::SetFullScreen(bool full_screen)
+{
+	RMLUI_ASSERT(data);
+	HWND window_handle = data->window_handle;
+	const bool changed = data->fullscreen != full_screen;
+	data->fullscreen = full_screen;
+	data->full_screen_used = true;
+	// Full screen: no title bar and no border. The minimise box and the window menu stay: the
+	// taskbar button still minimises the window and Alt+F4 still closes it.
+	const LONG_PTR frame_parts = WS_CAPTION | WS_THICKFRAME | WS_MAXIMIZEBOX;
+	const LONG_PTR style = GetWindowLongPtrW(window_handle, GWL_STYLE);
+	const LONG_PTR new_style = full_screen ? (style & ~frame_parts) : (style | frame_parts);
+	if (new_style != style)
+		SetWindowLongPtrW(window_handle, GWL_STYLE, new_style);
+	if (full_screen)
+		FitToMonitor(window_handle, MonitorFromWindow(window_handle, MONITOR_DEFAULTTONEAREST));
+	else if (changed || IsZoomed(window_handle))
+		PlaceWindowed(window_handle);
+	if (changed && data->on_full_screen_changed)
+		data->on_full_screen_changed(full_screen);
+}
+
+bool Backend::IsFullScreen()
+{
+	RMLUI_ASSERT(data);
+	return data->fullscreen;
+}
+
+void Backend::SetOnFullScreenChanged(std::function<void(bool full_screen)> changed)
+{
+	RMLUI_ASSERT(data);
+	data->on_full_screen_changed = std::move(changed);
+}
+
+void Backend::Minimize()
+{
+	RMLUI_ASSERT(data);
+	::ShowWindow(data->window_handle, SW_MINIMIZE);
+}
+
+void Backend::Close()
+{
+	RMLUI_ASSERT(data);
+	::PostMessageW(data->window_handle, WM_CLOSE, 0, 0); // the same way as Alt+F4
+}
 
 // Hurbex: the dp-ratio given to RmlUi: Windows' scale, times the interface size.
 static float ContextDpRatio()
@@ -238,6 +371,8 @@ bool Backend::Initialize(const char* window_name, int width, int height, bool al
 
 	data->window_handle = window_handle;
 	data->system_interface.SetWindow(window_handle);
+	data->windowed_size_dp = {width * int(USER_DEFAULT_SCREEN_DPI) / int(GetWindowDpi(window_handle)),
+		height * int(USER_DEFAULT_SCREEN_DPI) / int(GetWindowDpi(window_handle))}; // back to dp
 
 	// Now we are ready to show the window. Hurbex: maximized, it fills the screen (the size given
 	// to Initialize is the size of the window when the player restores it).
@@ -375,6 +510,15 @@ static LRESULT CALLBACK WindowProcedureHandler(HWND window_handle, UINT message,
 {
 	RMLUI_ASSERT(data);
 
+	// Hurbex: the full screen window follows its screen: another resolution (a game changed it)
+	// or another screen (Windows + Shift + arrow). Then the message goes on as usual.
+	if (data->fullscreen && (message == WM_DISPLAYCHANGE || message == WM_MOVE))
+	{
+		const HMONITOR monitor = MonitorFromWindow(window_handle, MONITOR_DEFAULTTONEAREST);
+		if (message == WM_DISPLAYCHANGE || (monitor != data->fullscreen_monitor && !IsIconic(window_handle)))
+			FitToMonitor(window_handle, monitor);
+	}
+
 	switch (message)
 	{
 	case WM_NCACTIVATE:
@@ -387,8 +531,21 @@ static LRESULT CALLBACK WindowProcedureHandler(HWND window_handle, UINT message,
 		return 0;
 	}
 	break;
+	case WM_SYSCOMMAND:
+		// Hurbex: in the simple window, "maximize" (its button, a double click on the title bar)
+		// goes back to full screen.
+		if ((w_param & 0xFFF0) == SC_MAXIMIZE && data->full_screen_used && !data->fullscreen)
+		{
+			Backend::SetFullScreen(true);
+			return 0;
+		}
+		break;
 	case WM_GETMINMAXINFO:
 	{
+		// Hurbex: full screen, the window is the screen's size, even on a small screen (the
+		// interface size then shrinks the interface to fit).
+		if (data->fullscreen)
+			break;
 		// Hurbex: the window cannot get smaller than the screens are made for (the toolbar
 		// and the game sheet need about 1180 x 700 dp), whatever the screen scale.
 		const float ratio = GetDensityIndependentPixelRatio(window_handle);
@@ -414,8 +571,11 @@ static LRESULT CALLBACK WindowProcedureHandler(HWND window_handle, UINT message,
 	case WM_DPICHANGED:
 	{
 		RECT* new_pos = (RECT*)l_param;
-		SetWindowPos(window_handle, NULL, new_pos->left, new_pos->top, new_pos->right - new_pos->left, new_pos->bottom - new_pos->top,
-			SWP_NOZORDER | SWP_NOACTIVATE);
+		if (data->fullscreen) // Hurbex: the whole screen, not the size Windows suggests
+			FitToMonitor(window_handle, MonitorFromRect(new_pos, MONITOR_DEFAULTTONEAREST));
+		else
+			SetWindowPos(window_handle, NULL, new_pos->left, new_pos->top, new_pos->right - new_pos->left, new_pos->bottom - new_pos->top,
+				SWP_NOZORDER | SWP_NOACTIVATE);
 		if (data->context && has_dpi_support)
 			ApplyContextDimensions(data->context); // Hurbex: with the interface size
 		return 0;

@@ -34,6 +34,10 @@ What changes in each version of Hurbex, for players. Format inspired by
   the player asks otherwise.
 - Game pages: genres shown in the player's language, descriptions asked again after a change of
   language, and no more HTML codes (such as &#39;) in translated texts.
+- Full screen window without the Windows title bar: Hurbex's own bar (minimise, simple window,
+  close) comes down when the mouse touches the top of the screen. The simple window has the
+  Windows title bar; its "maximize" button returns to full screen; the choice is kept. Full screen
+  comes back after a game, even if the game changed the screen resolution.
 - Windows installer, per user, without administrator rights.
 - Updates: a new version of Hurbex is offered in the header and installed only when the player
   says so (never during a game), after checking its signature; can be turned off in the settings.

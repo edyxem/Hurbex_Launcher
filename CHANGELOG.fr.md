@@ -36,6 +36,10 @@ Ce qui change dans chaque version d'Hurbex, pour les joueurs. Format inspiré de
   sauvegardes sont gardées sauf si le joueur demande le contraire.
 - Fiches des jeux : genres dans la langue du joueur, descriptions redemandées après un changement
   de langue, et plus de codes HTML (comme &#39;) dans les textes traduits.
+- Fenêtre en plein écran sans la barre de titre de Windows : la barre d'Hurbex (réduire, simple
+  fenêtre, fermer) descend quand la souris touche le haut de l'écran. La simple fenêtre a la barre
+  de titre de Windows ; son bouton « Agrandir » revient au plein écran ; le choix est retenu. Le
+  plein écran revient après une partie, même si le jeu a changé la résolution de l'écran.
 - Installateur Windows, par utilisateur, sans droits administrateur.
 - Mises à jour : une nouvelle version d'Hurbex est proposée dans l'en-tête et installée seulement si
   le joueur le veut (jamais pendant une partie), après vérification de sa signature ; désactivable
