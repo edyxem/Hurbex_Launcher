@@ -36,4 +36,10 @@ body#splash-doc.in #splash-logo {
 body#splash-doc.anim-reduced, body#splash-doc.anim-reduced #splash-logo {
     transition: opacity 0.14s cubic-out, transform 0.14s cubic-out;
 }
+/* The end: the logo goes first, quickly, so it is never seen above the first screen; the black
+   behind it fades out at its own pace (0.30 s above). */
+body#splash-doc.out #splash-logo {
+    opacity: 0;
+    transition: opacity 0.10s cubic-out;
+}
 body#splash-doc.anim-none, body#splash-doc.anim-none #splash-logo { transition: none; }
