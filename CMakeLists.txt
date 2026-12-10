@@ -12,6 +12,7 @@ option(HURBEX_BUILD_TESTS "Compiler les tests (Catch2)" ON)
 option(HURBEX_WITH_SOCIAL "Compiler le module social (v1.1 : compte, amis, chat)" OFF)
 option(HURBEX_ASAN "Activer AddressSanitizer" OFF)
 option(HURBEX_LTO "Optimisation globale (LTO)" OFF)
+option(HURBEX_BUILD_TOOLS "Compile the developer tools in tools/ (gamepad_probe)" OFF)
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(HurbexWarnings)
@@ -41,6 +42,10 @@ endif()
 
 # --- Modules -----------------------------------------------------------------
 add_subdirectory(src)
+
+if(HURBEX_BUILD_TOOLS)
+    add_subdirectory(tools)
+endif()
 
 if(HURBEX_BUILD_TESTS)
     enable_testing()

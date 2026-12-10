@@ -10,6 +10,7 @@
     "sqlite3",
     "yyjson",
     "miniaudio",
+    "sdl3",
     "stb",
     "catch2"
   ]
