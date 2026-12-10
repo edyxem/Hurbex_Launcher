@@ -4,6 +4,7 @@
 // sans se connaître. Ajouter un événement = ajouter une struct ici.
 
 #include "hurbex/core/Game.h"
+#include "hurbex/core/Gamepad.h"
 #include "hurbex/core/SaveCopy.h"
 #include "hurbex/core/Session.h"
 
@@ -45,6 +46,13 @@ struct LauncherFerme {     // Hurbex a refermé un launcher après la partie
 
 struct ConnexionChangee {  // en ligne / hors ligne
     bool online = false;
+};
+
+struct ManettesChangees {  // a controller came, went, or its battery changed (header icons)
+};
+
+struct ManetteBatterieFaible { // a controller on battery went under GamepadService::kLowBattery
+    GamepadInfo gamepad;
 };
 
 } // namespace hurbex::events
