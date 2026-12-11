@@ -3,6 +3,7 @@
 #include "hurbex/core/Events.h"
 #include "hurbex/core/Gamepad.h"
 #include "hurbex/gamepad/GamepadService.h"
+#include "hurbex/ui/Screen.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -229,4 +230,14 @@ TEST_CASE("Gamepad service: unplugged while held, list and header follow") {
 
     f.service.reset(); // Hurbex asleep during a game
     CHECK(f.service.controllers().empty());
+}
+
+TEST_CASE("Gamepad LB / RB: header tabs go round, none on full screen pages") {
+    CHECK(nextTab(Screen::Home, 1) == Screen::Stats);
+    CHECK(nextTab(Screen::Stats, 1) == Screen::Home);
+    CHECK(nextTab(Screen::Home, -1) == Screen::Stats);
+    CHECK(nextTab(Screen::Stats, -1) == Screen::Home);
+    CHECK_FALSE(nextTab(Screen::Settings, 1).has_value());
+    CHECK_FALSE(nextTab(Screen::Game, -1).has_value());
+    CHECK_FALSE(nextTab(Screen::Welcome, 1).has_value());
 }

@@ -23,10 +23,12 @@
 #include "hurbex/adapters/SoundPlayer.h"
 #include "hurbex/adapters/StartupEntries.h"
 #include "hurbex/adapters/SingleInstance.h"
+#include "hurbex/adapters/SdlGamepads.h"
 #include "hurbex/core/Events.h"
 #include "hurbex/core/Utf8Path.h"
 #include "hurbex/export/DataErase.h"
 #include "hurbex/export/DataExport.h"
+#include "hurbex/gamepad/GamepadService.h"
 #include "hurbex/library/CoverService.h"
 #include "hurbex/ui/Format.h"
 #include "hurbex/library/GameSettings.h"
@@ -1139,6 +1141,91 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
 
     // Sleep during a game (GameSleep.h): minimised and memory freed, back when the game ends.
     hurbex::WindowSleep windowSleep(frames.window());
+
+    // Controllers (services/gamepad + adapters/gamepad_sdl). The buttons become the keys Hurbex
+    // already knows (arrows, Enter, Esc, the menu key), so every screen that works with the
+    // keyboard works with a controller. The adapter stops while Hurbex sleeps during a game: the
+    // game has the controllers alone.
+    void* const mainWindow = frames.window();
+    hurbex::GamepadService gamepads(app.bus, [mainWindow] { return hurbex::isInFront(mainWindow); });
+    const auto pressKey = [context](Rml::Input::KeyIdentifier key, int modifiers = 0) {
+        // Same order as a key of the keyboard (RmlUi_Backend_Win32_DX11.cpp): global shortcuts first.
+        if (onKeyDown(context, key, modifiers, 1.0f, true)) {
+            context->ProcessKeyDown(key, modifiers);
+            onKeyDown(context, key, modifiers, 1.0f, false);
+        }
+        context->ProcessKeyUp(key, modifiers);
+    };
+    const auto gamepadAction = [&, context, mainWindow, pressKey](hurbex::GamepadAction action) {
+        using Action = hurbex::GamepadAction;
+        const hurbex::Screen current = screens.current();
+        const bool welcome = current == hurbex::Screen::Welcome; // no jumping away from the first start
+        const auto go = [&](hurbex::Screen screen) {
+            if (welcome) {
+                return;
+            }
+            if (palette.isOpen()) {
+                palette.close();
+            }
+            screens.show(screen);
+        };
+        switch (action) {
+        case Action::Up: pressKey(Rml::Input::KI_UP); break;
+        case Action::Down: pressKey(Rml::Input::KI_DOWN); break;
+        case Action::Left: pressKey(Rml::Input::KI_LEFT); break;
+        case Action::Right: pressKey(Rml::Input::KI_RIGHT); break;
+        case Action::Confirm: pressKey(Rml::Input::KI_RETURN); break;
+        case Action::Back: pressKey(Rml::Input::KI_ESCAPE); break;
+        case Action::GameMenu: pressKey(Rml::Input::KI_APPS); break;
+        case Action::Search:
+            if (!welcome && !palette.isOpen()) {
+                palette.open();
+            }
+            break;
+        case Action::PrevScreen:
+        case Action::NextScreen:
+            if (const auto tab = hurbex::nextTab(current, action == Action::NextScreen ? 1 : -1)) {
+                go(*tab);
+            }
+            break;
+        case Action::Settings: go(hurbex::Screen::Settings); break;
+        case Action::Home: go(hurbex::Screen::Home); break;
+        case Action::Profile: go(hurbex::Screen::Profile); break;
+        case Action::Notifications:
+            if (!welcome) {
+                notesPanel.toggle();
+            }
+            break;
+        case Action::ShowHurbex: hurbex::bringToFront(mainWindow); break;
+        case Action::PageUp:
+        case Action::PageDown:
+        case Action::ScrollUp:
+        case Action::ScrollDown:
+        case Action::Count:
+            break; // scrolling comes with the navigation of every screen (next step)
+        }
+    };
+    gamepads.setOnAction([&dispatcher, gamepadAction](hurbex::GamepadAction action) {
+        dispatcher.post([gamepadAction, action] { gamepadAction(action); }); // SDL thread -> UI thread
+    });
+    hurbex::SdlGamepads gamepadReader; // after `gamepads`: stopped before it goes
+    const auto startGamepads = [&gamepadReader, &gamepads, bench] {
+        if (bench) {
+            return; // the benchmark measures Hurbex alone
+        }
+        gamepadReader.start({
+            .connected = [&gamepads](const hurbex::GamepadInfo& info) { gamepads.connected(info); },
+            .disconnected = [&gamepads](hurbex::GamepadId id) { gamepads.disconnected(id); },
+            .powerChanged = [&gamepads](hurbex::GamepadId id, hurbex::GamepadPower power,
+                                        int percent) { gamepads.powerChanged(id, power, percent); },
+            .buttons = [&gamepads](hurbex::GamepadId id, hurbex::GamepadButtonMask held) { gamepads.buttons(id, held); },
+        });
+    };
+    const auto stopGamepads = [&gamepadReader, &gamepads] {
+        gamepadReader.stop();
+        gamepads.reset();
+    };
+    startGamepads();
     // Session screen (session.rml): "launching" for a moment, then sleep; recap at the end.
     hurbex::SessionViewModel sessionScreen(*app.library, *app.sessions, *app.storage, translator);
     sessionScreen.setCoverLookup(coverOf);
@@ -1172,8 +1259,9 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
             },
         .openGame = [&screens](const hurbex::GameId& id) { screens.openGame(id); },
     });
-    sessionScreen.setOnLaunchDone([&windowSleep, &sounds] {
+    sessionScreen.setOnLaunchDone([&windowSleep, &sounds, stopGamepads] {
         sounds.play("launch/sleep.ogg");
+        stopGamepads(); // the game has the controllers alone
         windowSleep.sleep();
     });
     std::jthread launchTimer; // ends the launching screen; replaced (stopped) at each launch
@@ -1220,6 +1308,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         });
         app.bus.subscribe<hurbex::events::PartieTerminee>([&](const hurbex::events::PartieTerminee& e) {
             if (sleepPolicy.gameEnded() == hurbex::GameSleepPolicy::Action::Wake) {
+                startGamepads();
                 windowSleep.wake();
                 if (!windowed && Backend::IsFullScreen()) {
                     Backend::SetFullScreen(true); // the whole screen again, even if the game changed its resolution
@@ -1279,6 +1368,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         }
         if (sleepPolicy.sleeping()) {
             sleepPolicy.wokenByPlayer(); // shown again by the player during the game
+            startGamepads();
             sessionScreen.windowShownDuringGame();
         }
         if (frameCounter != nullptr) {

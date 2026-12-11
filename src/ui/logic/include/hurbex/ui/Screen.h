@@ -23,4 +23,8 @@ inline constexpr std::array kAllScreens = {Screen::Home,     Screen::Game,      
 // Stats, as in the mockup; the other pages are full screen with a "Back" pill at the top left.
 [[nodiscard]] bool showsHeader(Screen screen);
 
+// LB / RB on a controller: the header tab before (step -1) or after (+1) this screen, going
+// round (Home <-> Stats). None on the pages without the header.
+[[nodiscard]] std::optional<Screen> nextTab(Screen screen, int step);
+
 } // namespace hurbex

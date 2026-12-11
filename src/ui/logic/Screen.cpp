@@ -26,6 +26,18 @@ std::optional<Screen> screenFromKey(std::string_view key) {
 
 bool showsHeader(Screen screen) { return screen == Screen::Home || screen == Screen::Stats; }
 
+std::optional<Screen> nextTab(Screen screen, int step) {
+    constexpr std::array tabs = {Screen::Home, Screen::Stats}; // in the header's order
+    for (std::size_t i = 0; i < tabs.size(); ++i) {
+        if (tabs[i] == screen) {
+            const auto count = static_cast<int>(tabs.size());
+            const int next = ((static_cast<int>(i) + step) % count + count) % count;
+            return tabs[static_cast<std::size_t>(next)];
+        }
+    }
+    return std::nullopt;
+}
+
 Screen parentScreen(Screen screen) {
     switch (screen) {
     case Screen::Platforms: return Screen::Settings; // opened from the Settings screen
