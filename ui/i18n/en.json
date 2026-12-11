@@ -25,7 +25,9 @@
     "update_downloading": "Downloading the update…",
     "update_failed": "The update failed",
     "update_retry": "Try again",
-    "update_in_game": "Finish your game first"
+    "update_in_game": "Finish your game first",
+    "pad_charging": "Charging",
+    "pad_wired": "Wired"
   },
   "home": {
     "play": "Play",
@@ -402,6 +404,7 @@
     "game_removed": "was uninstalled (your playtime is kept)",
     "update_needed": "needs an update",
     "badge": "New badge:",
+    "pad_battery_low": "battery low:",
     "see_page": "Game page",
     "see_library": "See the library",
     "see_profile": "See my profile"

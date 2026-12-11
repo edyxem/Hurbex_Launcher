@@ -25,7 +25,9 @@
     "update_downloading": "Téléchargement de la mise à jour…",
     "update_failed": "La mise à jour a échoué",
     "update_retry": "Réessayer",
-    "update_in_game": "Termine d'abord ta partie"
+    "update_in_game": "Termine d'abord ta partie",
+    "pad_charging": "En charge",
+    "pad_wired": "Filaire"
   },
   "home": {
     "play": "Jouer",
@@ -402,6 +404,7 @@
     "game_removed": "a été désinstallé (ton temps de jeu est gardé)",
     "update_needed": "a besoin d'une mise à jour",
     "badge": "Nouveau badge :",
+    "pad_battery_low": "batterie faible :",
     "see_page": "Voir la fiche",
     "see_library": "Voir la bibliothèque",
     "see_profile": "Voir mon profil"

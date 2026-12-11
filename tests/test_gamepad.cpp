@@ -3,6 +3,7 @@
 #include "hurbex/core/Events.h"
 #include "hurbex/core/Gamepad.h"
 #include "hurbex/gamepad/GamepadService.h"
+#include "hurbex/ui/GamepadBadges.h"
 #include "hurbex/ui/GamepadFocus.h"
 #include "hurbex/ui/Screen.h"
 
@@ -256,4 +257,32 @@ TEST_CASE("Gamepad focus: starts top-left, nearest control in the direction, sta
     CHECK(nextFocusTarget(items, 1, FocusDirection::Left) == 0u);
     CHECK_FALSE(nextFocusTarget(items, 0, FocusDirection::Up).has_value());
     CHECK_FALSE(nextFocusTarget(std::span<const FocusRect>{}, std::nullopt, FocusDirection::Down).has_value());
+}
+
+TEST_CASE("Gamepad badges: battery bar, charging, low, active, at most four") {
+    const GamepadBadgeTexts texts{"Charging", "Wired"};
+    std::vector<GamepadInfo> pads{
+        {.id = 1, .name = "PS4 Controller", .family = GamepadFamily::PlayStation, .power = GamepadPower::OnBattery,
+         .batteryPercent = 64, .wireless = true},
+        {.id = 2, .name = "Xbox Controller", .family = GamepadFamily::Xbox, .power = GamepadPower::Charging,
+         .batteryPercent = 10},
+        {.id = 3, .name = "Pro Controller", .family = GamepadFamily::Nintendo, .power = GamepadPower::OnBattery,
+         .batteryPercent = 12},
+        {.id = 4, .name = "Arcade Stick", .power = GamepadPower::Wired},
+        {.id = 5, .name = "Fifth", .power = GamepadPower::Unknown},
+    };
+    const auto badges = gamepadBadges(pads, GamepadId{2}, texts);
+    REQUIRE(badges.size() == kMaxGamepadBadges);
+    CHECK(badges[0].level == 64);
+    CHECK(badges[0].width == "64%");
+    CHECK(badges[0].label == "PS4 Controller \u00b7 64 %");
+    CHECK_FALSE(badges[0].active);
+    CHECK(badges[1].charging);
+    CHECK_FALSE(badges[1].low); // charging: not orange
+    CHECK(badges[1].active);
+    CHECK(badges[1].label == "Xbox Controller \u00b7 10 % \u00b7 Charging");
+    CHECK(badges[2].low);
+    CHECK(badges[3].level == -1); // wired: no bar
+    CHECK(badges[3].label == "Arcade Stick \u00b7 Wired");
+    CHECK(gamepadBadges({}, std::nullopt, texts).empty());
 }

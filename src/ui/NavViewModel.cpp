@@ -14,6 +14,16 @@ bool NavViewModel::bind(Rml::Context& context) {
     if (!ctor) {
         return false;
     }
+    if (auto pad = ctor.RegisterStruct<GamepadBadge>()) {
+        pad.RegisterMember("level", &GamepadBadge::level);
+        pad.RegisterMember("width", &GamepadBadge::width);
+        pad.RegisterMember("charging", &GamepadBadge::charging);
+        pad.RegisterMember("low", &GamepadBadge::low);
+        pad.RegisterMember("active", &GamepadBadge::active);
+        pad.RegisterMember("label", &GamepadBadge::label);
+    }
+    ctor.RegisterArray<std::vector<GamepadBadge>>();
+    ctor.Bind("pads", &pads_);
     ctor.Bind("screen", &screen_);
     ctor.Bind("unread", &unread_);
     ctor.Bind("initials", &initials_);
@@ -99,6 +109,20 @@ void NavViewModel::setProfileInitials(const Rml::String& initials) {
     if (model_) {
         model_.DirtyVariable("initials");
     }
+}
+
+void NavViewModel::setGamepads(std::vector<GamepadBadge> badges) {
+    if (badges == pads_) {
+        return;
+    }
+    pads_ = std::move(badges);
+    if (model_) {
+        model_.DirtyVariable("pads");
+    }
+}
+
+GamepadBadgeTexts NavViewModel::gamepadTexts() const {
+    return {tr_.tr("nav.pad_charging"), tr_.tr("nav.pad_wired")};
 }
 
 } // namespace hurbex

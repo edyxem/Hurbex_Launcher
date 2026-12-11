@@ -73,6 +73,40 @@ body#header-doc {
     letter-spacing: 0.6dp;
 }
 
+/* Connected controllers: an icon each, a battery bar under it, the name on hover. */
+#header .pads { display: flex; align-items: center; gap: 4dp; margin-right: 6dp; }
+#header .pad {
+    position: relative;
+    width: 34dp;
+    height: 42dp;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4dp;
+}
+#header .pad .i-gamepad { width: 20dp; height: 20dp; opacity: 0.45; transition: opacity 0.2s cubic-out; }
+#header .pad.active .i-gamepad, #header .pad:hover .i-gamepad { opacity: 1; }
+#header .pad .battery { width: 18dp; height: 4dp; border-radius: 2dp; background-color: #262626; }
+#header .pad .battery .fill { height: 4dp; border-radius: 2dp; background-color: #a3a3a3; }
+#header .pad.active .battery .fill { background-color: #f2f2f2; }
+#header .pad.low .battery .fill { background-color: #f59e0b; }
+#header .pad .charge { position: absolute; top: 4dp; right: 0dp; width: 10dp; height: 10dp; }
+#header .pad .label {
+    display: none;
+    position: absolute;
+    top: 46dp;
+    right: 0dp;
+    padding: 6dp 10dp;
+    border-radius: 8dp;
+    background-color: #161616;
+    border: 1dp #262626;
+    color: #f2f2f2;
+    font-size: 12dp;
+    white-space: nowrap;
+}
+#header .pad:hover .label { display: block; }
+
 /* Icon buttons (settings, notifications). */
 #header .ib {
     position: relative;

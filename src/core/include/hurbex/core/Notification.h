@@ -15,6 +15,7 @@ enum class NotificationKind : std::uint8_t {
     GameRemoved,   // a game was uninstalled
     UpdateNeeded,  // its store says it must be updated
     BadgeUnlocked, // detail = badge id
+    GamepadBatteryLow, // detail = controller name, count = battery percentage
 };
 
 struct Notification {

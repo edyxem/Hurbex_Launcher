@@ -27,6 +27,15 @@
             <span class="action" data-if="update_state == 'failed' || update_state == 'in_game'" data-event-click="update_install()">nav.update_retry</span>
             <span class="later" data-if="update_state != 'downloading'" data-event-click="update_later()">nav.update_later</span>
         </div>
+        <!-- Connected controllers (GamepadBadges.h): battery bar, the one used last stands out. -->
+        <div class="pads" data-if="pads.size > 0">
+            <div class="pad" data-for="pad : pads" data-class-active="pad.active" data-class-low="pad.low">
+                <span class="icon alone i-gamepad"></span>
+                <div class="battery" data-if="pad.level >= 0"><div class="fill" data-style-width="pad.width"></div></div>
+                <span class="icon alone i-bolt charge" data-if="pad.charging"></span>
+                <div class="label">{{ pad.label }}</div>
+            </div>
+        </div>
         <div class="command" data-event-click="search()">
             <span class="icon i-bolt"></span><span>nav.search_short</span><span class="key">nav.search_key</span>
         </div>

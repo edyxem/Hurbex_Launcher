@@ -3,6 +3,7 @@
 // navigation actions (go to a screen, open the command palette, the notifications).
 // Data model name: "nav".
 
+#include "hurbex/ui/GamepadBadges.h"
 #include "hurbex/ui/Navigator.h"
 #include "hurbex/ui/Translator.h"
 
@@ -10,6 +11,7 @@
 #include <RmlUi/Core/Types.h>
 
 #include <functional>
+#include <vector>
 
 namespace Rml {
 class Context;
@@ -38,6 +40,10 @@ public:
     void showUpdate(const Rml::String& version); // "available", with this version
     void setUpdateState(const Rml::String& state);
 
+    // Controller icons with their battery (GamepadBadges.h); empty: none shown.
+    void setGamepads(std::vector<GamepadBadge> badges);
+    [[nodiscard]] GamepadBadgeTexts gamepadTexts() const;
+
 private:
     void onGo(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
     void onSearch(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
@@ -53,6 +59,7 @@ private:
     std::function<void()> openPalette_;
     std::function<void()> toggleNotifications_;
     Rml::String updateState_, updateVersion_;
+    std::vector<GamepadBadge> pads_;
     std::function<void()> installUpdate_;
     std::function<void()> laterUpdate_;
 };

@@ -1177,11 +1177,25 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         }
         home.setGamepadHints(true, playstation);
     };
-    app.bus.subscribe<hurbex::events::ManettesChangees>([&dispatcher, &home, &gamepads](const auto&) {
-        dispatcher.post([&home, &gamepads] { // adapter thread -> UI thread
+    // Header icons: the controllers, their battery, the one used last (GamepadBadges.h).
+    const auto showPadBadges = [&nav, &gamepads] {
+        nav.setGamepads(hurbex::gamepadBadges(gamepads.controllers(), gamepads.active(), nav.gamepadTexts()));
+    };
+    app.bus.subscribe<hurbex::events::ManettesChangees>([&dispatcher, &home, &gamepads, showPadBadges](const auto&) {
+        dispatcher.post([&home, &gamepads, showPadBadges] { // adapter thread -> UI thread
+            showPadBadges();
             if (gamepads.controllers().empty()) {
                 home.setGamepadHints(false, false); // the last controller went: the keys again
             }
+        });
+    });
+    // Low battery (under 15 %): a notification and its sound, once per discharge.
+    app.bus.subscribe<hurbex::events::ManetteBatterieFaible>([&dispatcher, &app, &sounds](const auto& e) {
+        dispatcher.post([&app, &sounds, pad = e.gamepad] {
+            sounds.play("notify/ping.wav");
+            app.notifications->add({.kind = hurbex::NotificationKind::GamepadBatteryLow,
+                                    .detail = pad.name,
+                                    .count = pad.batteryPercent});
         });
     });
     hurbex::GamepadNavigation padNavigation; // screens without arrow keys of their own
@@ -1189,6 +1203,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         using Action = hurbex::GamepadAction;
         if (action != Action::ShowHurbex) {
             showPadHints();
+            showPadBadges(); // the controller used last stands out
         }
         const hurbex::Screen current = screens.current();
         Rml::ElementDocument* screenDoc = screens.document(current);

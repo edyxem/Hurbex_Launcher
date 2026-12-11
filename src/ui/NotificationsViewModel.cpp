@@ -85,6 +85,11 @@ void NotificationsViewModel::refresh() {
             row.icon = icon("medal");
             row.kind = "system";
             break;
+        case NotificationKind::GamepadBatteryLow:
+            row.text = std::format("{} {} {} %", n.detail, tr_.tr("notes.pad_battery_low"), n.count);
+            row.icon = icon("gamepad");
+            row.kind = "system";
+            break;
         }
         rows_.push_back(std::move(row));
     }
@@ -135,7 +140,8 @@ void NotificationsViewModel::onAction(Rml::DataModelHandle, Rml::Event&, const R
         break;
     case NotificationKind::UpdateNeeded: navigator_.openGame(n.game); break;
     case NotificationKind::BadgeUnlocked: navigator_.show(Screen::Profile); break;
-    case NotificationKind::GameRemoved: break;
+    case NotificationKind::GameRemoved:
+    case NotificationKind::GamepadBatteryLow: break;
     }
 }
 
