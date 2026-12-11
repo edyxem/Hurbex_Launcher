@@ -105,6 +105,10 @@
 .i-stats-dark { decorator: image(../../assets/icons/stats-dark.tga fill); }
 .i-sun { decorator: image(../../assets/icons/sun.tga fill); }
 .i-sun-dark { decorator: image(../../assets/icons/sun-dark.tga fill); }
+.i-ps-cross { decorator: image(../../assets/icons/ps-cross.tga fill); }
+.i-ps-circle { decorator: image(../../assets/icons/ps-circle.tga fill); }
+.i-ps-square { decorator: image(../../assets/icons/ps-square.tga fill); }
+.i-ps-triangle { decorator: image(../../assets/icons/ps-triangle.tga fill); }
 .i-trophy { decorator: image(../../assets/icons/trophy.tga fill); }
 .i-trophy-dark { decorator: image(../../assets/icons/trophy-dark.tga fill); }
 .i-user-plus { decorator: image(../../assets/icons/user-plus.tga fill); }

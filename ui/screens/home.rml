@@ -186,10 +186,14 @@
             </div>
 
             <div id="hints" class="rise">
-                <span class="hint"><span class="key">home.key_enter</span><span>home.or</span><span class="key">home.key_double</span><span>home.play</span></span>
-                <span class="hint"><span class="key">home.key_right</span><span>home.more_actions</span></span>
-                <span class="hint"><span class="key">/</span><span>home.search_hint</span></span>
-                <span class="hint link" data-event-click="all_shortcuts()"><span>home.all_shortcuts</span></span>
+                <!-- Keyboard and mouse, or the buttons of the controller used last (A X Y, or the PlayStation symbols). -->
+                <span class="hint" data-if="!pad_hints"><span class="key">home.key_enter</span><span>home.or</span><span class="key">home.key_double</span><span>home.play</span></span>
+                <span class="hint" data-if="!pad_hints"><span class="key">home.key_right</span><span>home.more_actions</span></span>
+                <span class="hint" data-if="!pad_hints"><span class="key">/</span><span>home.search_hint</span></span>
+                <span class="hint" data-if="pad_hints"><span class="pad"><span class="icon alone i-ps-cross" data-if="pad_ps"></span><span data-if="!pad_ps">A</span></span><span>home.play</span></span>
+                <span class="hint" data-if="pad_hints"><span class="pad"><span class="icon alone i-ps-square" data-if="pad_ps"></span><span data-if="!pad_ps">X</span></span><span>home.more_actions</span></span>
+                <span class="hint" data-if="pad_hints"><span class="pad"><span class="icon alone i-ps-triangle" data-if="pad_ps"></span><span data-if="!pad_ps">Y</span></span><span>home.search_hint</span></span>
+                <span class="hint link" data-if="!pad_hints" data-event-click="all_shortcuts()"><span>home.all_shortcuts</span></span>
             </div>
         </div>
     </div>

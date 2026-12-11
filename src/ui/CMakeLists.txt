@@ -5,7 +5,7 @@ add_subdirectory(logic)
 
 if(WIN32)
     hurbex_module(hurbex_ui
-        SOURCES Translator.cpp TranslatingSystemInterface.cpp HomeViewModel.cpp HomeView.cpp ScreenHost.cpp NavViewModel.cpp GameViewModel.cpp PaletteViewModel.cpp SessionViewModel.cpp StatsViewModel.cpp ProfileViewModel.cpp NotificationsViewModel.cpp SettingsViewModel.cpp WelcomeViewModel.cpp PlatformsViewModel.cpp Motion.cpp VisualsViewModel.cpp WindowBarViewModel.cpp
+        SOURCES Translator.cpp TranslatingSystemInterface.cpp HomeViewModel.cpp HomeView.cpp ScreenHost.cpp NavViewModel.cpp GameViewModel.cpp PaletteViewModel.cpp SessionViewModel.cpp StatsViewModel.cpp ProfileViewModel.cpp NotificationsViewModel.cpp SettingsViewModel.cpp WelcomeViewModel.cpp PlatformsViewModel.cpp Motion.cpp VisualsViewModel.cpp WindowBarViewModel.cpp GamepadNavigation.cpp
         DEPS hurbex_core hurbex_notifications hurbex_startup hurbex_library hurbex_launch hurbex_sessions hurbex_metadata hurbex_ui_logic RmlUi::RmlUi
         PRIVATE_DEPS yyjson::yyjson)
 endif()

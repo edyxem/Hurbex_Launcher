@@ -36,6 +36,7 @@
 #include "hurbex/ui/Motion.h"
 #include "hurbex/ui/GameSleep.h"
 #include "hurbex/ui/GameViewModel.h"
+#include "hurbex/ui/GamepadNavigation.h"
 #include "hurbex/ui/HomeViewModel.h"
 #include "hurbex/ui/InterfaceSize.h"
 #include "hurbex/ui/NavViewModel.h"
@@ -81,6 +82,8 @@ constexpr int kWidth = 1280;
 // The player's last choice: full screen ("1", the default) or the simple window ("0").
 constexpr std::string_view kFullScreenKey = "window.fullscreen";
 constexpr int kHeight = 800;
+// Right stick held: pixels per step (about 33 steps a second, GamepadService::kScrollRepeat).
+constexpr float kPadScrollStep = 40.0f;
 
 // What the global shortcuts need (onKeyDown is a plain function given to the backend).
 struct ShortcutTargets {
@@ -91,6 +94,7 @@ struct ShortcutTargets {
     hurbex::LaunchService* launch = nullptr;     // F7 (debug): end the running games
     hurbex::INavigator* navigator = nullptr;     // Esc on the pages without their own keys
     std::function<void(hurbex::AnimationLevel)> applyAnimations; // F11 (debug)
+    bool fromGamepad = false; // the key is made by a controller's button, not typed
 };
 ShortcutTargets g_shortcuts;
 
@@ -99,6 +103,10 @@ bool onKeyDown(Rml::Context* context, Rml::Input::KeyIdentifier key, int modifie
                bool priority) {
     if (!priority) {
         return true;
+    }
+    // A key typed on the keyboard: the shortcut hints show the keys again.
+    if (!g_shortcuts.fromGamepad && g_shortcuts.home != nullptr) {
+        g_shortcuts.home->setGamepadHints(false, false);
     }
     // Ctrl K, from any screen: command palette (opens, or closes if already open).
     if (key == Rml::Input::KI_K && (modifiers & Rml::Input::KM_CTRL) != 0 && g_shortcuts.palette != nullptr) {
@@ -1150,15 +1158,53 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     hurbex::GamepadService gamepads(app.bus, [mainWindow] { return hurbex::isInFront(mainWindow); });
     const auto pressKey = [context](Rml::Input::KeyIdentifier key, int modifiers = 0) {
         // Same order as a key of the keyboard (RmlUi_Backend_Win32_DX11.cpp): global shortcuts first.
+        g_shortcuts.fromGamepad = true;
         if (onKeyDown(context, key, modifiers, 1.0f, true)) {
             context->ProcessKeyDown(key, modifiers);
             onKeyDown(context, key, modifiers, 1.0f, false);
         }
         context->ProcessKeyUp(key, modifiers);
+        g_shortcuts.fromGamepad = false;
     };
-    const auto gamepadAction = [&, context, mainWindow, pressKey](hurbex::GamepadAction action) {
+    // The shortcut hints under the games show the buttons of the controller used last.
+    const auto showPadHints = [&home, &gamepads] {
+        const auto active = gamepads.active();
+        bool playstation = false;
+        for (const hurbex::GamepadInfo& pad : gamepads.controllers()) {
+            if (active == pad.id) {
+                playstation = pad.family == hurbex::GamepadFamily::PlayStation;
+            }
+        }
+        home.setGamepadHints(true, playstation);
+    };
+    app.bus.subscribe<hurbex::events::ManettesChangees>([&dispatcher, &home, &gamepads](const auto&) {
+        dispatcher.post([&home, &gamepads] { // adapter thread -> UI thread
+            if (gamepads.controllers().empty()) {
+                home.setGamepadHints(false, false); // the last controller went: the keys again
+            }
+        });
+    });
+    hurbex::GamepadNavigation padNavigation; // screens without arrow keys of their own
+    const auto gamepadAction = [&, context, mainWindow, pressKey, showPadHints](hurbex::GamepadAction action) {
         using Action = hurbex::GamepadAction;
+        if (action != Action::ShowHurbex) {
+            showPadHints();
+        }
         const hurbex::Screen current = screens.current();
+        Rml::ElementDocument* screenDoc = screens.document(current);
+        // The arrows go as keys where the screen has its own (Home's games, the search palette);
+        // elsewhere (Settings, Statistics, a dialog, a panel…) they move the focus from control to control.
+        const Rml::Element* focus = context->GetFocusElement();
+        const bool focusOnScreen = focus == nullptr || focus->GetOwnerDocument() == screenDoc;
+        const bool keys = palette.isOpen() ||
+                          (current == hurbex::Screen::Home && focusOnScreen && !hurbex::GamepadNavigation::dialogOpen(*context));
+        const auto direction = [&](Rml::Input::KeyIdentifier key, hurbex::FocusDirection to) {
+            if (keys) {
+                pressKey(key);
+            } else {
+                padNavigation.move(*context, to, screens.header(), screenDoc);
+            }
+        };
         const bool welcome = current == hurbex::Screen::Welcome; // no jumping away from the first start
         const auto go = [&](hurbex::Screen screen) {
             if (welcome) {
@@ -1170,11 +1216,15 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
             screens.show(screen);
         };
         switch (action) {
-        case Action::Up: pressKey(Rml::Input::KI_UP); break;
-        case Action::Down: pressKey(Rml::Input::KI_DOWN); break;
-        case Action::Left: pressKey(Rml::Input::KI_LEFT); break;
-        case Action::Right: pressKey(Rml::Input::KI_RIGHT); break;
-        case Action::Confirm: pressKey(Rml::Input::KI_RETURN); break;
+        case Action::Up: direction(Rml::Input::KI_UP, hurbex::FocusDirection::Up); break;
+        case Action::Down: direction(Rml::Input::KI_DOWN, hurbex::FocusDirection::Down); break;
+        case Action::Left: direction(Rml::Input::KI_LEFT, hurbex::FocusDirection::Left); break;
+        case Action::Right: direction(Rml::Input::KI_RIGHT, hurbex::FocusDirection::Right); break;
+        case Action::Confirm:
+            if (keys || !padNavigation.press(*context)) {
+                pressKey(Rml::Input::KI_RETURN); // nothing focused: the screen's own Enter
+            }
+            break;
         case Action::Back: pressKey(Rml::Input::KI_ESCAPE); break;
         case Action::GameMenu: pressKey(Rml::Input::KI_APPS); break;
         case Action::Search:
@@ -1197,12 +1247,11 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
             }
             break;
         case Action::ShowHurbex: hurbex::bringToFront(mainWindow); break;
-        case Action::PageUp:
-        case Action::PageDown:
-        case Action::ScrollUp:
-        case Action::ScrollDown:
-        case Action::Count:
-            break; // scrolling comes with the navigation of every screen (next step)
+        case Action::PageUp: padNavigation.scroll(*context, screenDoc, 0.0f, -1); break;
+        case Action::PageDown: padNavigation.scroll(*context, screenDoc, 0.0f, 1); break;
+        case Action::ScrollUp: padNavigation.scroll(*context, screenDoc, -kPadScrollStep, 0); break;
+        case Action::ScrollDown: padNavigation.scroll(*context, screenDoc, kPadScrollStep, 0); break;
+        case Action::Count: break;
         }
     };
     gamepads.setOnAction([&dispatcher, gamepadAction](hurbex::GamepadAction action) {

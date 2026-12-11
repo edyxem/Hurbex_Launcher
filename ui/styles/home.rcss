@@ -560,6 +560,20 @@
     font-size: 10dp;
     letter-spacing: 0.6dp;
 }
+/* A controller button: round, with a letter (A X Y B) or a PlayStation symbol. */
+#hints .pad {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 18dp;
+    height: 18dp;
+    border-radius: 9dp;
+    background-color: #262626;
+    font-family: Oxanium;
+    font-weight: 700;
+    font-size: 10dp;
+}
+#hints .pad .icon { width: 10dp; height: 10dp; }
 #hints .link { text-decoration: underline; cursor: pointer; }
 #hints .link:hover { color: #f2f2f2; }
 

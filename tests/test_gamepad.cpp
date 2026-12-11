@@ -3,10 +3,12 @@
 #include "hurbex/core/Events.h"
 #include "hurbex/core/Gamepad.h"
 #include "hurbex/gamepad/GamepadService.h"
+#include "hurbex/ui/GamepadFocus.h"
 #include "hurbex/ui/Screen.h"
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <array>
 #include <vector>
 
 using namespace hurbex;
@@ -240,4 +242,18 @@ TEST_CASE("Gamepad LB / RB: header tabs go round, none on full screen pages") {
     CHECK_FALSE(nextTab(Screen::Settings, 1).has_value());
     CHECK_FALSE(nextTab(Screen::Game, -1).has_value());
     CHECK_FALSE(nextTab(Screen::Welcome, 1).has_value());
+}
+
+// Focus moves of GamepadNavigation (from the tests of Lamine10x's fork).
+TEST_CASE("Gamepad focus: starts top-left, nearest control in the direction, stays at the edge") {
+    const std::array start{FocusRect{80, 20, 20, 20}, FocusRect{10, 20, 20, 20}, FocusRect{10, 80, 20, 20}};
+    CHECK(nextFocusTarget(start, std::nullopt, FocusDirection::Right) == 1u);
+
+    const std::array items{FocusRect{10, 10, 20, 20}, FocusRect{60, 12, 20, 20}, FocusRect{35, 90, 20, 20},
+                           FocusRect{120, 10, 20, 20}};
+    CHECK(nextFocusTarget(items, 0, FocusDirection::Right) == 1u);
+    CHECK(nextFocusTarget(items, 0, FocusDirection::Down) == 2u);
+    CHECK(nextFocusTarget(items, 1, FocusDirection::Left) == 0u);
+    CHECK_FALSE(nextFocusTarget(items, 0, FocusDirection::Up).has_value());
+    CHECK_FALSE(nextFocusTarget(std::span<const FocusRect>{}, std::nullopt, FocusDirection::Down).has_value());
 }

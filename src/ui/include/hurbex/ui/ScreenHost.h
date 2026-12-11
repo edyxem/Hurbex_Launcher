@@ -22,6 +22,7 @@ public:
 
     // The header document is loaded after its view-model is bound, hence this setter.
     void setHeader(Rml::ElementDocument* header) { header_ = header; }
+    [[nodiscard]] Rml::ElementDocument* header() const { return header_; }
     // Registers the document of a screen (hidden until shown).
     void add(Screen screen, Rml::ElementDocument* document);
     // Called before the game page is shown, to load the game.
