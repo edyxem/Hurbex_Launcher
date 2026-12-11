@@ -30,6 +30,10 @@
     "pad_wired": "Filaire"
   },
   "home": {
+    "filter_empty_pad": "Appuie sur",
+    "filter_empty_pad_end": "sur un jeu pour l'ajouter aux favoris ou à une collection.",
+    "no_match_pad": "Essaie un autre nom.",
+    "no_match_pad_end": "ferme la recherche.",
     "play": "Jouer",
     "update": "Mettre à jour",
     "update_badge": "MISE À JOUR",
@@ -239,6 +243,7 @@
     "megabyte": "Mo"
   },
   "palette": {
+    "pad_arrows": "CROIX DIR.",
     "resume": "Reprendre",
     "resume_hint": "Ta dernière partie, lancée directement",
     "stats": "Voir mes statistiques",
@@ -410,6 +415,17 @@
     "see_profile": "Voir mon profil"
   },
   "settings": {
+    "hidden_none_pad": "Aucun. Appuie sur",
+    "hidden_none_pad_end": "sur un jeu › Masquer de la bibliothèque.",
+    "p_dpad": "CROIX DIR. / STICK GAUCHE",
+    "p_dpad_text": "Passer d'un jeu à l'autre, d'un bouton à l'autre",
+    "p_confirm_text": "Jouer, appuyer sur le bouton choisi",
+    "p_shoulders_text": "Accueil / Statistiques ; dans la recherche, jeux / actions",
+    "p_triggers_text": "Faire défiler d'une page",
+    "p_rstick": "STICK DROIT",
+    "p_rstick_text": "Faire défiler en douceur",
+    "p_sticks_text": "Appuyer sur un stick : Accueil / Profil",
+    "p_guide_text": "Ramener Hurbex au premier plan",
     "title": "Paramètres",
     "section_library": "Bibliothèque",
     "section_look": "Animations et sons",

@@ -174,7 +174,8 @@ void SessionViewModel::onKey(Rml::DataModelHandle, Rml::Event& event, const Rml:
         return; // typing the note
     }
     const int key = args.empty() ? Rml::Input::KI_UNKNOWN : args[0].Get<int>(Rml::Input::KI_UNKNOWN);
-    if (state_ == "launching" && (key == Rml::Input::KI_SPACE || key == Rml::Input::KI_ESCAPE)) {
+    if (state_ == "launching" &&
+        (key == Rml::Input::KI_SPACE || key == Rml::Input::KI_ESCAPE || key == Rml::Input::KI_RETURN)) {
         finishLaunch();
     } else if (state_ != "launching" && (key == Rml::Input::KI_ESCAPE || key == Rml::Input::KI_RETURN)) {
         close();

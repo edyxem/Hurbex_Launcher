@@ -38,7 +38,7 @@
                 <div class="actions">
                     <button class="play" data-event-click="play()">
                         <span class="icon i-play-dark"></span><span data-if="!needs_update">home.play</span><span data-if="needs_update">home.update</span>
-                        <span class="key">game.enter_key</span>
+                        <span class="key-only"><span class="key">game.enter_key</span></span><span class="pad-only"><span class="pad-btn"><span class="xb">A</span><span class="ps icon i-ps-cross"></span></span></span>
                     </button>
                     <span class="button ghost" data-class-on="favorite" data-event-click="favorite()"><span class="icon i-star"></span>
                         <span data-if="!favorite">game.add_favorite</span><span data-if="favorite">game.remove_favorite</span>

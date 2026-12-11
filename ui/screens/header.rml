@@ -37,7 +37,7 @@
             </div>
         </div>
         <div class="command" data-event-click="search()">
-            <span class="icon i-bolt"></span><span>nav.search_short</span><span class="key">nav.search_key</span>
+            <span class="icon i-bolt"></span><span>nav.search_short</span><span class="key-only"><span class="key">nav.search_key</span></span><span class="pad-only"><span class="pad-btn"><span class="xb">Y</span><span class="ps icon i-ps-triangle"></span></span></span>
         </div>
         <div class="ib" data-class-active="screen == 'settings' || screen == 'platforms'" data-event-click="go('settings')">
             <span class="icon alone i-settings"></span></div>

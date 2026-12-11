@@ -9,12 +9,12 @@
      Data and actions: PaletteViewModel (data model "palette"). -->
 <body id="palette-doc" data-model="palette">
     <div id="backdrop" data-event-click="close()"></div>
-    <span id="esc-hint" class="label">palette.esc_close</span>
+    <span id="esc-hint" class="label"><span class="key-only">palette.esc_close</span><span class="pad-only"><span class="pad-btn"><span class="xb">B</span><span class="ps icon i-ps-circle"></span></span><span>palette.close</span></span></span>
     <div id="panel">
         <div id="search-row">
             <input id="palette-input" type="text" data-value="query" data-attr-placeholder="'…'"
                    data-event-change="changed(ev.value)" data-event-keydown="key(ev.key_identifier)"/>
-            <span class="key">palette.shortcut</span>
+            <span class="key-only"><span class="key">palette.shortcut</span></span><span class="pad-only"><span class="pad-btn"><span class="xb">Y</span><span class="ps icon i-ps-triangle"></span></span></span>
         </div>
         <div id="results">
             <div class="muted empty" data-if="rows.size == 0">palette.nothing</div>
@@ -27,15 +27,23 @@
                         <span class="title-line">{{ r.title }}</span>
                         <span class="hint">{{ r.hint }}</span>
                     </span>
-                    <span class="verb" data-if="i == selected">{{ r.verb }} <span class="key">palette.enter</span></span>
+                    <span class="verb" data-if="i == selected">{{ r.verb }} <span class="key-only"><span class="key">palette.enter</span></span><span class="pad-only"><span class="pad-btn"><span class="xb">A</span><span class="ps icon i-ps-cross"></span></span></span></span>
                 </div>
             </div>
         </div>
         <div id="help">
-            <span class="key">palette.arrows</span><span>palette.navigate</span>
-            <span class="key">palette.enter</span><span>palette.validate</span>
-            <span class="key">palette.tab</span><span>palette.change_group</span>
-            <span class="key">palette.esc</span><span>palette.close</span>
+            <span class="key-only">
+                <span class="key">palette.arrows</span><span>palette.navigate</span>
+                <span class="key">palette.enter</span><span>palette.validate</span>
+                <span class="key">palette.tab</span><span>palette.change_group</span>
+                <span class="key">palette.esc</span><span>palette.close</span>
+            </span>
+            <span class="pad-only">
+                <span class="key">palette.pad_arrows</span><span>palette.navigate</span>
+                <span class="pad-btn"><span class="xb">A</span><span class="ps icon i-ps-cross"></span></span><span>palette.validate</span>
+                <span class="pad-btn wide"><span class="xb">LB</span><span class="ps">L1</span></span><span class="pad-btn wide"><span class="xb">RB</span><span class="ps">R1</span></span><span>palette.change_group</span>
+                <span class="pad-btn"><span class="xb">B</span><span class="ps icon i-ps-circle"></span></span><span>palette.close</span>
+            </span>
         </div>
     </div>
 </body>

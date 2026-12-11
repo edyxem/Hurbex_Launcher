@@ -26,6 +26,10 @@ public:
     bool scroll(Rml::Context& context, Rml::ElementDocument* screen, float pixels, int pages);
     // Is a dialog open in front of the screen (it alone takes the controller then)?
     [[nodiscard]] static bool dialogOpen(Rml::Context& context);
+    // Keyboard or controller hints on every screen (InputMode.h): the classes "pad" and "ps" on
+    // the body of each document; base.rcss shows .key-only or .pad-only, and the PlayStation
+    // symbols or the letters inside .pad-btn.
+    static void showButtons(Rml::Context& context, bool gamepad, bool playstation);
 
 private:
     Rml::ElementDocument* lastDocument_ = nullptr; // the document the focus was in (not the header)

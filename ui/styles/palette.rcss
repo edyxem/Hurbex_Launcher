@@ -91,4 +91,7 @@ body#palette-doc {
 }
 #help .key { margin-right: 8dp; }
 #help span { margin-right: 18dp; }
+#help .key-only, #help .pad-only, #help .pad-btn span { margin-right: 0; }
+#help .pad-btn { margin: 0 8dp 0 0; }
+#esc-hint .pad-btn { margin: 0 6dp 0 0; }
 #help .key { margin-right: 8dp; }

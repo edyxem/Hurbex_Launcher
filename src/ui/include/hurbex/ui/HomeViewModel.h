@@ -159,9 +159,6 @@ public:
     void setTintLookup(std::function<std::optional<Rgb>(const GameId&)> lookup) { tintLookup_ = std::move(lookup); }
     // What Hurbex is busy with ("Scanning your games…"), shown in the toolbar; empty = nothing.
     void setActivity(const std::string& text);
-    // Shortcut hints under the games: the buttons of a controller (shown = the last action came
-    // from one) instead of the keys, with the PlayStation symbols or the letters A, X, Y.
-    void setGamepadHints(bool shown, bool playstation);
     // Description and genres found online (IGDB); optional.
     void setInfoLookup(std::function<GameInfo(const GameId&)> lookup) { infoLookup_ = std::move(lookup); }
     // Shows the list of all keyboard shortcuts (Settings, Shortcuts section); optional.
@@ -266,8 +263,6 @@ private:
     std::function<std::optional<Rgb>(const GameId&)> tintLookup_;
     std::function<GameInfo(const GameId&)> infoLookup_;
     Rml::String activity_;
-    bool padHints_ = false;
-    bool padPlayStation_ = false;
     // Held arrow key (repeatMove): time of the last move, fast motion on, and its end.
     std::chrono::steady_clock::time_point lastMove_{};
     bool fast_ = false;

@@ -22,8 +22,9 @@
             <div>{{ note }}</div>
         </div>
         <div class="skip muted">
-            <span>session.skip</span> <span class="key">session.space</span> <span class="key">session.esc</span>
-            <span>session.or_click</span>
+            <span>session.skip</span>
+            <span class="key-only"><span class="key">session.space</span> <span class="key">session.esc</span> <span>session.or_click</span></span>
+            <span class="pad-only"><span class="pad-btn"><span class="xb">A</span><span class="ps icon i-ps-cross"></span></span><span class="pad-btn"><span class="xb">B</span><span class="ps icon i-ps-circle"></span></span></span>
         </div>
     </div>
 

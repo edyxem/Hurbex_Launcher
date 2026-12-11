@@ -89,6 +89,8 @@ input[type="range"] sliderarrowdec, input[type="range"] sliderarrowinc { width: 
 .segmented span.active { background-color: #f2f2f2; color: #000; }
 .button.small { padding: 5dp 12dp; font-size: 12dp; }
 .keys .row { padding: 10dp 0; border-bottom: 1dp #161616; }
+.keys.pad-only { width: 100%; }
+.keys .pad-btn { margin: 0 6dp 0 0; }
 .key {
     display: inline-block;
     min-width: 120dp;

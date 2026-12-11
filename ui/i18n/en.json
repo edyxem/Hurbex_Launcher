@@ -30,6 +30,10 @@
     "pad_wired": "Wired"
   },
   "home": {
+    "filter_empty_pad": "Press",
+    "filter_empty_pad_end": "on a game to add it to the favourites or to a collection.",
+    "no_match_pad": "Try another name.",
+    "no_match_pad_end": "closes the search.",
     "play": "Play",
     "update": "Update",
     "update_badge": "UPDATE",
@@ -239,6 +243,7 @@
     "megabyte": "MB"
   },
   "palette": {
+    "pad_arrows": "D-PAD",
     "resume": "Resume",
     "resume_hint": "Your last game, launched directly",
     "stats": "See my statistics",
@@ -410,6 +415,17 @@
     "see_profile": "See my profile"
   },
   "settings": {
+    "hidden_none_pad": "None. Press",
+    "hidden_none_pad_end": "on a game › Hide from the library.",
+    "p_dpad": "D-PAD / LEFT STICK",
+    "p_dpad_text": "Move from game to game, from button to button",
+    "p_confirm_text": "Play, press the chosen button",
+    "p_shoulders_text": "Home / Statistics; in the search, games / actions",
+    "p_triggers_text": "Scroll a page",
+    "p_rstick": "RIGHT STICK",
+    "p_rstick_text": "Scroll smoothly",
+    "p_sticks_text": "Press a stick: Home / Profile",
+    "p_guide_text": "Bring Hurbex to the front",
     "title": "Settings",
     "section_library": "Library",
     "section_look": "Animations and sounds",

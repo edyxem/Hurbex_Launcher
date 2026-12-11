@@ -76,6 +76,7 @@
 #top .stats .unit { color: #a3a3a3; margin-right: 26dp; }
 #top .actions button, #top .actions .button { margin-right: 10dp; }
 #top .play { padding: 14dp 30dp; font-size: 16dp; }
+#top .play .pad-btn { margin-left: 12dp; }
 #top .play .key {
     margin-left: 12dp;
     padding: 2dp 6dp;

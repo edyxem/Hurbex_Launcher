@@ -42,6 +42,34 @@ scrollbarvertical sliderbar { background-color: #262626; border-radius: 3dp; }
 
 .muted { color: #a3a3a3; }
 
+/* Keyboard or controller hints (InputMode.h): GamepadNavigation::showButtons puts "pad" on the
+   body of every screen while a controller is in use, and "ps" for a PlayStation one.
+   .key-only and .pad-only wrap the two versions and carry no other style. */
+.pad-only { display: none; }
+body.pad .pad-only { display: inline-block; }
+body.pad .key-only { display: none; }
+/* A controller button: round, a letter (A B X Y) or a PlayStation symbol; .wide for LB, OPTIONS… */
+.pad-btn {
+    display: inline-block;
+    min-width: 18dp;
+    height: 18dp;
+    line-height: 18dp;
+    margin: 0 3dp;
+    border-radius: 9dp;
+    background-color: #262626;
+    color: #f2f2f2;
+    font-family: Oxanium;
+    font-weight: 700;
+    font-size: 10dp;
+    text-align: center;
+    vertical-align: middle;
+}
+.pad-btn.wide { padding: 0 7dp; letter-spacing: 0.6dp; }
+.pad-btn .icon { width: 10dp; height: 10dp; margin: 0; vertical-align: middle; }
+.pad-btn .ps { display: none; }
+body.ps .pad-btn .ps { display: inline-block; }
+body.ps .pad-btn .xb { display: none; }
+
 /* The control chosen with a controller (GamepadNavigation): a white ring, never on a mouse click. */
 *:focus-visible { box-shadow: 0 0 0 2dp #f2f2f2; }
 

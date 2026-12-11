@@ -120,12 +120,12 @@
 
             <div id="filter-empty" class="rise" data-if="games.size == 0 && query == '' && filter != 'all'">
                 <div class="title">home.filter_empty_title</div>
-                <div class="muted">home.filter_empty_body</div>
+                <div class="muted"><span class="key-only">home.filter_empty_body</span><span class="pad-only"><span>home.filter_empty_pad</span><span class="pad-btn"><span class="xb">X</span><span class="ps icon i-ps-square"></span></span><span>home.filter_empty_pad_end</span></span></div>
                 <span class="button ghost see-all" data-event-click="set_filter('all')">home.see_all</span>
             </div>
             <div id="no-match" class="rise" data-if="games.size == 0 && query != ''">
                 <div class="title">home.no_match_title</div>
-                <div class="muted">home.no_match_body</div>
+                <div class="muted"><span class="key-only">home.no_match_body</span><span class="pad-only"><span>home.no_match_pad</span> <span class="pad-btn"><span class="xb">B</span><span class="ps icon i-ps-circle"></span></span><span>home.no_match_pad_end</span></span></div>
             </div>
 
             <!-- Carousel: the cards around the chosen game, in 3D (pos = place from the centre,
@@ -186,14 +186,18 @@
             </div>
 
             <div id="hints" class="rise">
-                <!-- Keyboard and mouse, or the buttons of the controller used last (A X Y, or the PlayStation symbols). -->
-                <span class="hint" data-if="!pad_hints"><span class="key">home.key_enter</span><span>home.or</span><span class="key">home.key_double</span><span>home.play</span></span>
-                <span class="hint" data-if="!pad_hints"><span class="key">home.key_right</span><span>home.more_actions</span></span>
-                <span class="hint" data-if="!pad_hints"><span class="key">/</span><span>home.search_hint</span></span>
-                <span class="hint" data-if="pad_hints"><span class="pad"><span class="icon alone i-ps-cross" data-if="pad_ps"></span><span data-if="!pad_ps">A</span></span><span>home.play</span></span>
-                <span class="hint" data-if="pad_hints"><span class="pad"><span class="icon alone i-ps-square" data-if="pad_ps"></span><span data-if="!pad_ps">X</span></span><span>home.more_actions</span></span>
-                <span class="hint" data-if="pad_hints"><span class="pad"><span class="icon alone i-ps-triangle" data-if="pad_ps"></span><span data-if="!pad_ps">Y</span></span><span>home.search_hint</span></span>
-                <span class="hint link" data-if="!pad_hints" data-event-click="all_shortcuts()"><span>home.all_shortcuts</span></span>
+                <!-- Keyboard and mouse, or the buttons of the controller in use (base.rcss, InputMode.h). -->
+                <div class="key-only"><div class="hint-row">
+                    <span class="hint"><span class="key">home.key_enter</span><span>home.or</span><span class="key">home.key_double</span><span>home.play</span></span>
+                    <span class="hint"><span class="key">home.key_right</span><span>home.more_actions</span></span>
+                    <span class="hint"><span class="key">/</span><span>home.search_hint</span></span>
+                </div></div>
+                <div class="pad-only"><div class="hint-row">
+                    <span class="hint"><span class="pad-btn"><span class="xb">A</span><span class="ps icon i-ps-cross"></span></span><span>home.play</span></span>
+                    <span class="hint"><span class="pad-btn"><span class="xb">X</span><span class="ps icon i-ps-square"></span></span><span>home.more_actions</span></span>
+                    <span class="hint"><span class="pad-btn"><span class="xb">Y</span><span class="ps icon i-ps-triangle"></span></span><span>home.search_hint</span></span>
+                </div></div>
+                <span class="hint link" data-event-click="all_shortcuts()"><span>home.all_shortcuts</span></span>
             </div>
         </div>
     </div>
@@ -201,7 +205,7 @@
     <!-- Right-click menu of a card (or the Menu key on the selected card). HomeView places it. -->
     <div id="card-menu" class="pop" data-if="menu_open" data-event-mousedown="menu_stop()">
         <div class="menu-title">{{ menu_name }}</div>
-        <div class="item" data-event-click="menu_action('play')"><span class="icon i-play"></span><span class="grow">home.play</span><span class="key">home.menu_enter</span></div>
+        <div class="item" data-event-click="menu_action('play')"><span class="icon i-play"></span><span class="grow">home.play</span><span class="key-only"><span class="key">home.menu_enter</span></span><span class="pad-only"><span class="pad-btn"><span class="xb">A</span><span class="ps icon i-ps-cross"></span></span></span></div>
         <div class="item" data-event-click="menu_action('page')"><span class="icon i-gamepad"></span><span>home.open_page</span></div>
         <div class="item" data-event-click="menu_action('favorite')"><span class="icon i-heart"></span><span data-if="!menu_favorite">game.add_favorite</span><span data-if="menu_favorite">game.remove_favorite</span></div>
         <div class="separator"></div>

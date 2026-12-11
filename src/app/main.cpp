@@ -37,6 +37,7 @@
 #include "hurbex/ui/GameSleep.h"
 #include "hurbex/ui/GameViewModel.h"
 #include "hurbex/ui/GamepadNavigation.h"
+#include "hurbex/ui/InputMode.h"
 #include "hurbex/ui/HomeViewModel.h"
 #include "hurbex/ui/InterfaceSize.h"
 #include "hurbex/ui/NavViewModel.h"
@@ -95,6 +96,7 @@ struct ShortcutTargets {
     hurbex::INavigator* navigator = nullptr;     // Esc on the pages without their own keys
     std::function<void(hurbex::AnimationLevel)> applyAnimations; // F11 (debug)
     bool fromGamepad = false; // the key is made by a controller's button, not typed
+    std::function<void()> keyTyped; // a key of the keyboard: the hints show the keys again
 };
 ShortcutTargets g_shortcuts;
 
@@ -104,9 +106,9 @@ bool onKeyDown(Rml::Context* context, Rml::Input::KeyIdentifier key, int modifie
     if (!priority) {
         return true;
     }
-    // A key typed on the keyboard: the shortcut hints show the keys again.
-    if (!g_shortcuts.fromGamepad && g_shortcuts.home != nullptr) {
-        g_shortcuts.home->setGamepadHints(false, false);
+    // A key typed on the keyboard: the hints show the keys again.
+    if (!g_shortcuts.fromGamepad && g_shortcuts.keyTyped) {
+        g_shortcuts.keyTyped();
     }
     // Ctrl K, from any screen: command palette (opens, or closes if already open).
     if (key == Rml::Input::KI_K && (modifiers & Rml::Input::KM_CTRL) != 0 && g_shortcuts.palette != nullptr) {
@@ -1166,29 +1168,30 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         context->ProcessKeyUp(key, modifiers);
         g_shortcuts.fromGamepad = false;
     };
-    // The shortcut hints under the games show the buttons of the controller used last.
-    const auto showPadHints = [&home, &gamepads] {
-        const auto active = gamepads.active();
-        bool playstation = false;
-        for (const hurbex::GamepadInfo& pad : gamepads.controllers()) {
-            if (active == pad.id) {
-                playstation = pad.family == hurbex::GamepadFamily::PlayStation;
-            }
+    // Hints of every screen: the keys, or the buttons of the controller (from the first frame
+    // when one is already plugged in), PlayStation symbols or letters (InputMode.h).
+    hurbex::InputMode inputMode;
+    const auto showButtons = [context, &inputMode, &gamepads] {
+        hurbex::GamepadNavigation::showButtons(
+            *context, inputMode.gamepad(), hurbex::showsPlayStationSymbols(gamepads.controllers(), gamepads.active()));
+    };
+    g_shortcuts.keyTyped = [&inputMode, showButtons] {
+        if (inputMode.keyTyped()) {
+            showButtons();
         }
-        home.setGamepadHints(true, playstation);
     };
     // Header icons: the controllers, their battery, the one used last (GamepadBadges.h).
     const auto showPadBadges = [&nav, &gamepads] {
         nav.setGamepads(hurbex::gamepadBadges(gamepads.controllers(), gamepads.active(), nav.gamepadTexts()));
     };
-    app.bus.subscribe<hurbex::events::ManettesChangees>([&dispatcher, &home, &gamepads, showPadBadges](const auto&) {
-        dispatcher.post([&home, &gamepads, showPadBadges] { // adapter thread -> UI thread
-            showPadBadges();
-            if (gamepads.controllers().empty()) {
-                home.setGamepadHints(false, false); // the last controller went: the keys again
-            }
+    app.bus.subscribe<hurbex::events::ManettesChangees>(
+        [&dispatcher, &gamepads, &inputMode, showPadBadges, showButtons](const auto&) {
+            dispatcher.post([&gamepads, &inputMode, showPadBadges, showButtons] { // adapter thread -> UI thread
+                showPadBadges();
+                inputMode.controllersChanged(gamepads.controllers().size());
+                showButtons(); // also when the family of the controller used last changed
+            });
         });
-    });
     // Low battery (under 15 %): a notification and its sound, once per discharge.
     app.bus.subscribe<hurbex::events::ManetteBatterieFaible>([&dispatcher, &app, &sounds](const auto& e) {
         dispatcher.post([&app, &sounds, pad = e.gamepad] {
@@ -1199,10 +1202,11 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         });
     });
     hurbex::GamepadNavigation padNavigation; // screens without arrow keys of their own
-    const auto gamepadAction = [&, context, mainWindow, pressKey, showPadHints](hurbex::GamepadAction action) {
+    const auto gamepadAction = [&, context, mainWindow, pressKey, showButtons](hurbex::GamepadAction action) {
         using Action = hurbex::GamepadAction;
         if (action != Action::ShowHurbex) {
-            showPadHints();
+            inputMode.padUsed();
+            showButtons();
             showPadBadges(); // the controller used last stands out
         }
         const hurbex::Screen current = screens.current();
@@ -1249,6 +1253,10 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
             break;
         case Action::PrevScreen:
         case Action::NextScreen:
+            if (palette.isOpen()) {
+                pressKey(Rml::Input::KI_TAB); // the search: from the games to the actions and back
+                break;
+            }
             if (const auto tab = hurbex::nextTab(current, action == Action::NextScreen ? 1 : -1)) {
                 go(*tab);
             }

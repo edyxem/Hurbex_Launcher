@@ -19,6 +19,10 @@ bool isTextBox(const Rml::Element& element) {
     return tag == "input" || tag == "textarea" || tag == "select";
 }
 
+bool isSlider(const Rml::Element& element) {
+    return element.GetTagName() == "input" && element.GetAttribute<Rml::String>("type", "") == "range";
+}
+
 bool isControl(const Rml::Element& element) {
     return element.HasAttribute("data-event-click") || isTextBox(element) || element.GetTagName() == "button";
 }
@@ -95,22 +99,27 @@ Rml::Element* largestScrollable(Rml::Element& root, Rml::Element* best = nullptr
 
 bool GamepadNavigation::dialogOpen(Rml::Context& context) { return openDialog(context) != nullptr; }
 
+void GamepadNavigation::showButtons(Rml::Context& context, bool gamepad, bool playstation) {
+    for (int i = 0; i < context.GetNumDocuments(); ++i) {
+        if (Rml::ElementDocument* document = context.GetDocument(i)) {
+            document->SetClass("pad", gamepad);
+            document->SetClass("ps", gamepad && playstation);
+        }
+    }
+}
+
 void GamepadNavigation::move(Rml::Context& context, FocusDirection direction, Rml::ElementDocument* header,
                              Rml::ElementDocument* screen) {
     Rml::Element* focused = context.GetFocusElement();
-    if (focused != nullptr && isTextBox(*focused)) {
-        // In a text box the arrows move the cursor, as on the keyboard.
-        Rml::Input::KeyIdentifier key = Rml::Input::KI_UP;
-        switch (direction) {
-        case FocusDirection::Up: key = Rml::Input::KI_UP; break;
-        case FocusDirection::Down: key = Rml::Input::KI_DOWN; break;
-        case FocusDirection::Left: key = Rml::Input::KI_LEFT; break;
-        case FocusDirection::Right: key = Rml::Input::KI_RIGHT; break;
-        }
+    if (focused != nullptr && isSlider(*focused) &&
+        (direction == FocusDirection::Left || direction == FocusDirection::Right)) {
+        // A slider (the volume): left and right move it; up and down leave it.
+        const auto key = direction == FocusDirection::Left ? Rml::Input::KI_LEFT : Rml::Input::KI_RIGHT;
         context.ProcessKeyDown(key, 0);
         context.ProcessKeyUp(key, 0);
         return;
     }
+    // A text box keeps no arrow: a controller cannot type, so the arrows go to the next control.
 
     // Which documents: an open dialog alone; else the one holding the focus (a panel over the
     // screen) or the screen, and the header.

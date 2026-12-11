@@ -5,6 +5,7 @@
 #include "hurbex/gamepad/GamepadService.h"
 #include "hurbex/ui/GamepadBadges.h"
 #include "hurbex/ui/GamepadFocus.h"
+#include "hurbex/ui/InputMode.h"
 #include "hurbex/ui/Screen.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -285,4 +286,26 @@ TEST_CASE("Gamepad badges: battery bar, charging, low, active, at most four") {
     CHECK(badges[3].level == -1); // wired: no bar
     CHECK(badges[3].label == "Arcade Stick \u00b7 Wired");
     CHECK(gamepadBadges({}, std::nullopt, texts).empty());
+}
+
+TEST_CASE("Input mode: a controller plugged in (at start too) or used shows its buttons; a key brings the keys back") {
+    InputMode mode;
+    CHECK_FALSE(mode.gamepad());
+    CHECK(mode.controllersChanged(1)); // already plugged in when Hurbex starts
+    CHECK(mode.gamepad());
+    CHECK(mode.keyTyped());
+    CHECK_FALSE(mode.gamepad());
+    CHECK_FALSE(mode.controllersChanged(1)); // battery news: no change
+    CHECK(mode.padUsed());
+    CHECK_FALSE(mode.padUsed());
+    mode.keyTyped();
+    CHECK(mode.controllersChanged(2)); // a second one plugged in
+    CHECK(mode.controllersChanged(0)); // all gone
+    CHECK_FALSE(mode.gamepad());
+
+    const std::vector<GamepadInfo> pads{{.id = 1, .family = GamepadFamily::Xbox},
+                                        {.id = 2, .family = GamepadFamily::PlayStation}};
+    CHECK_FALSE(showsPlayStationSymbols(pads, std::nullopt)); // the first one
+    CHECK(showsPlayStationSymbols(pads, GamepadId{2}));       // the one used last
+    CHECK_FALSE(showsPlayStationSymbols({}, std::nullopt));
 }

@@ -109,8 +109,6 @@ bool HomeViewModel::bind(Rml::Context& context) {
     ctor.Bind("toast", &toast_);
     ctor.Bind("retro", &retro_);
     ctor.Bind("activity", &activity_);
-    ctor.Bind("pad_hints", &padHints_);
-    ctor.Bind("pad_ps", &padPlayStation_);
     ctor.Bind("fast", &fast_);
     ctor.RegisterArray<std::vector<GameCardVM>>();
     if (auto chip = ctor.RegisterStruct<FilterChipVM>()) {
@@ -396,18 +394,6 @@ void HomeViewModel::setActivity(const std::string& text) {
     activity_ = text;
     if (model_) {
         model_.DirtyVariable("activity");
-    }
-}
-
-void HomeViewModel::setGamepadHints(bool shown, bool playstation) {
-    if (shown == padHints_ && playstation == padPlayStation_) {
-        return;
-    }
-    padHints_ = shown;
-    padPlayStation_ = playstation;
-    if (model_) {
-        model_.DirtyVariable("pad_hints");
-        model_.DirtyVariable("pad_ps");
     }
 }
 

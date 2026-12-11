@@ -57,7 +57,7 @@
                 </div>
                 <div class="switch-row locked">
                     <div class="grow"><div>settings.hidden_games</div>
-                        <div class="muted small" data-if="hidden_count == 0">settings.hidden_none</div>
+                        <div class="muted small" data-if="hidden_count == 0"><span class="key-only">settings.hidden_none</span><span class="pad-only"><span>settings.hidden_none_pad</span><span class="pad-btn"><span class="xb">X</span><span class="ps icon i-ps-square"></span></span><span>settings.hidden_none_pad_end</span></span></div>
                         <div class="muted small" data-if="hidden_count > 0">{{ hidden_count }} <span>settings.hidden_some</span></div></div>
                     <span class="button ghost small" data-if="hidden_count > 0" data-event-click="show_hidden()">settings.hidden_show</span>
                     <span class="button ghost small" data-if="hidden_count == 0" data-event-click="go('home')">settings.see_home</span>
@@ -164,9 +164,23 @@
                 </div>
             </div>
 
-            <!-- Keyboard shortcuts -->
+            <!-- Keyboard shortcuts, or the controller's buttons while one is in use (InputMode.h) -->
             <div class="cascade" data-if="section == 'keys'">
-                <div class="keys">
+                <div class="keys pad-only">
+                    <div class="row"><span class="key">settings.p_dpad</span><span>settings.p_dpad_text</span></div>
+                    <div class="row"><span class="key"><span class="pad-btn"><span class="xb">A</span><span class="ps icon i-ps-cross"></span></span></span><span>settings.p_confirm_text</span></div>
+                    <div class="row"><span class="key"><span class="pad-btn"><span class="xb">B</span><span class="ps icon i-ps-circle"></span></span></span><span>settings.k_esc_text</span></div>
+                    <div class="row"><span class="key"><span class="pad-btn"><span class="xb">X</span><span class="ps icon i-ps-square"></span></span></span><span>settings.k_menu_text</span></div>
+                    <div class="row"><span class="key"><span class="pad-btn"><span class="xb">Y</span><span class="ps icon i-ps-triangle"></span></span></span><span>settings.k_ctrlk_text</span></div>
+                    <div class="row"><span class="key"><span class="pad-btn wide"><span class="xb">LB</span><span class="ps">L1</span></span><span class="pad-btn wide"><span class="xb">RB</span><span class="ps">R1</span></span></span><span>settings.p_shoulders_text</span></div>
+                    <div class="row"><span class="key"><span class="pad-btn wide"><span class="xb">LT</span><span class="ps">L2</span></span><span class="pad-btn wide"><span class="xb">RT</span><span class="ps">R2</span></span></span><span>settings.p_triggers_text</span></div>
+                    <div class="row"><span class="key">settings.p_rstick</span><span>settings.p_rstick_text</span></div>
+                    <div class="row"><span class="key"><span class="pad-btn wide"><span class="xb">LS · RS</span><span class="ps">L3 · R3</span></span></span><span>settings.p_sticks_text</span></div>
+                    <div class="row"><span class="key"><span class="pad-btn wide"><span class="xb">MENU</span><span class="ps">OPTIONS</span></span></span><span>nav.settings</span></div>
+                    <div class="row"><span class="key"><span class="pad-btn wide"><span class="xb">VIEW</span><span class="ps">SHARE</span></span></span><span>nav.notifications</span></div>
+                    <div class="row"><span class="key"><span class="pad-btn wide"><span class="xb">GUIDE</span><span class="ps">PS</span></span></span><span>settings.p_guide_text</span></div>
+                </div>
+                <div class="keys key-only">
                     <div class="row"><span class="key">settings.k_arrows</span><span>settings.k_arrows_text</span></div>
                     <div class="row"><span class="key">settings.k_enter</span><span>settings.k_enter_text</span></div>
                     <div class="row"><span class="key">V</span><span>settings.k_v_text</span></div>
