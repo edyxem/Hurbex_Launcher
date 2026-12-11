@@ -64,6 +64,17 @@ sent only with the player's consent, player guide.
 Every week the beta feedback is sorted: blocking → 1.0.x, the rest → v1.3. Targeted tests: paths
 with accents, spaces, non-Latin characters, network drives.
 
+- **1.0.1 — Controllers** (brought forward from the later features, asked by players): every
+  controller SDL3 knows (Xbox, PlayStation, Nintendo, most others), several at once, without
+  DS4Windows; navigation on every screen, the PS / Guide button brings Hurbex to the front,
+  controller hints, the controllers and their battery in the header. Hurbex only reads the
+  controllers while it is in front or waiting; it stops during a game.
+- **1.0.2 — Controller bridge for games** (optional): a PlayStation or other controller seen by
+  games as an Xbox controller, without DS4Windows, through a virtual controller driver
+  (ViGEmBus or its successor; administrator rights once, only if the player turns it on).
+  Never inside a game, never around an anti-cheat.
+- Later: an assistant for controllers SDL3 does not know, a smaller SDL3.
+
 **Exit criterion**: no blocking bug open, budgets checked on 3 modest PCs.
 
 ---
@@ -373,7 +384,7 @@ Each block will become a version (v2.1, v2.2…), in the order chosen at that ti
 - **Wishlist and recommendations**: games to watch, availability (a link arrives in the
   Catalogue), recommendations by genre, notifications on conditions.
 - **Cloud saves** (below).
-- **Others**: gamepad and TV mode, library import, F12 screenshots, full artwork (banner, logo),
+- **Others**: TV mode (controllers came in 1.0.1), library import, F12 screenshots, full artwork (banner, logo),
   donations.
 - **Beyond PC games** (leads, not priorities): software library, media.
 

@@ -21,7 +21,7 @@ the roadmap: keep the architecture ready for them, but do not build them before 
   - SQLite (WAL) on the player's PC: library, playtime, sessions, saves, settings, cache (src/adapters/sqlite)
   - Supabase (free tier, EU region) online: server functions that keep the API keys (v1); accounts and social features (v1.1)
 - Login (v1.1), both through Supabase Auth: with Discord (OAuth2 in the system browser, the simplest) or with an e-mail and a password. Hurbex never stores a password; it never asks for a store password
-- WinHTTP + yyjson, WIC, Direct2D/DirectWrite, miniaudio, CNG (update signatures); planned: PresentMon
+- WinHTTP + yyjson, WIC, Direct2D/DirectWrite, miniaudio, CNG (update signatures), SDL3 (controllers only, src/adapters/gamepad_sdl); planned: PresentMon
 - Updates of Hurbex: home-made (src/services/update), GitHub Releases + installer signed in CI (.github/workflows/release.yml)
 - Metadata from official APIs only (Steam store API, IGDB, SteamGridDB, GG.deals, Ludusavi manifest) — no scraping
 - No new library without saying why, its licence and its size

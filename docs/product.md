@@ -267,7 +267,7 @@ A version that exceeds a performance budget is not released.
 | NF-PE-04 | Performance | Modest PC mode, automatic: real-time blur and card tilt turned off |
 | NF-CO-01 | Compatibility | Windows 10 and 11, 64-bit; 2 cores, 4 GB of RAM, Direct3D 11 GPU (feature level 10_0) |
 | NF-CO-02 | Compatibility | Per-user installation, without administrator rights |
-| NF-AC-01 | Accessibility | Everything works with the keyboard; real buttons and links, labels for screen readers |
+| NF-AC-01 | Accessibility | Everything works with the keyboard, and with a controller from 1.0.1; real buttons and links, labels for screen readers |
 | NF-AC-02 | Accessibility | Windows' "reduce animations" setting respected; text contrast at least 4.5:1 |
 | NF-IN-01 | Languages | No hard-coded text; English and French complete |
 | NF-SE-01 | Security | No secret key in the app or in the public repository; API calls go through a server function |

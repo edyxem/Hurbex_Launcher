@@ -36,6 +36,8 @@ across all of them. Hurbex brings them together:
 - **Remembers your games**: playtime, sessions, "where I was" notes, statistics, a profile with
   levels and badges, and a picture of it to share.
 - **Protects your saves**: a copy after each session, and a safety copy before any restore.
+- **Plays from the couch**: Xbox, PlayStation, Nintendo and most other controllers drive Hurbex,
+  without DS4Windows; the PS / Guide button brings it to the front.
 - **Works offline**: everything is kept on your PC.
 
 <table>

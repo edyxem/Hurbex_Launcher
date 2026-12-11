@@ -6,6 +6,23 @@ Ce qui change dans chaque version d'Hurbex, pour les joueurs. Format inspiré de
 [Keep a Changelog](https://keepachangelog.com) ; les versions suivent le
 [versionnage sémantique](https://semver.org/lang/fr/).
 
+## 1.0.1 — pas encore sortie
+
+### Ajouté
+- Manettes : Xbox, PlayStation (DualShock 4, DualSense), Nintendo (Switch Pro, Joy-Con) et la
+  plupart des autres manettes pilotent Hurbex, reconnues automatiquement, plusieurs à la fois, avec
+  ou sans fil, sans DS4Windows. Les flèches parcourent les jeux et tous les écrans, Croix / A
+  valide, Rond / B revient, LB / RB changent d'onglet, LT / RT et le stick droit font défiler,
+  Triangle / Y cherche, Start ouvre les paramètres. Sur les manettes Nintendo, les boutons gardent
+  leur place habituelle.
+- Le bouton PS / Guide / Home ramène Hurbex au premier plan.
+- Les raccourcis sous les jeux montrent les boutons de la manette utilisée.
+- Les manettes connectées dans l'en-tête, avec leur batterie ; une notification quand l'une est faible.
+- Merci à Lamine10x, dont la fork d'Hurbex a montré le chemin pour le déplacement du focus et le défilement.
+
+### Corrigé
+- README : la commande pour essayer Hurbex avec de faux jeux est `--demo`.
+
 ## 1.0.0 — 2026-12-05
 
 ### Ajouté

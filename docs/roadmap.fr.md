@@ -69,6 +69,17 @@ guide du joueur.
 Chaque semaine, les retours de la bêta sont triés : bloquant → 1.0.x, le reste → v1.3. Tests
 ciblés : chemins avec accents, espaces, caractères non latins, disques réseau.
 
+- **1.0.1 — Manettes** (avancées depuis les fonctions futures, à la demande des joueurs) : toutes
+  les manettes que SDL3 connaît (Xbox, PlayStation, Nintendo, la plupart des autres), plusieurs à
+  la fois, sans DS4Windows ; navigation sur tous les écrans, le bouton PS / Guide ramène Hurbex
+  au premier plan, raccourcis manette, les manettes et leur batterie dans l'en-tête. Hurbex ne lit
+  les manettes que quand il est devant ou en attente ; il s'arrête pendant une partie.
+- **1.0.2 — Pont manette pour les jeux** (optionnel) : une manette PlayStation ou autre vue par les
+  jeux comme une manette Xbox, sans DS4Windows, grâce à un pilote de manette virtuelle (ViGEmBus
+  ou son successeur ; droits administrateur une fois, seulement si le joueur l'active). Jamais
+  dans un jeu, jamais en contournant un anti-triche.
+- Plus tard : un assistant pour les manettes que SDL3 ne connaît pas, un SDL3 plus léger.
+
 **Critère de sortie** : aucun bug bloquant ouvert, budgets vérifiés sur 3 PC modestes.
 
 ---
@@ -387,7 +398,7 @@ Chaque bloc deviendra une version (v2.1, v2.2…), dans l'ordre choisi à ce mom
 - **Wishlist et recommandations** : jeux à surveiller, disponibilité (un lien arrive dans le
   Catalogue), recommandations selon les genres, notifications sous conditions.
 - **Sauvegardes cloud** (ci-dessous).
-- **Autres** : manette et mode TV, import de la bibliothèque, captures F12, images complètes
+- **Autres** : mode TV (les manettes sont arrivées en 1.0.1), import de la bibliothèque, captures F12, images complètes
   (bannière, logo), dons.
 - **Au-delà des jeux PC** (des pistes, pas des priorités) : bibliothèque de logiciels, médias.
 

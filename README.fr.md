@@ -37,6 +37,8 @@ entre tous. Hurbex les réunit :
   profil avec niveaux et badges, et une image à partager.
 - **Protège tes sauvegardes** : une copie après chaque session, et une copie de sécurité avant
   toute restauration.
+- **Se joue depuis le canapé** : les manettes Xbox, PlayStation, Nintendo et la plupart des autres
+  pilotent Hurbex, sans DS4Windows ; le bouton PS / Guide le ramène au premier plan.
 - **Marche hors ligne** : tout est gardé sur ton PC.
 
 <table>

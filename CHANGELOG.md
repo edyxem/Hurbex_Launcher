@@ -5,6 +5,22 @@
 What changes in each version of Hurbex, for players. Format inspired by
 [Keep a Changelog](https://keepachangelog.com); versions follow [Semantic Versioning](https://semver.org).
 
+## 1.0.1 — unreleased
+
+### Added
+- Controllers: Xbox, PlayStation (DualShock 4, DualSense), Nintendo (Switch Pro, Joy-Con) and most
+  other controllers drive Hurbex, recognised automatically, several at once, wired or wireless,
+  without DS4Windows. The arrows move through the games and every screen, Cross / A confirms,
+  Circle / B goes back, LB / RB switch the tabs, LT / RT and the right stick scroll, Triangle / Y
+  searches, Start opens the settings. On Nintendo controllers the buttons keep their own places.
+- The PS / Guide / Home button brings Hurbex to the front.
+- The shortcut hints under the games show the buttons of the controller in use.
+- The connected controllers in the header, with their battery; a notification when one is low.
+- Thanks to Lamine10x, whose fork of Hurbex showed the way for the focus moves and scrolling.
+
+### Fixed
+- README: the command to try Hurbex with fake games is `--demo`.
+
 ## 1.0.0 — 2026-12-05
 
 ### Added

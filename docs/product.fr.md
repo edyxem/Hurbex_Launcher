@@ -267,7 +267,7 @@ Une version qui dépasse un budget de performance ne sort pas.
 | NF-PE-04 | Performance | Mode PC modeste automatique : flou en temps réel et inclinaison des cartes coupés |
 | NF-CO-01 | Compatibilité | Windows 10 et 11, 64 bits ; 2 cœurs, 4 Go de RAM, GPU Direct3D 11 (niveau 10_0) |
 | NF-CO-02 | Compatibilité | Installation par utilisateur, sans droits administrateur |
-| NF-AC-01 | Accessibilité | Tout est utilisable au clavier ; vrais boutons et liens, libellés pour les lecteurs d'écran |
+| NF-AC-01 | Accessibilité | Tout est utilisable au clavier, et à la manette dès la 1.0.1 ; vrais boutons et liens, libellés pour les lecteurs d'écran |
 | NF-AC-02 | Accessibilité | Respect du réglage Windows « réduire les animations » ; contraste du texte d'au moins 4,5:1 |
 | NF-IN-01 | Langues | Aucun texte en dur ; anglais et français complets |
 | NF-SE-01 | Sécurité | Aucune clé secrète dans l'appli ni dans le dépôt public ; appels aux API par une fonction serveur |
