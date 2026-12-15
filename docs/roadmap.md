@@ -101,13 +101,15 @@ never knows it, friends just see "online".
 **What's new after an update** (asked by the owner after 1.0.1): once Hurbex has updated itself,
 the first start shows a small window with what the new version adds (its notes from
 CHANGELOG.md, in the player's language), once, closed with one click. The notes ship with the app:
-it also works offline.
+it also works offline. And an update put off with "Later" stays reachable: Settings > About
+shows "New version available" with an Install button until it is installed (today "Later" hides
+the offer until the next start, as Hurbex only checks once at start).
 
 **Steps (one per session)**: 1. Discord login · 2. e-mail login · 3. profile and username ·
 4. friend requests, remove, block · 5. "Playing" presence, with the games hidden from friends ·
 6. Friends hub and friends column ·
 7. chat · 8. invitations · 9. planned games · 10. Discord and Steam friends · 11. wishlist and
-deals · 12. Shelf view · 13. public link · 14. account deletion · 15. "what's new" window after an update · 16. acceptance.
+deals · 12. Shelf view · 13. public link · 14. account deletion · 15. "what's new" window after an update, Install button in Settings > About · 16. acceptance.
 
 **Exit criterion**: two players create an account, add each other, see each other play, invite
 each other and see what the other shares; everything local works with the server down.

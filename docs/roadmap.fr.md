@@ -107,13 +107,17 @@ connaît jamais, les amis voient seulement « en ligne ».
 **Les nouveautés après une mise à jour** (demandé par le propriétaire après la 1.0.1) : une fois
 Hurbex mis à jour, le premier démarrage montre une petite fenêtre avec ce que la nouvelle version
 ajoute (ses notes de CHANGELOG.fr.md, dans la langue du joueur), une seule fois, fermée d'un clic.
-Les notes sont livrées avec l'application : ça marche aussi hors ligne.
+Les notes sont livrées avec l'application : ça marche aussi hors ligne. Et une mise à jour repoussée avec « Plus tard » reste accessible :
+Paramètres › À propos affiche « Nouvelle version disponible » avec un bouton Installer tant
+qu'elle n'est pas installée (aujourd'hui « Plus tard » cache l'offre jusqu'au prochain démarrage,
+car Hurbex ne vérifie qu'une fois au démarrage).
 
 **Étapes (une par session)** : 1. connexion Discord · 2. connexion e-mail · 3. profil et pseudo ·
 4. demandes d'ami, retirer, bloquer · 5. présence « Joue à », avec les jeux masqués aux amis ·
 6. hub Amis et colonne des amis ·
 7. chat · 8. invitations · 9. parties prévues · 10. amis Discord et Steam · 11. wishlist et
-offres · 12. vue Étagère · 13. lien public · 14. suppression du compte · 15. fenêtre « nouveautés » après une mise à jour · 16. recette.
+offres · 12. vue Étagère · 13. lien public · 14. suppression du compte · 15. fenêtre « nouveautés » après une mise à jour, bouton Installer dans Paramètres › À propos ·
+16. recette.
 
 **Critère de sortie** : deux joueurs créent un compte, s'ajoutent, se voient jouer, s'invitent et
 consultent ce que l'autre partage ; tout le local marche serveur coupé.
