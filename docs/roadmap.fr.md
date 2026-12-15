@@ -78,7 +78,9 @@ ciblés : chemins avec accents, espaces, caractères non latins, disques réseau
   (choisie par jeu : bannière, jaquette, image à soi ou aucune), le panneau d'infos de l'accueil
   qui se masque, les jaquettes sans le nom du jeu, l'accueil revenu à 60 images/s sur le PC de
   référence ; la musique du menu est mise de côté.
-- **1.0.2 — Pont manette pour les jeux** (optionnel) : une manette PlayStation ou autre vue par les
+- **1.0.2 — Correction** (sortie le 2026-12-15) : plus de cadres blancs autour des blocs de
+  l'accueil après avoir utilisé une manette.
+- **Pont manette pour les jeux** (optionnel, dans une version ultérieure, à décider) : une manette PlayStation ou autre vue par les
   jeux comme une manette Xbox, sans DS4Windows, grâce à un pilote de manette virtuelle (ViGEmBus
   ou son successeur ; droits administrateur une fois, seulement si le joueur l'active). Jamais
   dans un jeu, jamais en contournant un anti-triche.

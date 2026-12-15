@@ -6,6 +6,13 @@ Ce qui change dans chaque version d'Hurbex, pour les joueurs. Format inspiré de
 [Keep a Changelog](https://keepachangelog.com) ; les versions suivent le
 [versionnage sémantique](https://semver.org/lang/fr/).
 
+## 1.0.2 — 2026-12-15
+
+### Corrigé
+- Après avoir utilisé une manette, des cadres blancs n'apparaissent plus autour des blocs de
+  l'accueil (panneau d'infos, carrousel, barre d'outils…), même revenu au clavier ou à la souris.
+  Seul le bouton choisi à la manette a un anneau blanc, et seulement en mode manette.
+
 ## 1.0.1 — 2026-12-15
 
 ### Ajouté

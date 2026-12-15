@@ -5,6 +5,13 @@
 What changes in each version of Hurbex, for players. Format inspired by
 [Keep a Changelog](https://keepachangelog.com); versions follow [Semantic Versioning](https://semver.org).
 
+## 1.0.2 — 2026-12-15
+
+### Fixed
+- After using a controller, white frames no longer appear around the panels of Home (info panel,
+  carousel, toolbar…), even back with the keyboard or the mouse. Only the button the controller
+  chose has a white ring, and only while the controller is in use.
+
 ## 1.0.1 — 2026-12-15
 
 ### Added

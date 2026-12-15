@@ -217,7 +217,12 @@ bool GamepadNavigation::move(Rml::Context& context, FocusDirection direction, Rm
     if (const auto target = nextFocusTarget(rects, focusedControl(focused, controls), direction)) {
         Rml::Element* element = controls[*target].element;
         element->ScrollIntoView(Rml::ScrollIntoViewOptions(Rml::ScrollAlignment::Nearest));
-        element->Focus(true); // true: shows the focus ring (:focus-visible)
+        if (Rml::Element* previous = ringed_.get()) {
+            previous->SetClass("pad-focus", false);
+        }
+        element->SetClass("pad-focus", true); // the ring, only while it has the focus (base.rcss)
+        ringed_ = element->GetObserverPtr();
+        element->Focus();
         return true;
     }
     return false;

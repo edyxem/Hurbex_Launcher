@@ -7,6 +7,8 @@
 
 #include "hurbex/ui/GamepadFocus.h"
 
+#include <RmlUi/Core/ObserverPtr.h>
+
 namespace Rml {
 class Context;
 class Element;
@@ -42,6 +44,10 @@ public:
 
 private:
     Rml::ElementDocument* lastDocument_ = nullptr; // the document the focus was in (not the header)
+    // The one control with the class "pad-focus" (the white ring, base.rcss). RmlUi's own
+    // :focus-visible was left on the boxes around the focus too, drawing frames everywhere.
+    // An observer pointer becomes empty when the element is destroyed (list redrawn).
+    Rml::ObserverPtr<Rml::Element> ringed_;
 };
 
 } // namespace hurbex
