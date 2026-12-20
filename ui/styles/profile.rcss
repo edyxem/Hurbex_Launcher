@@ -128,7 +128,7 @@
     text-align: center;
     cursor: pointer;
 }
-.badge.selected { border-color: #f2f2f2; }
+.badge.selected { border-color: #ffffff4d; box-shadow: #ffffff59 0 0 0 1dp, #ffffff1a 0 0 0 4dp, #ffffff40 0 1dp 0 0 inset; } /* the glass edge of the selection */
 .badge .medal {
     width: 56dp;
     height: 56dp;

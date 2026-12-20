@@ -65,8 +65,8 @@ across all of them. Hurbex brings them together:
 
 ## Download
 
-The installer of the latest version is on the
-[Releases page](https://github.com/edyxem/Hurbex_Launcher/releases/latest).
+**[Download this version of Hurbex for Windows](https://github.com/Lamine10x/Hurbex_Launcher/releases/latest)**:
+on the Releases page, take the file that ends with `-setup.exe` and run it.
 
 - Windows 10 or 11, 64-bit; a Direct3D 11 graphics chip (any PC from the last ten years).
 - Installs for your Windows account only, **without administrator rights**. Uninstalling keeps

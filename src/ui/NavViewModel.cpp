@@ -27,6 +27,11 @@ bool NavViewModel::bind(Rml::Context& context) {
     ctor.Bind("screen", &screen_);
     ctor.Bind("unread", &unread_);
     ctor.Bind("initials", &initials_);
+    ctor.Bind("time", &time_);
+    ctor.Bind("date", &date_);
+    ctor.Bind("battery", &battery_);
+    ctor.Bind("battery_available", &batteryAvailable_);
+    ctor.Bind("charging", &charging_);
     ctor.BindEventCallback("go", &NavViewModel::onGo, this);
     ctor.Bind("spin", &spin_);
     ctor.BindEventCallback("logo", [this](Rml::DataModelHandle handle, Rml::Event&, const Rml::VariantList&) {
@@ -108,6 +113,22 @@ void NavViewModel::setProfileInitials(const Rml::String& initials) {
     initials_ = initials;
     if (model_) {
         model_.DirtyVariable("initials");
+    }
+}
+
+void NavViewModel::setSystemStatus(const Rml::String& time, const Rml::String& date, const Rml::String& battery,
+                                  bool batteryAvailable, bool charging) {
+    time_ = time;
+    date_ = date;
+    battery_ = battery;
+    batteryAvailable_ = batteryAvailable;
+    charging_ = charging;
+    if (model_) {
+        model_.DirtyVariable("time");
+        model_.DirtyVariable("date");
+        model_.DirtyVariable("battery");
+        model_.DirtyVariable("battery_available");
+        model_.DirtyVariable("charging");
     }
 }
 

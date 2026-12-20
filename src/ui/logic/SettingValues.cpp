@@ -20,6 +20,18 @@ bool readSwitch(const std::optional<std::string>& value, bool fallback) {
 
 std::string writeSwitch(bool on) { return on ? "on" : "off"; }
 
+bool validWallpaperId(std::string_view id) {
+    if (id.empty() || id.size() > 24) {
+        return false;
+    }
+    for (const char c : id) {
+        if (c < '0' || c > '9') {
+            return false;
+        }
+    }
+    return true;
+}
+
 int readVolume(const std::optional<std::string>& value) {
     if (!value) {
         return 50;

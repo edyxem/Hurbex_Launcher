@@ -17,9 +17,12 @@ std::string toUtf8(std::wstring_view wide);
 
 class WindowsSystem final : public ISystem {
 public:
+    [[nodiscard]] std::optional<BatteryStatus> batteryStatus() const override;
     bool openUri(const std::string& uri) override;
     bool openFolder(const std::filesystem::path& folder) override;
     bool bringToFront(std::uint32_t pid) override;
+    bool requestCloseProcess(std::uint32_t pid) override;
+    bool endProcess(std::uint32_t pid) override;
     std::optional<std::uint32_t> startProcess(const std::filesystem::path& exe, const std::string& arguments,
                                               const std::filesystem::path& workingDir, bool elevated) override;
     [[nodiscard]] bool isProcessRunning(const std::string& exeName) const override;

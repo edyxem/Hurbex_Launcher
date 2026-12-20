@@ -1,0 +1,66 @@
+<rml>
+<head>
+    <title>app.title</title>
+    <link type="text/rcss" href="../styles/base.rcss"/>
+    <link type="text/rcss" href="../styles/icons.rcss"/>
+    <link type="text/rcss" href="../styles/store.rcss"/>
+</head>
+<!-- Store links open in the system browser; Hurbex never downloads or installs a game. -->
+<body data-model="store">
+    <div id="store-page">
+        <div class="topline">
+            <div>
+                <div class="page-title headline">store.title</div>
+                <div class="muted intro">store.intro</div>
+            </div>
+            <span class="button scan" data-event-click="rescan()">
+                <span class="icon i-refresh"></span>store.scan
+            </span>
+        </div>
+        <div class="status muted" data-if="status != ''">{{ status }}</div>
+
+        <div class="label section">store.official_title</div>
+        <div class="cards">
+            <div class="card" data-for="site, i : official_sites">
+                <div class="site-name">{{ site.name }}</div>
+                <div class="site-url muted">{{ site.url }}</div>
+                <span class="button ghost" data-event-click="open_official(i)">
+                    <span class="icon i-link"></span>store.open
+                </span>
+            </div>
+        </div>
+
+        <div class="custom-heading">
+            <div>
+                <div class="label section">store.custom_title</div>
+                <div class="muted small">store.custom_help</div>
+            </div>
+        </div>
+        <div class="custom-sites" data-for="site, i : custom_sites">
+            <div class="custom-site">
+                <div class="site-copy grow">
+                    <div class="site-name">{{ site.name }}</div>
+                    <div class="site-url muted">{{ site.url }}</div>
+                </div>
+                <span class="button ghost small" data-event-click="open_custom(i)">
+                    <span class="icon i-link"></span>store.open
+                </span>
+                <span class="button ghost small remove" data-event-click="remove(i)">
+                    <span class="icon i-close"></span>store.remove
+                </span>
+            </div>
+        </div>
+        <div class="muted small empty" data-if="custom_sites.size == 0 && custom_sites_writable">
+            store.custom_empty
+        </div>
+        <div class="add-site" data-if="custom_sites_writable">
+            <input type="text" class="text name" data-value="name" data-event-change="name_changed(ev.value)"
+                   data-attr-placeholder="'store.name_placeholder'"/>
+            <input type="text" class="text url" data-value="url" data-event-change="url_changed(ev.value)"
+                   data-attr-placeholder="'store.url_placeholder'"/>
+            <span class="button" data-event-click="add()"><span class="icon i-plus"></span>store.add</span>
+        </div>
+        <div class="muted small policy">store.policy</div>
+    </div>
+</body>
+</rml>

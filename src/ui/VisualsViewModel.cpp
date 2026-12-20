@@ -51,6 +51,12 @@ bool VisualsViewModel::bind(Rml::Context& context) {
         t.RegisterMember("chosen", &VisualTileVM::chosen);
     }
     ctor.RegisterArray<std::vector<VisualTileVM>>();
+    if (auto l = ctor.RegisterStruct<VisualLookVM>()) {
+        l.RegisterMember("cover", &VisualLookVM::cover);
+        l.RegisterMember("backdrop", &VisualLookVM::backdrop);
+    }
+    ctor.RegisterArray<std::vector<VisualLookVM>>();
+    ctor.Bind("looks", &looks_);
     ctor.Bind("name", &name_);
     ctor.Bind("found_name", &foundName_);
     ctor.Bind("name_chosen", &nameChosen_);
@@ -81,6 +87,8 @@ bool VisualsViewModel::bind(Rml::Context& context) {
     ctor.BindEventCallback("reset", &VisualsViewModel::onReset, this);
     ctor.BindEventCallback("choose", &VisualsViewModel::onChoose, this);
     ctor.BindEventCallback("more", &VisualsViewModel::onMore, this);
+    ctor.BindEventCallback("apply_look", &VisualsViewModel::onApplyLook, this);
+    ctor.BindEventCallback("forget_look", &VisualsViewModel::onForgetLook, this);
     ctor.BindEventCallback("set_backdrop", &VisualsViewModel::onBackdrop, this);
     model_ = ctor.GetModelHandle();
     return true;
@@ -131,9 +139,7 @@ void VisualsViewModel::open(const GameId& id) {
         setVisible_(true);
     }
     askPage(VisualKind::Cover); // the banners are asked once the first covers have arrived
-    if (backdropSource_ == "picture") {
-        askPage(VisualKind::Backdrop);
-    }
+    askLooks();
 }
 
 void VisualsViewModel::close() {
@@ -141,6 +147,11 @@ void VisualsViewModel::close() {
         return;
     }
     open_ = false;
+    ++looksAsked_; // an answer still on its way is ignored
+    looks_.clear();
+    if (model_) {
+        model_.DirtyVariable("looks");
+    }
     gallery_.stopThumbnails();
     covers_.rules.reset(); // every answer still on its way is now ignored
     banners_.rules.reset();
@@ -163,6 +174,83 @@ void VisualsViewModel::releaseImages() {
         Rml::ReleaseTexture(file); // a no-op when the screen never loaded it
     }
     loadedImages_.clear();
+}
+
+void VisualsViewModel::askLooks() {
+    // A look may have brought "a picture" back as the background: its list is then on screen.
+    if (backdropSource_ == "picture" && backdrops_.rules.view() == GalleryView::Loading && !backdrops_.rules.loading()) {
+        askPage(VisualKind::Backdrop);
+    }
+    if (!actions_.looks || !actions_.background) {
+        return;
+    }
+    const std::uint64_t asked = ++looksAsked_;
+    auto found = std::make_shared<std::vector<VisualLook>>();
+    actions_.background([this, id = game_, found] { *found = actions_.looks(id); },
+                        [this, asked, found] {
+                            if (asked != looksAsked_) {
+                                return; // closed, another game, or asked again since
+                            }
+                            looks_.clear();
+                            for (const auto& look : *found) {
+                                loadedImages_.push_back(look.cover);
+                                if (!look.backdrop.empty()) {
+                                    loadedImages_.push_back(look.backdrop);
+                                }
+                                looks_.push_back({look.key, decorator(look.cover),
+                                                  look.backdrop.empty() ? Rml::String() : decorator(look.backdrop)});
+                            }
+                            if (model_) {
+                                model_.DirtyVariable("looks");
+                            }
+                        });
+}
+
+void VisualsViewModel::change(std::function<bool()> work, const std::string& failed) {
+    const GameId id = game_;
+    auto ok = std::make_shared<bool>(false);
+    setStatus("visuals.working");
+    actions_.background([work = std::move(work), ok] { *ok = work(); },
+                        [this, id, ok, failed] {
+                            if (actions_.changed) {
+                                actions_.changed(id);
+                            }
+                            if (open_ && id == game_) {
+                                showCurrent();
+                                askLooks();
+                                setStatus(*ok ? std::string() : failed);
+                            }
+                        });
+}
+
+void VisualsViewModel::onApplyLook(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
+    const int index = args.empty() ? -1 : args[0].Get<int>(-1);
+    if (!open_ || index < 0 || static_cast<std::size_t>(index) >= looks_.size() || !actions_.applyLook ||
+        !actions_.background) {
+        return;
+    }
+    covers_.rules.forgetChosen(); // the check marks of the lists are about the look left
+    backdrops_.rules.forgetChosen();
+    showList(VisualKind::Cover);
+    showList(VisualKind::Backdrop);
+    change([this, id = game_, key = looks_[static_cast<std::size_t>(index)].key] { return actions_.applyLook(id, key); },
+           "visuals.look_gone");
+}
+
+void VisualsViewModel::onForgetLook(Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList& args) {
+    event.StopPropagation(); // not a click on the look itself
+    const int index = args.empty() ? -1 : args[0].Get<int>(-1);
+    if (!open_ || index < 0 || static_cast<std::size_t>(index) >= looks_.size() || !actions_.forgetLook ||
+        !actions_.background) {
+        return;
+    }
+    actions_.background(
+        [this, id = game_, key = looks_[static_cast<std::size_t>(index)].key] { actions_.forgetLook(id, key); },
+        [this] {
+            if (open_) {
+                askLooks();
+            }
+        });
 }
 
 void VisualsViewModel::showCurrent() {
@@ -335,6 +423,7 @@ void VisualsViewModel::onPick(Rml::DataModelHandle, Rml::Event&, const Rml::Vari
                                 }
                                 if (open_ && id == game_) {
                                     showCurrent();
+                                    askLooks();
                                     setStatus(*ok ? std::string() : "visuals.unreadable");
                                 }
                             });
@@ -343,16 +432,17 @@ void VisualsViewModel::onPick(Rml::DataModelHandle, Rml::Event&, const Rml::Vari
 
 void VisualsViewModel::onReset(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
     const auto kind = kindOf(args);
-    if (!open_ || !kind || !actions_.reset) {
+    if (!open_ || !kind || !actions_.reset || !actions_.background) {
         return;
     }
-    actions_.reset(game_, *kind);
     list(*kind).rules.forgetChosen();
-    showCurrent();
     showList(*kind);
-    if (actions_.changed) {
-        actions_.changed(game_);
-    }
+    change(
+        [this, id = game_, kind = *kind] {
+            actions_.reset(id, kind);
+            return true;
+        },
+        {});
 }
 
 void VisualsViewModel::onChoose(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
@@ -392,6 +482,7 @@ void VisualsViewModel::onChoose(Rml::DataModelHandle, Rml::Event&, const Rml::Va
             l.rules.choiceDone(session, i, ok);
             showList(kind);
             showCurrent();
+            askLooks();
             if (stillLast) {
                 setStatus(ok ? std::string() : "visuals.download_failed");
             }

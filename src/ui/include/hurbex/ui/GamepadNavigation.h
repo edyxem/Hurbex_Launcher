@@ -23,6 +23,8 @@ public:
     // (the game menu, Home's toolbar). False when there is none in that direction.
     bool move(Rml::Context& context, FocusDirection direction, Rml::ElementDocument* header,
               Rml::ElementDocument* screen, Rml::Element* scope = nullptr);
+    // Puts the focus on this control, shown as chosen.
+    void choose(Rml::Element& element);
     // Presses the first control of `scope` (top-left): Cross in the game menu with nothing chosen.
     static bool pressFirst(Rml::Element& scope);
     // LB / RB on a screen with tabs (a container with the class "pad-tabs"; the shown tab has the

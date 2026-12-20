@@ -67,8 +67,8 @@ entre tous. Hurbex les réunit :
 
 ## Télécharger
 
-L'installateur de la dernière version est sur la
-[page des versions](https://github.com/edyxem/Hurbex_Launcher/releases/latest).
+**[Télécharger cette version d'Hurbex pour Windows](https://github.com/Lamine10x/Hurbex_Launcher/releases/latest)** :
+sur la page des versions, prends le fichier qui finit par `-setup.exe` et lance-le.
 
 - Windows 10 ou 11, 64 bits ; une puce graphique Direct3D 11 (tout PC de moins de dix ans).
 - S'installe pour ton compte Windows seulement, **sans droits administrateur**. La désinstallation

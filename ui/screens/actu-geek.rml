@@ -1,0 +1,123 @@
+<rml>
+<head>
+    <title>app.title</title>
+    <link type="text/rcss" href="../styles/base.rcss"/>
+    <link type="text/rcss" href="../styles/icons.rcss"/>
+    <link type="text/rcss" href="../styles/actu-geek.rcss"/>
+</head>
+<body data-model="actu_geek">
+    <div id="actugeek-page">
+        <div class="topline">
+            <div>
+                <div class="page-title">actugeek.title</div>
+                <div class="muted intro">actugeek.intro</div>
+            </div>
+            <div class="grow"></div>
+            <span class="button ghost saved-filter" data-class-on="saved_only" data-event-click="toggle_saved_only()">
+                <span class="icon i-save"></span>news.saved_only
+            </span>
+            <span class="button ghost refresh" data-if="refresh_available && !loading" data-event-click="refresh()">
+                <span class="icon i-refresh"></span>news.refresh
+            </span>
+            <span class="refreshing muted" data-if="loading">
+                <span class="icon i-spinner"></span>news.loading
+            </span>
+        </div>
+
+        <div class="topic-settings">
+            <div class="topic-label label">actugeek.customize</div>
+            <div class="topic-list">
+                <span class="topic-toggle" data-for="w : widgets" data-class-on="w.enabled"
+                      data-event-click="toggle_widget(w.key)">{{ w.label }}</span>
+            </div>
+        </div>
+
+        <div class="status muted" data-if="status != ''">{{ status }}</div>
+        <div class="no-topics" data-if="enabled_count == 0">actugeek.no_topics</div>
+
+        <div id="actugeek-widgets" data-if="enabled_count > 0">
+            <div class="widget" data-for="w : widgets" data-if="w.enabled">
+                <div class="widget-heading">
+                    <div class="widget-title title">{{ w.label }}</div>
+                    <div class="widget-count muted" data-if="w.stories.size > 0">{{ w.stories.size }} · news.stories</div>
+                </div>
+                <div class="widget-empty muted" data-if="w.stories.size == 0">actugeek.widget_empty</div>
+                <div class="stories">
+                    <div class="story" data-for="s : w.stories" data-class-read="s.read">
+                        <div class="story-image" data-if="s.image != ''" data-style-decorator="s.image"></div>
+                        <div class="story-placeholder" data-if="s.image == ''"><span class="icon alone i-news"></span></div>
+                        <div class="story-content">
+                            <div class="story-title">{{ s.title }}</div>
+                            <div class="story-meta">
+                                <span>{{ s.source }}</span>
+                                <span data-if="s.date != ''"> · {{ s.date }}</span>
+                                <span> · {{ s.language }}</span>
+                            </div>
+                            <div class="story-actions">
+                                <span class="story-action" data-class-on="s.saved" data-event-click="save_story(s.url)">
+                                    <span data-if="!s.saved">news.save</span><span data-if="s.saved">news.unsave</span>
+                                </span>
+                                <span class="story-action" data-event-click="dismiss_story(s.url)">news.not_interested</span>
+                                <span class="story-action primary" data-event-click="read_story(s.url)">
+                                    <span data-if="!s.read">news.read</span><span data-if="s.read">news.read_again</span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="recommended-links" data-if="w.key == 'benchmarks'">
+                    <div class="small-label label">news.youtube_recommendations</div>
+                    <div class="recommended-link" data-for="r : recommendations"
+                         data-event-click="open_bookmark(r.url)">
+                        <span class="icon alone i-link"></span><span class="grow">{{ r.title }}</span>
+                        <span class="muted">{{ r.category }}</span>
+                    </div>
+                    <div class="user-links" data-for="b : bookmarks" data-if="b.category == w.label"
+                         data-event-click="open_bookmark(b.url)">
+                        <span class="icon alone i-link"></span><span class="grow">{{ b.title }}</span>
+                        <span class="muted">{{ b.category }}</span>
+                        <span class="remove-link" data-event-click="remove_bookmark(b.url)">×</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="catalog">
+            <div class="catalog-heading title">news.manage_sources</div>
+            <div class="catalog-intro muted">news.sources_help</div>
+            <div class="category-picker">
+                <span class="category-chip" data-for="c : categories" data-class-on="selected_category == c.key"
+                      data-event-click="select_category(c.key)">{{ c.label }}</span>
+            </div>
+            <div class="catalog-columns">
+                <div class="catalog-form">
+                    <div class="label">news.add_feed</div>
+                    <input class="catalog-input" type="text" data-value="feed_name"
+                           data-event-change="feed_name_changed(ev.value)" data-attr-placeholder="'news.feed_name_placeholder'"/>
+                    <input class="catalog-input" type="text" data-value="feed_url"
+                           data-event-change="feed_url_changed(ev.value)" data-attr-placeholder="'news.feed_url_placeholder'"/>
+                    <span class="button ghost" data-if="catalog_writable" data-event-click="add_feed()">news.add_feed</span>
+                    <div class="catalog-list" data-for="f : custom_feeds">
+                        <span class="grow">{{ f.name }} · {{ f.category }}</span>
+                        <span class="remove-link" data-event-click="remove_feed(f.url)">news.remove</span>
+                    </div>
+                </div>
+                <div class="catalog-form">
+                    <div class="label">news.add_bookmark</div>
+                    <input class="catalog-input" type="text" data-value="bookmark_name"
+                           data-event-change="bookmark_name_changed(ev.value)" data-attr-placeholder="'news.bookmark_name_placeholder'"/>
+                    <input class="catalog-input" type="text" data-value="bookmark_url"
+                           data-event-change="bookmark_url_changed(ev.value)" data-attr-placeholder="'news.bookmark_url_placeholder'"/>
+                    <span class="button ghost" data-if="catalog_writable" data-event-click="add_bookmark()">news.add_bookmark</span>
+                    <div class="catalog-list" data-for="b : bookmarks" data-event-click="open_bookmark(b.url)">
+                        <span class="grow">{{ b.title }} · {{ b.category }}</span>
+                        <span class="remove-link" data-event-click="remove_bookmark(b.url)">news.remove</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer muted">actugeek.privacy</div>
+    </div>
+</body>
+</rml>

@@ -50,6 +50,10 @@ public:
 	void SetViewport(int width, int height);
 	void RestorePartialRenderState();
 
+	// Hurbex: while a video plays, the texture of the last picture is filled again for the next one.
+	// A new big texture 24 times a second left the graphics driver with a lot of memory.
+	void SetReuseTextures(bool reuse);
+
 	// -- Inherited from Rml::RenderInterface --
 
 	Rml::CompiledGeometryHandle CompileGeometry(Rml::Span<const Rml::Vertex> vertices, Rml::Span<const int> indices) override;
@@ -112,6 +116,12 @@ private:
 	void DrawFullscreenQuad(Rml::Vector2f uv_offset, Rml::Vector2f uv_scaling = Rml::Vector2f(1.f));
 
 	void RenderBlur(float sigma, const Gfx::RenderTargetData& source_destination, const Gfx::RenderTargetData& temp, Rml::Rectanglei window_flipped);
+
+	// Hurbex: see SetReuseTextures.
+	bool m_reuse_textures = false;
+	ID3D11ShaderResourceView* m_spare_texture = nullptr;
+	ID3D11Texture2D* m_upload_texture = nullptr; // the pictures go to the graphics card through it
+	bool UploadPicture(ID3D11Resource* texture, Rml::Span<const Rml::byte> source, Rml::Vector2i size);
 
 	// D3D11 core resources
 	ID3D11Device* m_d3d_device = nullptr;

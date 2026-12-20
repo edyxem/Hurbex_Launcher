@@ -11,12 +11,17 @@
 <body data-model="home" data-event-keydown="key_down(ev.key_identifier)" data-event-mousedown="body_mouse()"
       data-event-textinput="text_input(ev.text)"
       data-class-anim-reduced="animations == 'reduced'" data-class-anim-none="animations == 'none'"
-      data-class-settling="settling" data-class-retro="retro" data-class-fast="fast">
+      data-class-settling="settling" data-class-retro="retro" data-class-fast="fast"
+      data-class-running="running">
     <!-- Behind everything (HomeView): the colour of the selected game under the vignette; or,
          once it has faded in, its banner (two layers that take turns, Backdrop.h) under one
-         pre-drawn shade. The colour and the vignette are hidden behind a banner: not drawn. -->
+         pre-drawn shade. The colour, the player's wallpaper and the vignette are hidden behind a
+         banner: not drawn. In the Row view, the banner only fills its zone, over the wallpaper. -->
     <div id="ambient">
         <div id="ambient-colour"></div>
+        <div id="wallpaper"></div>
+        <faded-picture class="zone" id="zone-0"/>
+        <faded-picture class="zone" id="zone-1"/>
         <div class="backdrop" id="backdrop-0"><div class="backdrop-floor"></div></div>
         <div class="backdrop" id="backdrop-1"><div class="backdrop-floor"></div></div>
         <div id="ambient-shade"></div>
@@ -38,7 +43,7 @@
 
         <!-- Summary sheet of the chosen game (glass panel). -->
         <!-- I, L3 or the toolbar's first button hide it; the carousel then takes the whole width. -->
-        <div id="sheet" class="slide-in" data-if="games.size > 0" data-class-off="sheet_off" data-class-gone="sheet_gone">
+        <div id="sheet" class="slide-in" data-if="games.size > 0 && !row_view" data-class-off="sheet_off" data-class-gone="sheet_gone">
             <div class="name title">{{ current.name }}</div>
             <div class="tags">
                 <span class="tag" data-for="g : sheet.genres">{{ g.text }}</span>
@@ -70,8 +75,9 @@
             <div class="actions">
                 <div class="play" data-event-click="play()">
                     <span class="icon i-play-dark"></span>
-                    <span data-if="!current.needs_update">home.play</span><span data-if="current.needs_update">home.update</span>
+                    <span data-if="current.id == running_id">home.resume</span><span data-if="current.id != running_id && !current.needs_update">home.play</span><span data-if="current.id != running_id && current.needs_update">home.update</span>
                 </div>
+                <div class="round quit" data-if="current.id == running_id" data-event-click="quit_game()"><span class="icon alone i-power"></span></div>
                 <div class="round" data-class-on="current.favorite" data-event-click="toggle_favorite()">
                     <span class="icon alone i-heart" data-if="!current.favorite"></span>
                     <span class="icon alone i-heart-full-dark" data-if="current.favorite"></span>
@@ -84,7 +90,7 @@
             <!-- Toolbar: filters and collections, sort, carousel / grid, dice, counter. -->
             <div id="toolbar" class="rise">
                 <!-- Hides or shows the info panel on the left (I, L3). -->
-                <span class="pill sheet-toggle" data-if="games.size > 0" data-event-click="toggle_sheet()">
+                <span class="pill sheet-toggle" data-if="games.size > 0 && !row_view" data-event-click="toggle_sheet()">
                     <span class="icon alone i-chevron-left" data-if="!sheet_off"></span><span class="icon alone i-chevron-right" data-if="sheet_off"></span>
                 </span>
                 <div class="seg">
@@ -109,8 +115,15 @@
                            data-event-focus="search_focus()" data-event-blur="search_blur()"/>
                 </div>
                 <div class="grow"></div>
+                <!-- The game that runs behind Hurbex: back to it (PS / Guide does the same). -->
+                <div class="pill running pop" data-if="running_id != ''" data-event-click="resume()">
+                    <span class="live-dot"></span><span class="running-name">{{ running_name }}</span><span class="running-go">home.resume</span>
+                    <span class="pad-only"><span class="pad-btn wide"><span class="xb">GUIDE</span><span class="ps">PS</span></span></span>
+                </div>
                 <!-- What Hurbex is busy with: a scan, then covers and details. -->
                 <div class="pill activity pop" data-if="activity != ''"><span class="icon i-spinner"></span><span>{{ activity }}</span></div>
+                <div class="pill news-toggle" data-class-on="news_open" data-event-mousedown="news_stop()"
+                     data-event-click="toggle_news()"><span>news.open</span></div>
                 <div class="sort-wrap">
                     <div class="pill sort" data-event-mousedown="menu_stop()" data-event-click="toggle_sort_menu()">
                         <span>{{ sort_label }}</span><span class="icon alone small i-chevron-down"></span>
@@ -122,13 +135,51 @@
                     </div>
                 </div>
                 <div class="views">
-                    <span class="view" data-class-on="!grid_view" data-event-click="set_view('carousel')">
-                        <span class="icon alone i-carousel" data-if="grid_view"></span><span class="icon alone i-carousel-dark" data-if="!grid_view"></span></span>
+                    <span class="view" data-class-on="!grid_view && !row_view" data-event-click="set_view('carousel')">
+                        <span class="icon alone i-carousel" data-if="grid_view || row_view"></span><span class="icon alone i-carousel-dark" data-if="!grid_view && !row_view"></span></span>
                     <span class="view" data-class-on="grid_view" data-event-click="set_view('grid')">
                         <span class="icon alone i-grid" data-if="!grid_view"></span><span class="icon alone i-grid-dark" data-if="grid_view"></span></span>
+                    <span class="view" data-class-on="row_view" data-event-click="set_view('row')">
+                        <span class="icon alone i-row" data-if="!row_view"></span><span class="icon alone i-row-dark" data-if="row_view"></span></span>
                 </div>
                 <div class="pill dice" data-class-rolling="rolling" data-event-click="roll()"><span class="icon i-dice"></span><span class="label">home.dice</span></div>
                 <span class="counter">{{ counter }}</span>
+            </div>
+
+            <div id="news-panel" data-if="news_open" data-event-mousedown="news_stop()">
+                <div class="news-heading">
+                    <div class="grow">
+                        <div class="news-title">news.alerts_title</div>
+                        <div class="news-subtitle">news.subtitle</div>
+                    </div>
+                    <span class="news-action" data-if="!news_loading" data-event-click="refresh_news()">news.refresh</span>
+                    <span class="news-action close" data-event-click="close_news()">news.close</span>
+                </div>
+                <div class="news-categories">
+                    <span class="news-category" data-for="c : news_categories" data-class-on="news_filter == c.key"
+                          data-event-click="set_news_filter(c.key)">{{ c.label }}</span>
+                </div>
+                <div class="news-loading" data-if="news_loading">news.loading</div>
+                <div class="news-status" data-if="news_status != ''">{{ news_status }}</div>
+                <div class="news-stories">
+                    <div class="news-story" data-for="n : news_items">
+                        <div class="news-story-image" data-if="n.image != ''" data-style-decorator="n.image"></div>
+                        <div class="news-story-content">
+                            <div class="news-story-title">{{ n.title }}</div>
+                            <div class="news-story-meta"><span>{{ n.source }}</span><span data-if="n.date != ''"> · {{ n.date }}</span><span> · {{ n.language }}</span></div>
+                            <div class="news-story-actions">
+                                <span class="news-item-action" data-class-on="n.saved" data-event-click="save_news(n.url)">
+                                    <span data-if="!n.saved">news.save</span><span data-if="n.saved">news.unsave</span>
+                                </span>
+                                <span class="news-item-action" data-event-click="dismiss_news(n.url)">news.not_interested</span>
+                                <span class="news-item-action primary" data-event-click="read_news(n.url)">
+                                    <span data-if="!n.read">news.read</span><span data-if="n.read">news.read_again</span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="news-page-link" data-event-click="open_news_page()">news.open_front_page</div>
             </div>
 
             <div id="filter-empty" class="rise" data-if="games.size == 0 && query == '' && filter != 'all'">
@@ -143,7 +194,7 @@
 
             <!-- Carousel: the cards around the chosen game, in 3D (pos = place from the centre,
                  from -4 to 4; home.rcss turns each place into a position and an angle). -->
-            <div id="stage" data-if="games.size > 0 && !grid_view">
+            <div id="stage" data-if="games.size > 0 && !grid_view && !row_view">
                 <!-- HomeView scales this box down in windows narrower than the mockup. -->
                 <div id="cards">
                 <div class="cv" data-for="game, i : games" data-if="i >= selected - 4 && selected + 4 >= i"
@@ -153,6 +204,7 @@
                      data-class-draggable="can_drag" data-class-drop="drop_target == i"
                      data-event-dragstart="drag_start(i)" data-event-dragover="drag_over(i)"
                      data-event-dragout="drag_over(-1)" data-event-dragdrop="drag_drop(i)" data-event-dragend="drag_end()">
+                    <div class="glass-backdrop"><div class="glass-backdrop-shine"></div></div>
                     <div class="shadow"></div>
                     <!-- Reflection on the floor: the cover upside down (a mirror), or without a cover the
                          dark colour and the name upside down. -->
@@ -160,8 +212,8 @@
                     <div class="in" data-style-decorator="game.art">
                         <div class="shade"></div>
                         <div class="gloss"></div>
-                        <span class="ptag">{{ game.tag }}</span>
-                        <span class="updt" data-if="game.needs_update">home.update_badge</span>
+                        <span class="ptag" data-if="game.id != running_id">{{ game.tag }}</span>
+                        <span class="updt" data-if="game.needs_update && game.id != running_id">home.update_badge</span><span class="updt live" data-if="game.id == running_id">home.running</span>
                         <span class="t" data-if="!game.has_cover">{{ game.name }}</span>
                         <div class="spot"></div>
                         <div class="dim"></div>
@@ -186,8 +238,8 @@
                         <div class="cover" data-style-decorator="game.art">
                             <div class="gloss"></div>
                             <div class="spot"></div>
-                            <span class="ptag">{{ game.tag }}</span>
-                            <span class="updt" data-if="game.needs_update">home.update_badge</span>
+                            <span class="ptag" data-if="game.id != running_id">{{ game.tag }}</span>
+                            <span class="updt" data-if="game.needs_update && game.id != running_id">home.update_badge</span><span class="updt live" data-if="game.id == running_id">home.running</span>
                             <div class="ring" data-if="picked && i == selected"></div>
                         </div>
                         <div class="tname">{{ game.name }}</div>
@@ -197,6 +249,115 @@
                 <div id="letters" data-if="show_letters">
                     <span data-for="l : letters" class="letter" data-class-has="l.has"
                           data-event-click="jump_letter(l.letter)">{{ l.shown }}</span>
+                </div>
+            </div>
+
+            <!-- Row (V): the games on one line at the top, the chosen one larger and its picture over
+                 the whole background (HomeView); its name and actions below, then its hub. -->
+            <div id="row-wrap" data-if="games.size > 0 && row_view">
+                <div id="row">
+                    <div class="rtile" data-for="game, i : games" data-attr-game="game.id" data-class-selected="i == selected"
+                         data-event-click="select(i)" data-event-dblclick="play(i)"
+                         data-event-mousedown="card_mouse(i, ev.button, ev.mouse_x, ev.mouse_y)">
+                        <div class="cover" data-style-decorator="game.art">
+                            <span class="rname" data-if="!game.has_cover">{{ game.name }}</span>
+                            <span class="updt" data-if="game.needs_update && game.id != running_id">home.update_badge</span><span class="updt live" data-if="game.id == running_id">home.running</span>
+                            <div class="ring" data-if="picked && i == selected"></div>
+                        </div>
+                    </div>
+                </div>
+                <div id="row-body">
+                <div id="row-info">
+                    <div class="row-name title">{{ current.name }}</div>
+                    <div class="row-tags">
+                        <span class="tag">{{ current.tag }}</span>
+                        <span class="tag" data-for="g : sheet.genres">{{ g.text }}</span>
+                        <span class="tag light" data-if="current.needs_update">home.update_badge</span>
+                    </div>
+                    <div class="row-actions">
+                        <div class="play" data-event-click="play()">
+                            <span class="icon i-play-dark"></span>
+                            <span data-if="current.id == running_id">home.resume</span><span data-if="current.id != running_id && !current.needs_update">home.play</span><span data-if="current.id != running_id && current.needs_update">home.update</span>
+                        </div>
+                        <div class="round quit" data-if="current.id == running_id" data-event-click="quit_game()"><span class="icon alone i-power"></span></div>
+                        <div class="round" data-class-on="current.favorite" data-event-click="toggle_favorite()">
+                            <span class="icon alone i-heart" data-if="!current.favorite"></span>
+                            <span class="icon alone i-heart-full-dark" data-if="current.favorite"></span>
+                        </div>
+                        <div class="more" data-event-click="open_page()"><span>home.see_page</span><span class="icon i-arrow-right"></span></div>
+                    </div>
+                    <div class="status muted" data-if="status != ''">{{ status }}</div>
+                </div>
+                <!-- The chosen game's hub, in the free space on the other side: its activities.
+                     Each card opens the game page (where the note is written, the sessions and
+                     the saves are). -->
+                <div id="hub">
+                    <div class="hub-title label">hub.activities</div>
+                    <div class="hub-cards">
+                        <!-- The player's own captures (Steam, Xbox Game Bar), read on the PC: the card
+                             opens their folder. Shown only when there are some. -->
+                        <div class="hub-card wide" data-if="hub_has_captures" data-event-click="open_captures()">
+                            <div class="hub-label"><span class="icon i-camera"></span><span class="grow">hub.captures</span><span class="hub-count">{{ hub_capture_count }}</span></div>
+                            <div class="hub-shots"><div class="hub-shot" data-for="c : hub_captures" data-style-decorator="c.image"></div></div>
+                        </div>
+                        <!-- The game's announcements (Steam's public API): each opens in the browser. -->
+                        <div class="hub-card wide news" data-if="hub_has_news">
+                            <div class="hub-label"><span class="icon i-globe"></span><span>hub.news</span></div>
+                            <div class="hub-news" data-for="n : hub_news" data-event-click="open_game_news(n.url)">
+                                <span class="hub-news-title">{{ n.title }}</span><span class="hub-news-date">{{ n.date }}</span>
+                            </div>
+                        </div>
+                        <div class="hub-card wide" data-event-click="open_page()">
+                            <div class="hub-label"><span class="icon i-edit"></span><span>hub.where_i_was</span></div>
+                            <div class="hub-text" data-if="sheet.note != ''">{{ sheet.note }}</div>
+                            <div class="hub-text muted" data-if="sheet.note == ''">hub.write_note</div>
+                        </div>
+                        <div class="hub-card" data-event-click="open_page()">
+                            <div class="hub-label"><span class="icon i-clock"></span><span>hub.last_game</span></div>
+                            <div class="hub-value">{{ sheet.last_ago }}</div>
+                            <div class="hub-sub" data-if="sheet.last_duration != ''">{{ sheet.last_duration }}</div>
+                            <div class="hub-sub" data-if="sheet.last_fps != ''">{{ sheet.last_fps }}</div>
+                        </div>
+                        <div class="hub-card" data-event-click="open_page()">
+                            <div class="hub-label"><span class="icon i-gamepad"></span><span>hub.playtime</span></div>
+                            <div class="hub-value">{{ sheet.hours }} <span class="hub-unit">hub.hours</span></div>
+                            <div class="hub-sub">{{ sheet.sessions }} <span>hub.sessions</span></div>
+                        </div>
+                        <div class="hub-card" data-event-click="open_page()">
+                            <div class="hub-label"><span class="icon i-save"></span><span>hub.saves</span></div>
+                            <div class="hub-value small">{{ sheet.saves }}</div>
+                            <div class="hub-sub" data-if="sheet.last_save != ''">{{ sheet.last_save }}</div>
+                        </div>
+                    </div>
+                </div>
+                </div>
+            </div>
+
+            <div id="headline" data-if="games.size > 0 && !row_view">
+                <div class="headline-heading">
+                    <div class="grow">
+                        <div class="headline-title">news.front_page</div>
+                        <div class="headline-subtitle">news.front_page_subtitle</div>
+                    </div>
+                    <span class="headline-link" data-event-click="open_news_page()">news.see_all</span>
+                </div>
+                <div class="headline-stories">
+                    <div class="headline-card" data-for="n : news_items">
+                        <div class="headline-image" data-if="n.image != ''" data-style-decorator="n.image"></div>
+                        <div class="headline-placeholder" data-if="n.image == ''"><span class="icon alone i-news"></span></div>
+                        <div class="headline-card-body">
+                            <div class="headline-card-title">{{ n.title }}</div>
+                            <div class="headline-card-meta">{{ n.source }} · {{ n.date }}</div>
+                            <div class="headline-card-actions">
+                                <span data-class-on="n.saved" data-event-click="save_news(n.url)">
+                                    <span data-if="!n.saved">news.save</span><span data-if="n.saved">news.unsave</span>
+                                </span>
+                                <span data-event-click="dismiss_news(n.url)">news.not_interested</span>
+                                <span class="primary" data-event-click="read_news(n.url)">news.read</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="headline-empty muted" data-if="news_items.size == 0">news.front_page_empty</div>
                 </div>
             </div>
 
@@ -211,6 +372,7 @@
                     <span class="hint"><span class="pad-btn"><span class="xb">A</span><span class="ps icon i-ps-cross"></span></span><span>home.play</span></span>
                     <span class="hint"><span class="pad-btn"><span class="xb">X</span><span class="ps icon i-ps-square"></span></span><span>home.more_actions</span></span>
                     <span class="hint"><span class="pad-btn"><span class="xb">Y</span><span class="ps icon i-ps-triangle"></span></span><span>home.search_hint</span></span>
+                    <span class="hint"><span class="pad-btn wide"><span class="xb">RS</span><span class="ps">R3</span></span><span>home.change_view</span></span>
                 </div></div>
                 <span class="hint link" data-event-click="all_shortcuts()"><span>home.all_shortcuts</span></span>
             </div>
@@ -220,7 +382,8 @@
     <!-- Right-click menu of a card (or the Menu key on the selected card). HomeView places it. -->
     <div id="card-menu" class="pop" data-if="menu_open" data-event-mousedown="menu_stop()">
         <div class="menu-title">{{ menu_name }}</div>
-        <div class="item" data-event-click="menu_action('play')"><span class="icon i-play"></span><span class="grow">home.play</span><span class="key-only"><span class="key">home.menu_enter</span></span><span class="pad-only"><span class="pad-btn"><span class="xb">A</span><span class="ps icon i-ps-cross"></span></span></span></div>
+        <div class="item" data-event-click="menu_action('play')"><span class="icon i-play"></span><span class="grow"><span data-if="!menu_running">home.play</span><span data-if="menu_running">home.resume</span></span><span class="key-only"><span class="key">home.menu_enter</span></span><span class="pad-only"><span class="pad-btn"><span class="xb">A</span><span class="ps icon i-ps-cross"></span></span></span></div>
+        <div class="item" data-if="menu_running" data-event-click="menu_action('quit')"><span class="icon i-power"></span><span>home.quit_game</span></div>
         <div class="item" data-event-click="menu_action('page')"><span class="icon i-gamepad"></span><span>home.open_page</span></div>
         <div class="item" data-event-click="menu_action('favorite')"><span class="icon i-heart"></span><span data-if="!menu_favorite">game.add_favorite</span><span data-if="menu_favorite">game.remove_favorite</span></div>
         <div class="separator"></div>

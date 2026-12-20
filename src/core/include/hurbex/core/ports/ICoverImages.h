@@ -20,6 +20,11 @@ public:
     // the 31:10 shape of a SteamGridDB "hero" (1920 x 620), scaled down, square corners.
     virtual bool makeBanner(const std::filesystem::path& picture, const std::filesystem::path& target) = 0;
 
+    // A small 16:9 thumbnail of a capture (the hub of Home's Row view): its middle, 320 x 180.
+    // By default (test doubles): a banner.
+    virtual bool makeThumbnail(const std::filesystem::path& picture, const std::filesystem::path& target) {
+        return makeBanner(picture, target);
+    }
     // The picture behind Home: its middle with a 2:1 shape (wider than a screen: a banner keeps
     // more of its sides), scaled with care to the width of a big screen (sharp once drawn across
     // it), its bottom faded to black, written to `target`. The adapter writes a JPEG (a TGA that

@@ -90,6 +90,9 @@ public:
     bool makeBanner(const std::filesystem::path& picture, const std::filesystem::path& target) override {
         return makeCover(picture, target);
     }
+    bool makeThumbnail(const std::filesystem::path& picture, const std::filesystem::path& target) override {
+        return makeCover(picture, target);
+    }
 };
 
 } // namespace

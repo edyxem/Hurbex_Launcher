@@ -117,7 +117,7 @@ TEST_CASE("Gamepad service: one action per press, held directions repeat") {
     f.now += 30ms; // 330 ms: first repeat
     f.service.buttons(1, maskOf(GamepadButton::DpadDown));
     CHECK(f.actions.size() == 2);
-    f.now += 100ms; // not yet the next one (125 ms)
+    f.now += 150ms; // not yet the next one (170 ms)
     f.service.buttons(1, maskOf(GamepadButton::DpadDown));
     CHECK(f.actions.size() == 2);
     f.now += 30ms;
@@ -238,8 +238,8 @@ TEST_CASE("Gamepad service: unplugged while held, list and header follow") {
 
 TEST_CASE("Gamepad LB / RB: header tabs go round, none on full screen pages") {
     CHECK(nextTab(Screen::Home, 1) == Screen::Stats);
-    CHECK(nextTab(Screen::Stats, 1) == Screen::Home);
-    CHECK(nextTab(Screen::Home, -1) == Screen::Stats);
+    CHECK(nextTab(Screen::Stats, 1) == Screen::ActuGeek);
+    CHECK(nextTab(Screen::Home, -1) == Screen::Store);
     CHECK(nextTab(Screen::Stats, -1) == Screen::Home);
     CHECK_FALSE(nextTab(Screen::Settings, 1).has_value());
     CHECK_FALSE(nextTab(Screen::Game, -1).has_value());

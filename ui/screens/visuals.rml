@@ -6,7 +6,7 @@
     <link type="text/rcss" href="../styles/visuals.rcss"/>
 </head>
 <!-- "Edit the visuals" window, opened from the game page (F-FI-05). Data: VisualsViewModel
-     ("visuals"). One window for the name, the cover, the banner and the picture behind Home; the
+     ("visuals"). One window for the name, the looks, the cover, the banner and the picture behind Home; the
      lists of other pictures come from SteamGridDB (credited at the bottom). -->
 <body id="visuals-doc" data-model="visuals" data-event-keydown="key(ev.key_identifier)">
     <div id="backdrop" data-event-click="close()"></div>
@@ -26,6 +26,19 @@
             <div class="muted small" data-if="name_chosen">
                 <span>visuals.found_name</span> {{ found_name }} ·
                 <span class="link" data-event-click="name_reset()">visuals.name_reset</span>
+            </div>
+        </div>
+
+        <!-- Looks: a cover and the background kept with it, both shown again in one click. -->
+        <div class="section">
+            <div class="label">visuals.looks</div>
+            <div class="muted small looks-hint">visuals.looks_hint</div>
+            <div class="grid" data-if="looks.size > 0">
+                <div class="tile look" data-for="l, i : looks" data-event-click="apply_look(i)">
+                    <div class="pic" data-if="l.backdrop != ''" data-style-decorator="l.backdrop"></div>
+                    <div class="look-cover" data-style-decorator="l.cover"></div>
+                    <span class="look-forget" data-event-click="forget_look(i)"><span class="icon alone i-close"></span></span>
+                </div>
             </div>
         </div>
 

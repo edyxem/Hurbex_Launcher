@@ -1,0 +1,195 @@
+/* Actu Geek: a quiet, customizable dashboard of publisher headlines. */
+
+#actugeek-page {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 88dp 44dp 30dp;
+    overflow-y: auto;
+}
+
+#actugeek-page .topline {
+    display: flex;
+    align-items: center;
+    margin-bottom: 16dp;
+}
+
+#actugeek-page .intro {
+    margin-top: 7dp;
+    font-size: 13dp;
+}
+
+#actugeek-page .refresh {
+    display: flex;
+    align-items: center;
+    gap: 7dp;
+}
+#actugeek-page .saved-filter { display: flex; align-items: center; gap: 7dp; margin-right: 8dp; }
+#actugeek-page .saved-filter.on { background-color: #f2f2f2; color: #0a0a0a; }
+#actugeek-page .saved-filter .icon { width: 14dp; height: 14dp; margin: 0; }
+
+#actugeek-page .refresh .icon,
+#actugeek-page .refreshing .icon {
+    width: 14dp;
+    height: 14dp;
+    margin: 0;
+}
+
+#actugeek-page .refreshing { display: flex; align-items: center; gap: 7dp; font-size: 12dp; }
+#actugeek-page .topic-settings {
+    padding: 14dp 16dp;
+    margin-bottom: 14dp;
+    border: 1dp #ffffff16;
+    border-radius: 16dp;
+    background-color: #111111cc;
+}
+#actugeek-page .topic-label { margin-bottom: 10dp; }
+#actugeek-page .topic-list { display: flex; flex-wrap: wrap; gap: 7dp; }
+#actugeek-page .topic-toggle {
+    padding: 7dp 11dp;
+    border: 1dp #ffffff1a;
+    border-radius: 999dp;
+    background-color: #ffffff0a;
+    color: #a3a3a3;
+    font-size: 12dp;
+    cursor: pointer;
+    transition: background-color 0.18s cubic-out, color 0.18s cubic-out;
+}
+#actugeek-page .topic-toggle:hover { background-color: #ffffff18; color: #f2f2f2; }
+#actugeek-page .topic-toggle.on { border-color: #f2f2f2; background-color: #f2f2f2; color: #0a0a0a; }
+
+#actugeek-page .status { min-height: 18dp; margin: 0 0 10dp; font-size: 12dp; }
+#actugeek-page .no-topics,
+#actugeek-page .widget-empty {
+    color: #858585;
+    font-size: 12dp;
+}
+#actugeek-page .no-topics {
+    padding: 24dp;
+    border: 1dp #ffffff14;
+    border-radius: 16dp;
+    background-color: #111111;
+    text-align: center;
+}
+
+#actugeek-widgets { display: flex; flex-wrap: wrap; gap: 12dp; }
+#actugeek-widgets .widget {
+    box-sizing: border-box;
+    width: 48%;
+    min-width: 290dp;
+    padding: 16dp;
+    border: 1dp #ffffff16;
+    border-radius: 18dp;
+    background-color: #101010e8;
+}
+#actugeek-widgets .widget-heading { display: flex; align-items: center; margin-bottom: 6dp; }
+#actugeek-widgets .widget-title { font-size: 18dp; }
+#actugeek-widgets .widget-count { margin-left: auto; font-size: 10dp; }
+#actugeek-widgets .widget-empty { padding: 12dp 0 4dp; }
+#actugeek-widgets .stories { display: flex; flex-direction: column; }
+#actugeek-widgets .story {
+    display: flex;
+    gap: 12dp;
+    padding: 12dp 0;
+    border-bottom: 1dp #ffffff14;
+}
+#actugeek-widgets .story:last-child { border-bottom: none; }
+#actugeek-widgets .story-image,
+#actugeek-widgets .story-placeholder {
+    width: 116dp;
+    height: 76dp;
+    flex-shrink: 0;
+    border-radius: 9dp;
+    background-color: #ffffff0d;
+    decorator: linear-gradient(135deg, #292929 0%, #111111 100%);
+}
+#actugeek-widgets .story-placeholder { display: flex; align-items: center; justify-content: center; color: #747474; }
+#actugeek-widgets .story-placeholder .icon { width: 22dp; height: 22dp; opacity: 0.6; }
+#actugeek-widgets .story-content { flex: 1; min-width: 0; }
+#actugeek-widgets .story-title { font-size: 13dp; line-height: 1.35; color: #dedede; }
+#actugeek-widgets .story.read .story-title { color: #858585; }
+#actugeek-widgets .story-meta {
+    margin-top: 6dp;
+    color: #858585;
+    font-family: Oxanium;
+    font-size: 10dp;
+}
+#actugeek-widgets .story-actions { display: flex; flex-wrap: wrap; gap: 12dp; margin-top: 8dp; }
+#actugeek-widgets .story-action { color: #a3a3a3; font-size: 10dp; cursor: pointer; }
+#actugeek-widgets .story-action:hover,
+#actugeek-widgets .story-action.on { color: #ffffff; }
+#actugeek-widgets .story-action.primary { color: #e8e8e8; }
+#actugeek-widgets .recommended-links { display: flex; flex-direction: column; gap: 6dp; margin-top: 12dp; }
+#actugeek-widgets .recommended-link,
+#actugeek-widgets .user-links {
+    display: flex;
+    align-items: center;
+    gap: 8dp;
+    min-height: 32dp;
+    padding: 5dp 8dp;
+    border-radius: 8dp;
+    background-color: #ffffff08;
+    font-size: 11dp;
+    cursor: pointer;
+}
+#actugeek-widgets .recommended-link:hover,
+#actugeek-widgets .user-links:hover { background-color: #ffffff14; }
+#actugeek-widgets .remove-link { color: #a3a3a3; cursor: pointer; }
+#actugeek-widgets .remove-link:hover { color: #ffb4a8; }
+#actugeek-widgets .label { font-size: 10dp; }
+
+#actugeek-page .catalog {
+    margin-top: 18dp;
+    padding: 18dp;
+    border: 1dp #ffffff16;
+    border-radius: 16dp;
+    background-color: #101010e8;
+}
+#actugeek-page .catalog-heading { font-size: 18dp; }
+#actugeek-page .catalog-intro { margin-top: 5dp; font-size: 11dp; }
+#actugeek-page .category-picker { display: flex; flex-wrap: wrap; gap: 6dp; margin: 14dp 0; }
+#actugeek-page .category-chip {
+    padding: 6dp 10dp;
+    border-radius: 999dp;
+    background-color: #ffffff0d;
+    color: #bdbdbd;
+    font-size: 10dp;
+    cursor: pointer;
+}
+#actugeek-page .category-chip.on { background-color: #f2f2f2; color: #0a0a0a; }
+#actugeek-page .catalog-columns { display: flex; gap: 14dp; }
+#actugeek-page .catalog-form {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8dp;
+    padding: 14dp;
+    border-radius: 12dp;
+    background-color: #ffffff08;
+}
+#actugeek-page .catalog-input {
+    width: 100%;
+    height: 34dp;
+    padding: 0 10dp;
+    border: 1dp #ffffff20;
+    border-radius: 8dp;
+    background-color: #090909;
+    color: #f2f2f2;
+    font-size: 11dp;
+}
+#actugeek-page .catalog-list {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    gap: 8dp;
+    padding: 6dp 0;
+    border-top: 1dp #ffffff12;
+    color: #bdbdbd;
+    font-size: 10dp;
+    cursor: pointer;
+}
+#actugeek-page .footer { margin-top: 14dp; font-size: 10dp; }

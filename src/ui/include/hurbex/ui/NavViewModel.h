@@ -30,6 +30,8 @@ public:
     void setNotificationsToggle(std::function<void()> toggle) { toggleNotifications_ = std::move(toggle); }
     void setUnreadCount(int count);
     void setProfileInitials(const Rml::String& initials);
+    void setSystemStatus(const Rml::String& time, const Rml::String& date, const Rml::String& battery,
+                         bool batteryAvailable, bool charging);
 
     // Update of Hurbex (UpdateService, wired by src/app): a pill in the header.
     // States: "" (nothing), "available", "downloading", "failed", "in_game" (finish the game first).
@@ -55,6 +57,11 @@ private:
     Rml::String screen_ = "home";
     int unread_ = 0;
     Rml::String initials_;
+    Rml::String time_;
+    Rml::String date_;
+    Rml::String battery_;
+    bool batteryAvailable_ = false;
+    bool charging_ = false;
     bool spin_ = false; // the logo word is spinning (easter egg)
     std::function<void()> openPalette_;
     std::function<void()> toggleNotifications_;

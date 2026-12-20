@@ -1,0 +1,14 @@
+/* Intro video (src/app/Intro.cpp): above everything, on black; the video fills the window,
+   whole (black bands when the window's shape differs). */
+
+body#intro-doc {
+    z-index: 110;
+    width: 100%;
+    height: 100%;
+    background-color: #000;
+}
+#intro-video {
+    display: block;
+    position: absolute;
+    top: 0; right: 0; bottom: 0; left: 0;
+}

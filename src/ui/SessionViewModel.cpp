@@ -4,11 +4,13 @@
 #include "hurbex/ui/Trouble.h"
 
 #include <RmlUi/Core/Context.h>
+#include <RmlUi/Core/Core.h>
 #include <RmlUi/Core/DataModelHandle.h>
 #include <RmlUi/Core/Element.h>
 #include <RmlUi/Core/Event.h>
 #include <RmlUi/Core/Input.h>
 
+#include <algorithm>
 #include <format>
 
 namespace hurbex {
@@ -38,12 +40,13 @@ bool SessionViewModel::bind(Rml::Context& context) {
     ctor.Bind("name", &name_);
     ctor.Bind("art", &art_);
     ctor.Bind("cover", &cover_);
+    ctor.Bind("banner", &banner_);
     ctor.Bind("note", &note_);
-    ctor.Bind("started_at", &startedAt_);
     ctor.Bind("duration", &duration_);
     ctor.Bind("total", &total_);
     ctor.Bind("session_count", &sessionCount_);
     ctor.Bind("fps", &fps_);
+    ctor.Bind("fps_low", &fpsLow_);
     ctor.Bind("extra", &extra_);
     ctor.Bind("quick_exit", &quickExit_);
     ctor.Bind("quick_text", &quickText_);
@@ -79,9 +82,22 @@ void SessionViewModel::close() {
     if (setVisible_) {
         setVisible_(false);
     }
+    releaseBanner();
 }
 
-void SessionViewModel::gameStarted(const GameId& id, Clock::time_point at) {
+void SessionViewModel::releaseBanner() {
+    if (bannerFile_.empty()) {
+        return;
+    }
+    banner_.clear();
+    if (model_) {
+        model_.DirtyVariable("banner");
+    }
+    Rml::ReleaseTexture(bannerFile_); // the screen is hidden: its picture leaves the memory
+    bannerFile_.clear();
+}
+
+void SessionViewModel::gameStarted(const GameId& id) {
     gameId_ = id;
     const auto game = library_.find(id);
     name_ = game ? game->name : id;
@@ -89,9 +105,14 @@ void SessionViewModel::gameStarted(const GameId& id, Clock::time_point at) {
     const auto c = colorsFor(id, tintLookup_ ? tintLookup_(id) : std::nullopt);
     const std::string coverFile = coverLookup_ ? coverLookup_(id) : std::string();
     cover_ = coverFile.empty() ? Rml::String() : cardDecorator(id, coverFile);
+    // The game's banner over the whole background (else only the colour of its cover).
+    releaseBanner();
+    std::string bannerFile = bannerLookup_ ? bannerLookup_(id) : std::string();
+    std::ranges::replace(bannerFile, '\\', '/'); // RCSS reads forward slashes
+    bannerFile_ = bannerFile;
+    banner_ = bannerFile.empty() ? Rml::String() : std::format("image(\"{}\" cover)", bannerFile);
     art_ = toHex(c.accent); // plain colour under the pre-drawn vignette (a full-screen gradient is too slow)
     note_ = storage_.note(id);
-    startedAt_ = formatDateTime(at, tr_.tr("app.locale")).substr(11); // "21:05"
     extra_.clear();
     show("launching");
 }
@@ -112,23 +133,19 @@ void SessionViewModel::finishLaunch() {
 
 void SessionViewModel::launchTimeUp() { finishLaunch(); }
 
-void SessionViewModel::windowShownDuringGame() {
-    if (state_ == "playing" && !visible_) {
-        show("playing");
-    }
-}
-
-void SessionViewModel::gameEnded(const Session& session) {
+void SessionViewModel::gameEnded(const Session& session, bool closedByPlayer) {
     if (session.game != gameId_) {
-        gameStarted(session.game, session.start); // ended without a launching screen: still show the recap
+        gameStarted(session.game); // ended without a launching screen: still show the recap
     }
     const Units u = units();
     duration_ = formatDuration(session.duration(), u);
     total_ = formatDuration(sessions_.totalPlaytime(session.game), u);
     sessionCount_ = std::to_string(storage_.sessionsFor(session.game).size());
     fps_ = session.averageFps ? std::format("{:.0f}", *session.averageFps) : Rml::String();
+    fpsLow_ = session.onePercentLowFps ? fill(tr_.tr("session.fps_low"), "fps", std::format("{:.0f}", *session.onePercentLowFps))
+                                       : Rml::String();
     // Difficult case: the game stopped after a few seconds (crash at start-up?).
-    quickExit_ = closedRightAway(session);
+    quickExit_ = !closedByPlayer && closedRightAway(session);
     adminNoted_ = false;
     quickText_ = fill(fill(tr_.tr("trouble.quick_body"), "name", name_), "seconds",
                       std::to_string(session.duration().count()));

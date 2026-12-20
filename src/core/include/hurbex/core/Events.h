@@ -35,6 +35,14 @@ struct PartieTerminee {
     Session session;
 };
 
+struct PartieReprise {     // the player goes back to a running game from Hurbex (its window is shown)
+    GameId game;
+};
+
+struct LancementAbandonne { // the launched game was never found: no session
+    GameId game;
+};
+
 struct SauvegardeCopiee {
     SaveCopy copy;
 };

@@ -51,6 +51,8 @@ void SetOnFullScreenChanged(std::function<void(bool full_screen)> changed);
 // Hurbex: the buttons of Hurbex's title bar. Close() asks the way Alt+F4 does (WM_CLOSE).
 void Minimize();
 void Close();
+// Hurbex: on while a video plays, off after it (RenderInterface_DX11::SetReuseTextures).
+void SetReuseTextures(bool reuse);
 
 // Prepares the render state to accept rendering commands from RmlUi, call before rendering the RmlUi context.
 void BeginFrame();

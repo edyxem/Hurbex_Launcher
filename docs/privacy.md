@@ -24,8 +24,10 @@ the publisher, has access to it.
 | What | Where |
 |---|---|
 | Your library: installed games, favorites, hidden games, collections, card order | `hurbex.db` (SQLite) |
-| Playtime, sessions, FPS, notes ("Where I was"), badges, XP, settings | `hurbex.db` |
+| Playtime, sessions, FPS, notes ("Where I was"), badges, XP, settings, news widgets, custom feeds, website bookmarks and article actions | `hurbex.db` |
+| Cached news titles, source, date, feed-provided image URLs and article links | `hurbex.db` |
 | Covers and banners downloaded or chosen by you | `covers\` |
+| Cached news thumbnails | `news\images\` |
 | Copies of your game saves | `saves\` |
 | Downloaded Hurbex updates | `updates\` |
 
@@ -58,6 +60,32 @@ only once.
 **Why**: to show your library with its pictures and descriptions, the service you ask for by
 turning this setting on. **To stop it**: turn the setting off; without a connection, Hurbex makes
 no request either.
+
+### v1 — news views (only when opened)
+
+The Home "Featured" newspaper reads its cached stories locally. Hurbex requests public RSS/Atom
+feeds only when you open Alerts or the Featured page. Requests contain no account, game library,
+or player identifier. Hurbex keeps story titles, publisher names, dates, categories, HTTPS links
+and thumbnail URLs supplied by those feeds; article descriptions and full text are ignored. Feed
+thumbnails are downloaded and cached locally. Custom feeds, website bookmarks, widget preferences
+and Save/Read/Not interested choices stay in the local database. Hurbex never scrapes websites.
+Feed and image hosts see your IP address as with any web request; opening an article or bookmark
+sends you to that website in your system browser.
+
+### Game news in Home's Row view (can be turned off)
+
+When you stop on a Steam game in the Row view, and **"Get covers and information online"** is on,
+Hurbex asks Steam's public news API (`api.steampowered.com`, ISteamNews) for that game's two
+latest announcements. The request contains only the game's Steam number (for example `208650`);
+no account, no identifier of you, nothing about your playtime. Steam sees your IP address, as with
+any web request. Hurbex keeps the titles, dates and links while it runs; opening one sends you to
+Steam in your system browser.
+
+**Why**: to show what is new for the game you chose. **To stop it**: turn the setting off.
+
+Your **captures** shown in the same hub (Steam screenshots, Xbox Game Bar captures) are read on
+your PC only; small copies of them are kept in Hurbex's `captures` folder, and nothing about them
+goes online.
 
 ### Hurbex updates (can be turned off)
 

@@ -164,7 +164,7 @@ void GamepadService::runActions(SteadyClock::time_point now, std::vector<Gamepad
     const GamepadActionMask pressed = held & ~previousActions_;
     previousActions_ = held;
 
-    // Brings Hurbex to the front from anywhere (not during a game: the adapter is stopped then).
+    // Acts from anywhere, also during a game: Hurbex comes back with the game still running.
     if ((pressed & maskOf(GamepadAction::ShowHurbex)) != 0) {
         out.push_back(GamepadAction::ShowHurbex);
     }

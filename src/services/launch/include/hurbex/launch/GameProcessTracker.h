@@ -72,6 +72,11 @@ public:
                                                                     const Game& game,
                                                                     const std::vector<std::uint32_t>& exclude = {});
 
+    // Every process of this game, its own executable first: that program wherever it is, and the
+    // programs of its install folder (no helper; a folder that is a whole drive does not count).
+    [[nodiscard]] static std::vector<ProcessInfo> gameProcesses(const std::vector<ProcessInfo>& processes,
+                                                                const Game& game);
+
 private:
     enum class State { Searching, Running, Relaunching };
     struct Tracked {

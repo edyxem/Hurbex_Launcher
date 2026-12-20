@@ -1,7 +1,7 @@
 #pragma once
 // View-model of the session screen (ui/screens/session.rml, data model "session"),
-// shown above everything: "launching" (before Hurbex goes to sleep), "playing" (if the
-// player opens Hurbex during the game) and "recap" (when the game ends).
+// shown above everything: "launching" (before Hurbex goes to sleep) and "recap" (when the game
+// ends). During the game Home says which one runs (HomeViewModel::setRunningGame).
 
 #include "hurbex/core/Game.h"
 #include "hurbex/core/Session.h"
@@ -39,11 +39,13 @@ public:
     void setCoverLookup(std::function<std::string(const GameId&)> lookup) { coverLookup_ = std::move(lookup); }
     // The tint of a game's cover (CoverTint.h): the colour of the background.
     void setTintLookup(std::function<std::optional<Rgb>(const GameId&)> lookup) { tintLookup_ = std::move(lookup); }
+    // The banner file of a game (UTF-8 path, empty = none): the picture over the whole background.
+    void setBannerLookup(std::function<std::string(const GameId&)> lookup) { bannerLookup_ = std::move(lookup); }
 
-    void gameStarted(const GameId& id, Clock::time_point at);
+    void gameStarted(const GameId& id);
     void launchTimeUp();            // the launching screen has been shown long enough
-    void windowShownDuringGame();   // the player opened Hurbex while the game runs
-    void gameEnded(const Session& session);
+    // closedByPlayer: with "Close the game", so a short session is no sign of trouble.
+    void gameEnded(const Session& session, bool closedByPlayer = false);
     void close();
 
     [[nodiscard]] bool isVisible() const { return visible_; }
@@ -68,6 +70,7 @@ private:
     void onOpenGame(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&);
     void show(const Rml::String& state);
     void finishLaunch();
+    void releaseBanner();
     [[nodiscard]] Units units() const;
 
     LibraryService& library_;
@@ -78,13 +81,15 @@ private:
     std::function<void()> launchDone_;
     std::function<std::string(const GameId&)> coverLookup_;
     std::function<std::optional<Rgb>(const GameId&)> tintLookup_;
+    std::function<std::string(const GameId&)> bannerLookup_;
     TroubleActions trouble_;
     Rml::DataModelHandle model_;
     bool visible_ = false;
 
     GameId gameId_;
-    Rml::String state_ = "none", name_, art_, cover_, note_, startedAt_;
-    Rml::String duration_, total_, sessionCount_, fps_, extra_, quickText_;
+    Rml::String state_ = "none", name_, art_, cover_, banner_, note_;
+    std::string bannerFile_; // released from memory when the screen closes (a banner is heavy)
+    Rml::String duration_, total_, sessionCount_, fps_, fpsLow_, extra_, quickText_;
     bool quickExit_ = false, adminNoted_ = false;
 };
 

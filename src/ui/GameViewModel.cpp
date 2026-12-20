@@ -310,8 +310,9 @@ void GameViewModel::play(bool viaLauncher) {
     if (!result.ok) {
         hurbex::play(sound_, "ui/deny.wav");
         setStatus(result.error);
-    } else {
-        setStatus(result.alreadyRunning ? "home.already_running"
+    } else if (!result.heldBack) { // held back: the player is being asked
+        setStatus(result.noWindow         ? "home.no_game_window"
+                  : result.alreadyRunning ? "home.already_running"
                   : result.openedLauncher || viaLauncher ? "home.launcher_opened"
                                                          : "home.launching");
     }

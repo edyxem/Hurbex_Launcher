@@ -82,3 +82,10 @@ TEST_CASE("Backdrop: after hiding, a new picture does not cut the fade-out short
     (void)layers.show("");
     CHECK(layers.show("b.tga").show == 1);
 }
+
+TEST_CASE("Row view: the game's picture is whole in the top right and gone on the left and at the bottom") {
+    CHECK(hurbex::zoneAlpha(1.0F, 0.0F) == 1.0F);
+    CHECK(hurbex::zoneAlpha(0.0F, 0.0F) == 0.0F);
+    CHECK(hurbex::zoneAlpha(1.0F, 1.0F) == 0.0F);
+    CHECK(hurbex::zoneAlpha(0.4F, 0.0F) < hurbex::zoneAlpha(0.5F, 0.0F)); // smooth, no edge
+}

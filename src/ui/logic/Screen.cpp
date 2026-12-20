@@ -7,6 +7,8 @@ std::string_view screenKey(Screen screen) {
     case Screen::Home: return "home";
     case Screen::Game: return "game";
     case Screen::Stats: return "stats";
+    case Screen::Store: return "store";
+    case Screen::ActuGeek: return "actu-geek";
     case Screen::Profile: return "profile";
     case Screen::Settings: return "settings";
     case Screen::Platforms: return "platforms";
@@ -24,10 +26,13 @@ std::optional<Screen> screenFromKey(std::string_view key) {
     return std::nullopt;
 }
 
-bool showsHeader(Screen screen) { return screen == Screen::Home || screen == Screen::Stats; }
+bool showsHeader(Screen screen) {
+    return screen == Screen::Home || screen == Screen::Stats || screen == Screen::Store ||
+           screen == Screen::ActuGeek;
+}
 
 std::optional<Screen> nextTab(Screen screen, int step) {
-    constexpr std::array tabs = {Screen::Home, Screen::Stats}; // in the header's order
+    constexpr auto& tabs = kHeaderTabs;
     for (std::size_t i = 0; i < tabs.size(); ++i) {
         if (tabs[i] == screen) {
             const auto count = static_cast<int>(tabs.size());

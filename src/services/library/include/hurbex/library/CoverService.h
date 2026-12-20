@@ -19,6 +19,10 @@
 // over a whole screen) but a sharp copy made from the same picture at the size of a screen
 // (ICoverImages::makeBackdrop): "game.<id>.banner_backdrop", "game.<id>.banner_chosen_backdrop".
 //
+// Each cover keeps the background it was shown with (CoverLooks.h, "game.<id>.looks"): leaving a
+// cover keeps the pair, with copies of both files; choosing that cover again brings its background
+// back. A cover without a look yet changes nothing else.
+//
 // Every picture is turned into a file by ICoverImages; the original picture is never changed.
 // The cover shown has a tint (CoverTint.h), kept as "game.<id>.tint" ("#rrggbb"; empty = no colour),
 // and a reflection drawn in advance for Home's floor (CoverReflection.h), "game.<id>.reflection".
@@ -29,6 +33,7 @@
 #include "hurbex/core/Types.h"
 #include "hurbex/core/ports/ICoverImages.h"
 #include "hurbex/core/ports/IStorage.h"
+#include "hurbex/library/CoverLooks.h"
 #include "hurbex/library/CoverTint.h"
 
 #include <filesystem>
@@ -37,6 +42,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace hurbex {
 
@@ -100,6 +106,19 @@ public:
     bool importBackdrop(const GameId& id, const std::filesystem::path& picture);
     [[nodiscard]] bool hasBackdropPicture(const GameId& id);
 
+    // The looks kept for this game (a cover and its background), newest first, without the one of
+    // the cover shown. These three read and write files: worker thread.
+    struct Look {
+        std::string key;
+        std::filesystem::path cover;
+        BackdropSource source = BackdropSource::Banner;
+        std::optional<std::filesystem::path> backdrop; // for Banner and Picture, when there is one
+    };
+    [[nodiscard]] std::vector<Look> otherLooks(const GameId& id);
+    // Shows this cover and its background again. False when the look or its files are gone.
+    bool applyLook(const GameId& id, const std::string& key);
+    void forgetLook(const GameId& id, const std::string& key);
+
     // The tint of the cover shown, if there is a cover and its tint is known.
     [[nodiscard]] std::optional<Tint> tint(const GameId& id);
 
@@ -138,11 +157,22 @@ private:
     // The cover changed: its soft picture follows when it is the background.
     void followCover(const GameId& id);
     bool makeSoft(const GameId& id);
+    // Hash of the cover shown (CoverLooks.h), empty without a cover.
+    [[nodiscard]] std::string shownKey(const GameId& id);
+    // Keeps the cover shown with its background: called before another cover takes its place.
+    void rememberLook(const GameId& id);
+    // The background kept with the cover shown now, if any, comes back.
+    void recallLook(const GameId& id);
+    void removeLookFiles(const std::vector<CoverLook>& looks) const;
+    // A copy of `file` in the covers folder, under a new name starting with `prefix`.
+    [[nodiscard]] std::optional<std::filesystem::path> copyOf(const std::filesystem::path& file, const char* prefix,
+                                                              const GameId& id);
     [[nodiscard]] std::uint64_t nextNumber();
 
     IStorage& storage_;
     ICoverImages& images_;
     std::filesystem::path folder_;
+    std::mutex looksMutex_; // the list of looks; taken before mutex_, never after
     std::mutex mutex_;
     Cache chosen_;  // read once per game
     Cache online_;  // read once per game

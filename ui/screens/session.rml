@@ -5,10 +5,13 @@
     <link type="text/rcss" href="../styles/icons.rcss"/>
     <link type="text/rcss" href="../styles/session.rcss"/>
 </head>
-<!-- Session screen (mockup screen Session): launching, playing, recap.
+<!-- Session screen (mockup screen Session): launching, recap.
      Data and actions: SessionViewModel (data model "session"). -->
-<body id="session-doc" data-model="session" data-event-keydown="key(ev.key_identifier)">
+<body id="session-doc" data-gamepad-exclusive="" data-model="session" data-event-keydown="key(ev.key_identifier)">
     <div id="glow" data-style-background-color="art"></div>
+    <!-- The game's banner over the whole background, darkened for the text (else the colour only). -->
+    <div id="art" data-if="banner != ''" data-style-decorator="banner"></div>
+    <div id="art-dim" data-if="banner != ''"></div>
     <div id="glow-shade"></div>
 
     <!-- Launching: shown a moment, then Hurbex goes to sleep. Space, Esc or a click skips it. -->
@@ -28,24 +31,26 @@
         </div>
     </div>
 
-    <!-- Playing: the player opened Hurbex during the game. -->
-    <div class="centre rise" data-if="state == 'playing'" data-class-with-cover="cover != ''">
-        <div class="cover" data-if="cover != ''" data-style-decorator="cover"></div>
-        <div class="label">session.playing</div>
-        <div class="title name">{{ name }}</div>
-        <div class="muted">session.since <span>{{ started_at }}</span></div>
-        <span class="button ghost" data-event-click="close()">session.back_library</span>
-    </div>
-
     <!-- Recap: when the game ends. -->
     <div class="centre recap rise" data-if="state == 'recap'" data-class-quick="quick_exit">
-        <div class="label">session.recap</div>
-        <div class="title name">{{ name }}</div>
+        <div class="recap-head">
+            <div class="cover small pop-in" data-if="cover != ''" data-style-decorator="cover"></div>
+            <div class="recap-title">
+                <div class="label">session.recap</div>
+                <div class="title name">{{ name }}</div>
+            </div>
+        </div>
         <div class="figures">
             <div class="figure"><div class="value">{{ duration }}</div><div class="label">session.this_session</div></div>
             <div class="figure"><div class="value">{{ total }}</div><div class="label">session.total</div></div>
             <div class="figure"><div class="value">{{ session_count }}</div><div class="label">session.sessions</div></div>
-            <div class="figure" data-if="fps != ''"><div class="value">{{ fps }}</div><div class="label">session.average_fps</div></div>
+            <!-- Always shown: "—" and "not measured" when the frame rate could not be read. -->
+            <div class="figure">
+                <div class="value" data-if="fps != ''">{{ fps }}</div><div class="value muted" data-if="fps == ''">—</div>
+                <div class="label">session.average_fps</div>
+                <div class="sub" data-if="fps != '' && fps_low != ''">{{ fps_low }}</div>
+                <div class="sub" data-if="fps == ''">session.fps_not_measured</div>
+            </div>
         </div>
         <div class="extra" data-if="extra != ''">{{ extra }}</div>
         <!-- Difficult case: the game stopped after a few seconds (mockup screen Etats). -->
@@ -63,6 +68,7 @@
             <div class="label">session.note_next_time</div>
             <textarea rows="3" data-value="note" data-event-change="note_changed(ev.value)"></textarea>
         </div>
+        <!-- The controller starts here at the end of a game: A goes back to the library. -->
         <button data-event-click="close()">session.continue</button>
     </div>
 </body>

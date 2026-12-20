@@ -25,7 +25,7 @@ Hurbex is a free, open source (MIT) game launcher for Windows 10 and 11 that:
 
 | Principle | What it means |
 |---|---|
-| Local first | Everything works offline; the Internet is only used for covers, prices and friends |
+| Local first | Everything works offline; the Home newspaper reads its local cache, and news feeds are refreshed only when Alerts or the featured page is opened |
 | Light | Smooth on a modest PC, almost nothing in memory while a game runs |
 | Installed games only | Never the list of owned games |
 | Respect for games and players | No injection into a game, no bypassing of anti-cheat or protection |
@@ -62,8 +62,11 @@ management of the other launchers' memory, and friends built in.
 - **v1 (target: 5 December 2026)** — everything that works without a server: installed games of
   10 stores + a local folder, direct launch, launchers closed automatically, update badge, game
   page and properties, sessions and recap, FPS and HUD, saves, search, collections, statistics,
-  local profile with badges, tray icon and notifications, Discord status, settings, English and
-  French, sounds, Hurbex updates.
+  local profile with badges, tray icon and notifications, Discord status, Store links, local
+  time/date and available battery status, a Home news panel and a dedicated Actu Geek dashboard
+  with individually configurable Hardware, Gaming, Comics, Anime/Manga, Films and Tech widgets,
+  backed by publisher RSS/Atom feeds,
+  settings, controller navigation, English and French, sounds, Hurbex updates.
 - **v1.1 (about end of January 2027)** — login with Discord or with an e-mail and a password, online profile, friends (including Discord
   and Steam friends), chat, invitations, planned games, linked store accounts, wishlist with the
   best legal deal, Shelf view.
@@ -108,7 +111,7 @@ The Version column says when a requirement arrives.
 ### 6.2 Library (home screen)
 | ID | Requirement | Version |
 |---|---|---|
-| F-BI-01 | 3D glass carousel and grid views, switched with V | v1 |
+| F-BI-01 | 3D glass carousel, grid and row views, switched with V. The row view puts the games on one line at the top, large covers, the one the player stops on growing; the chosen game's banner (else its cover) fills its zone at the top right and fades into the player's wallpaper, which stays in sight | v1 |
 | F-BI-02 | Shelf view (game spines) | v1.1 |
 | F-BI-03 | Sorts: recent, most played, A → Z with letter jump, "My layout" | v1 |
 | F-BI-04 | Filters: All, Favorites, personal collections (created with +), Hidden when there are some | v1 |
@@ -121,6 +124,9 @@ The Version column says when a requirement arrives.
 | F-BI-11 | Ambient background in the colours of the cover, with the selected game's picture behind it (banner by default) | v1 |
 | F-BI-12 | Shortcut bar: Play, right click, search, link to all shortcuts | v1 |
 | F-BI-13 | Column of online friends | v1.1 |
+| F-BI-14 | The header shows local time and date, plus battery percentage and charging state when available | v1 |
+| F-BI-15 | The Home button "Alerts" opens a category-filtered panel; a "Featured" newspaper below the games shows up to seven recent RSS/Atom stories with feed-provided thumbnails and Save, Not interested and Read actions. Articles open in the system browser; the cache works offline | v1 |
+| F-BI-16 | The "Featured" screen has customizable Gaming, Hardware, Comics, Anime/Manga, Films, Tech, Geek Culture and Gaming Benchmarks widgets; players can add RSS/Atom feeds and categorized website bookmarks. Three benchmark YouTube channels are recommended by default. Preferences and article actions are local; no website scraping | v1 |
 
 ### 6.3 Search
 | ID | Requirement | Version |
@@ -140,6 +146,7 @@ The Version column says when a requirement arrives.
 | F-LA-07 | "UPDATE" badge for the stores that report it; Play becomes "Update" and opens the store at the right page | v1 |
 | F-LA-08 | Platforms page: per store, installed games, folder, include or not, "Scan again" | v1 |
 | F-LA-09 | Optional link of store accounts (Steam, Battle.net, Epic) or a name typed by hand, for online play | v1.1 |
+| F-LA-10 | Store screen lists official stores and locally saved custom HTTPS links; sites open in the system browser, and games are installed by their stores | v1 |
 
 ### 6.5 Game session
 | ID | Requirement | Version |
@@ -157,7 +164,7 @@ The Version column says when a requirement arrives.
 | F-FI-02 | Sessions tab: last sessions with duration and FPS, average FPS, 1 % low, average and longest session | v1 |
 | F-FI-03 | Properties tab: executable, renderer, resolution, arguments, launch mode, administrator, fullscreen optimizations, compatibility, scripts before and after, "before launching" (Do not disturb, HUD), hide, verify, uninstall | v1 |
 | F-FI-04 | Saves tab: copy after each session, manual copy, confirmed restore with a safety copy first, keep 5, 10 or 20 copies | v1 |
-| F-FI-05 | Edit the page: displayed name, cover, banner among several proposals or an imported picture, genres; Home background of the game: its banner (default), its softened cover, a picture of its own, or none | v1 |
+| F-FI-05 | Edit the page: displayed name, cover, banner among several proposals or an imported picture, genres; Home background of the game: its banner (default), its softened cover, a picture of its own, or none; each cover keeps its own background | v1 |
 
 ### 6.7 Statistics, profile and badges
 | ID | Requirement | Version |
@@ -227,7 +234,7 @@ the game cannot keep.
 | ID | Requirement | Version |
 |---|---|---|
 | F-PA-01 | Library: view, stores, folders, save copies, hidden games, scan at start-up, online information | v1 |
-| F-PA-02 | Look: interface size (Auto, Normal, Large, Larger); one animations setting (Full, Reduced, None), chosen automatically on a modest PC; ambient background and its strength; the selected game's picture behind Home (on/off); interface sounds | v1 |
+| F-PA-02 | Look: interface size (Auto, Normal, Large, Larger); one animations setting (Full, Reduced, None), chosen automatically on a modest PC; ambient background and its strength; the selected game's picture behind Home (on/off; off by default when the player chose their own wallpaper); optional static Home wallpaper stored locally; interface sounds | v1 |
 | F-PA-03 | Game: when a game starts (Sleep or Quit), default HUD and its position, recap, launchers only when needed, close them after the game, close button, start offline, start with Windows | v1 |
 | F-PA-04 | Friends and privacy: who can invite me, show what I play, share badges, Discord status, wishlist visibility | v1 (social v1.1) |
 | F-PA-05 | Keyboard shortcuts listed | v1 |
@@ -290,6 +297,11 @@ The v1 is accepted when all these scenarios pass on 3 modest PCs, end to end, wi
 - Play 30 minutes: Hurbex stays at 25 MB or less, the recap shows the right duration, the FPS, the save copied and the memory saved
 - Restore an old save: the game loads it, and the previous save still exists as a copy
 - A Steam game that needs an update shows the badge, and "Update" opens Steam at the right place
+- The Store screen opens official and saved custom HTTPS links in the system browser; non-HTTPS links are rejected
+- Home's "Alerts" button opens category-filtered RSS/Atom stories; up to seven recent stories per selected category appear in the "Featured" newspaper under the game library, with cached thumbnails and working Save, Not interested and Read actions
+- The "Featured" screen remembers widget settings, custom RSS/Atom feeds, categorized website bookmarks and article actions locally; website bookmarks open in the system browser and no pages are scraped
+- Gaming Benchmarks includes the three recommended YouTube channels and accepts additional categorized feeds or website links
+- The header shows the local time/date and, when available, the current battery percentage and charging state
 - Find a game among 100 with / or Ctrl K and launch it in under 3 seconds
 - Hide a game, undo, hide it again, find it in "Hidden"
 - Close the window: Hurbex goes to the tray; relaunch a recent game from its menu

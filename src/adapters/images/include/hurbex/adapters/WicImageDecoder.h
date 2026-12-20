@@ -50,6 +50,10 @@ public:
     // Reads the picture, keeps its middle part with the shape width:height and scales it to
     // exactly width × height. Nothing when the file is not a picture WIC can read.
     std::optional<DecodedImage> decodeCropped(const std::filesystem::path& file, int width, int height);
+
+    // Makes a 1920 × 1080 TGA wallpaper from a picture chosen by the player.
+    // Slow (disk and image decoding): never call it on the UI thread.
+    bool makeWallpaper(const std::filesystem::path& picture, const std::filesystem::path& target);
 };
 
 // The core port: picture -> 400 × 560 cover (5:7), or 1240 × 400 banner (31:10) -> TGA file.
@@ -57,6 +61,7 @@ class WicCoverImages final : public ICoverImages {
 public:
     bool makeCover(const std::filesystem::path& picture, const std::filesystem::path& target) override;
     bool makeBanner(const std::filesystem::path& picture, const std::filesystem::path& target) override;
+    bool makeThumbnail(const std::filesystem::path& picture, const std::filesystem::path& target) override;
     // 1920 x 960 (2:1: wider than a screen, so a banner keeps more of its sides), its bottom
     // faded to black, JPEG of good quality (about 300 KB instead of 7 MB as a TGA).
     bool makeBackdrop(const std::filesystem::path& picture, const std::filesystem::path& target) override;
@@ -71,6 +76,8 @@ public:
     static constexpr float kCornerRadius = 28.0F; // the cards' 16 dp radius at 250 dp, scaled to 400 px
     static constexpr int kBannerWidth = 1240;  // wide enough for a full-width band on a big screen
     static constexpr int kBannerHeight = 400;
+    static constexpr int kThumbnailWidth = 320;  // a capture in the hub, 16:9
+    static constexpr int kThumbnailHeight = 180;
     static constexpr int kBackdropWidth = 1920; // the background behind Home: as wide as a full HD screen
     static constexpr int kBackdropHeight = 960;
     static constexpr double kBackdropFade = 0.22; // share of its height faded to black at the bottom

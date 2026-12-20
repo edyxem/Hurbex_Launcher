@@ -295,6 +295,12 @@ bool Backend::IsFullScreen()
 	return data->fullscreen;
 }
 
+void Backend::SetReuseTextures(bool reuse)
+{
+	RMLUI_ASSERT(data);
+	data->render_interface->SetReuseTextures(reuse);
+}
+
 void Backend::SetOnFullScreenChanged(std::function<void(bool full_screen)> changed)
 {
 	RMLUI_ASSERT(data);

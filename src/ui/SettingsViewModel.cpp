@@ -44,6 +44,7 @@ bool SettingsViewModel::bind(Rml::Context& context) {
     ctor.Bind("language_changed", &languageChanged_);
     ctor.Bind("sounds", &sounds_);
     ctor.Bind("music", &music_);
+    ctor.Bind("intro", &intro_);
     ctor.Bind("home_backdrop", &homeBackdrop_);
     ctor.Bind("volume", &volume_);
     ctor.Bind("sleep", &sleep_);
@@ -52,6 +53,7 @@ bool SettingsViewModel::bind(Rml::Context& context) {
     ctor.Bind("saves_auto", &savesAuto_);
     ctor.Bind("scan_on_start", &scanOnStart_);
     ctor.Bind("metadata_online", &metadataOnline_);
+    ctor.Bind("wallpaper_selected", &wallpaperSelected_);
     ctor.Bind("update_check", &updateCheck_);
     ctor.Bind("app_version", &version_);
     if (auto row = ctor.RegisterStruct<FolderRowVM>()) {
@@ -121,6 +123,8 @@ bool SettingsViewModel::bind(Rml::Context& context) {
     ctor.BindEventCallback("rescan", &SettingsViewModel::onRescan, this);
     ctor.BindEventCallback("toggle_launcher", &SettingsViewModel::onLauncher, this);
     ctor.BindEventCallback("go", &SettingsViewModel::onGo, this);
+    ctor.BindEventCallback("choose_wallpaper", &SettingsViewModel::onChooseWallpaper, this);
+    ctor.BindEventCallback("reset_wallpaper", &SettingsViewModel::onResetWallpaper, this);
     model_ = ctor.GetModelHandle();
     return true;
 }
@@ -131,7 +135,7 @@ void SettingsViewModel::refresh() {
     size_ = toString(parseInterfaceSize(storage_.setting(key(kInterfaceSizeSettingKey)).value_or("")));
     sounds_ = readSwitch(storage_.setting(key(kSounds)), true);
     music_ = readSwitch(storage_.setting(key(kMusic)), kMusicOnByDefault);
-    homeBackdrop_ = readSwitch(storage_.setting(key(kHomeBackdrop)), true);
+    intro_ = readSwitch(storage_.setting(key(kIntro)), true);
     volume_ = readVolume(storage_.setting(key(kVolume)));
     language_ = readLanguage(storage_.setting(key(kLanguage)), tr_.tr("app.locale"));
     sleep_ = readSwitch(storage_.setting(key(kSleep)), true);
@@ -140,6 +144,8 @@ void SettingsViewModel::refresh() {
     savesAuto_ = readSwitch(storage_.setting(key(kSavesAuto)), true);
     scanOnStart_ = readSwitch(storage_.setting(key(kScanOnStart)), true);
     metadataOnline_ = readSwitch(storage_.setting(key(kMetadataOnline)), true);
+    wallpaperSelected_ = validWallpaperId(storage_.setting(key(kHomeWallpaper)).value_or(""));
+    homeBackdrop_ = readSwitch(storage_.setting(key(kHomeBackdrop)), !wallpaperSelected_);
     updateCheck_ = readSwitch(storage_.setting(key(kUpdateCheck)), true);
 
     folders_ = readFolders(storage_.setting(kFoldersKey).value_or(""));
@@ -218,6 +224,8 @@ void SettingsViewModel::onSwitch(Rml::DataModelHandle, Rml::Event&, const Rml::V
         if (actions_.applySounds) {
             actions_.applySounds(sounds_, volume_);
         }
+    } else if (name == "intro") {
+        flip(intro_, kIntro); // read at the next start
     } else if (name == "music") {
         flip(music_, kMusic);
         if (actions_.applyMusic) {
@@ -347,6 +355,64 @@ void SettingsViewModel::onLauncher(Rml::DataModelHandle, Rml::Event&, const Rml:
 void SettingsViewModel::onGo(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
     if (const auto screen = screenFromKey(args.empty() ? "" : args[0].Get<Rml::String>())) {
         navigator_.show(*screen);
+    }
+}
+
+void SettingsViewModel::onChooseWallpaper(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+    if (!actions_.chooseHomeWallpaper) {
+        return;
+    }
+    status_ = tr_.tr("settings.wallpaper_working");
+    model_.DirtyVariable("status");
+    actions_.chooseHomeWallpaper([this](bool picked, bool ok, std::string id) {
+        if (!picked) {
+            status_.clear();
+            model_.DirtyVariable("status");
+            return;
+        }
+        if (!ok || !settings::validWallpaperId(id)) {
+            status_ = tr_.tr("settings.wallpaper_failed");
+            model_.DirtyVariable("status");
+            return;
+        }
+
+        const std::string previous = storage_.setting(key(settings::kHomeWallpaper)).value_or("");
+        storage_.setSetting(key(settings::kHomeWallpaper), id);
+        wallpaperSelected_ = true;
+        // The wallpaper just chosen must be seen: the game pictures no longer cover it (the player
+        // can turn them on again).
+        homeBackdrop_ = false;
+        storage_.setSetting(key(settings::kHomeBackdrop), settings::writeSwitch(false));
+        if (actions_.applyHomeBackdrop) {
+            actions_.applyHomeBackdrop(false);
+        }
+        const auto applied = [this](bool cleaned) {
+            status_ = tr_.tr(cleaned ? "settings.wallpaper_done" : "settings.wallpaper_cleanup_failed");
+            model_.DirtyAllVariables();
+        };
+        if (actions_.applyHomeWallpaper) {
+            actions_.applyHomeWallpaper(id, previous, applied);
+        } else {
+            applied(true);
+        }
+    });
+}
+
+void SettingsViewModel::onResetWallpaper(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+    if (!wallpaperSelected_) {
+        return;
+    }
+    const std::string previous = storage_.setting(key(settings::kHomeWallpaper)).value_or("");
+    storage_.setSetting(key(settings::kHomeWallpaper), "");
+    wallpaperSelected_ = false;
+    const auto reset = [this](bool cleaned) {
+        status_ = tr_.tr(cleaned ? "settings.wallpaper_reset_done" : "settings.wallpaper_cleanup_failed");
+        model_.DirtyAllVariables();
+    };
+    if (actions_.resetHomeWallpaper) {
+        actions_.resetHomeWallpaper(previous, reset);
+    } else {
+        reset(true);
     }
 }
 

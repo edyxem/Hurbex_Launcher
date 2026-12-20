@@ -62,7 +62,7 @@ public:
     static constexpr int kLowBattery = 15;
     // Held direction: moves again after kFirstRepeat, then every kDirectionRepeat.
     static constexpr std::chrono::milliseconds kFirstRepeat{320};
-    static constexpr std::chrono::milliseconds kDirectionRepeat{125};
+    static constexpr std::chrono::milliseconds kDirectionRepeat{170}; // slow enough for the cards to finish their move
     static constexpr std::chrono::milliseconds kPageRepeat{250};
     static constexpr std::chrono::milliseconds kScrollRepeat{30}; // right stick: about 33 steps a second
     // Presses of the same button on two controllers less than this apart are "the same press";

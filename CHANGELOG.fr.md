@@ -6,6 +6,49 @@ Ce qui change dans chaque version d'Hurbex, pour les joueurs. Format inspiré de
 [Keep a Changelog](https://keepachangelog.com) ; les versions suivent le
 [versionnage sémantique](https://semver.org/lang/fr/).
 
+## Fork de Lamine10x, par-dessus la 1.0.2
+
+Tout ce que contient la version 1.0.2 ci-dessous, et :
+
+### Ajouté
+- **Vidéo d'intro** au démarrage d'Hurbex, avant le logo : une touche, un clic ou un bouton de
+  manette la passe ; « Vidéo d'intro » dans les Paramètres la coupe ; son son suit Sons de l'interface.
+- **Vue Rangée** de l'Accueil (3e vue, V ou la barre d'outils) : de grandes jaquettes sur une ligne,
+  celle du jeu sur lequel on s'arrête s'agrandit ; l'image du jeu choisi, en haut à droite, se fond
+  dans ton fond d'écran ; son nom, Jouer et Favori dessous, et son hub de l'autre côté : tes captures
+  (Steam, Xbox Game Bar, lues sur le PC), les actualités Steam du jeu, « Où j'en étais », dernière
+  partie, temps de jeu et copies de sauvegarde.
+- Ton propre fond d'écran fixe pour l'Accueil (Paramètres > Apparence). Tant qu'il est choisi, les
+  images des jeux restent coupées derrière le carrousel et la grille, sauf si tu les actives.
+- À la une et Alertes : des actualités de flux publics RSS / Atom, par thème, sur l'Accueil et sur leur page.
+- Onglet Boutique : les liens des boutiques officielles, et les tiens ; heure, date et batterie du PC
+  dans l'en-tête.
+- Récap de session : la bannière du jeu en fond et sa jaquette à côté de son nom ; les FPS moyens
+  toujours affichés (« non mesurés » quand ils n'ont pas pu être lus), avec le 1 % bas quand il est connu.
+- « Modifier les visuels » : chaque jaquette garde son propre fond d'accueil. Choisis une jaquette,
+  puis son fond ; revenir à cette jaquette remet son fond. Les combinaisons que tu quittes sont
+  listées en haut de la fenêtre (12 par jeu) : un clic remet les deux, la croix en oublie une.
+- Le bouton PS / Guide marche pendant un jeu, comme sur une console : Hurbex affiche l'Accueil avec
+  le jeu marqué « En cours » ; appuie encore, ou sur Reprendre, pour y revenir. Le jeu continue
+  derrière Hurbex, il n'est pas gelé. Seulement quand Hurbex est en plein écran ; en simple fenêtre,
+  il ne touche pas au bouton.
+- Lancer un autre jeu pendant une partie demande d'abord, ferme le premier, puis lance le second. Un
+  jeu qui ne se ferme pas peut être fermé de force.
+- « Fermer le jeu » sur le jeu en cours : le bouton à côté de Reprendre, ou le menu du jeu.
+
+### Modifié
+- La vidéo d'intro est maintenant en 4K : le logo et son slogan sont nets sur un grand écran.
+- Le bouton choisi à la manette et le jeu sélectionné ont un contour arrondi en verre, pas un anneau blanc.
+- À la manette : Bas depuis les jeux mène à Jouer et au hub (vue Rangée) ou aux actualités ; LB / RB
+  parcourent Accueil, Statistiques, À la une et Boutique ; R3 sur l'Accueil change de vue (ailleurs,
+  il ouvre toujours le profil) ; Haut depuis les jeux mène droit aux boutons de vue.
+
+### Corrigé
+- À la manette, le menu du jeu s'ouvre à côté de la carte choisie dans toutes les vues, et un écran
+  qui vient de s'ouvrir commence sur ses propres boutons, pas sur ceux de l'en-tête.
+- Le panneau des actualités s'ouvre au-dessus du reste de l'Accueil ; plus de cadre blanc sur
+  l'écran de lancement.
+
 ## 1.0.2 — 2026-12-15
 
 ### Corrigé

@@ -5,6 +5,45 @@
 What changes in each version of Hurbex, for players. Format inspired by
 [Keep a Changelog](https://keepachangelog.com); versions follow [Semantic Versioning](https://semver.org).
 
+## Lamine10x's fork, on top of 1.0.2
+
+Everything of version 1.0.2 below, and:
+
+### Added
+- **Intro video** when Hurbex starts, before the logo: skipped by any key, click or controller
+  button; "Intro video" in Settings turns it off; its sound follows Interface sounds.
+- Home **Row view** (third view, V or the toolbar): large covers on one line, the one you stop on
+  growing; the chosen game's picture at the top right fades into your own wallpaper; its name, Play
+  and Favorite below, and its hub on the other side: your captures (Steam, Xbox Game Bar, read on
+  the PC), the game's Steam news, "Where I was", last game, playtime and save copies.
+- Your own static wallpaper for Home (Settings > Look). While it is set, the pictures of the games
+  stay off behind the carousel and the grid, unless you turn them on.
+- Featured and Alerts: news from public RSS / Atom feeds, by subject, on Home and on a page of its own.
+- Store tab: links to the official stores, and your own; local time, date and battery in the header.
+- Session recap: the game's banner over the background and its cover beside its name; the average
+  FPS is always shown ("not measured" when it could not be read), with the 1% low when known.
+- "Edit the visuals": each cover keeps its own Home background. Choose a cover, then its background;
+  coming back to that cover brings its background back. The sets you leave are listed at the top of
+  the window (12 per game): one click shows both again, the cross forgets a set.
+- The PS / Guide button works during a game, as on a console: Hurbex shows Home with the game marked
+  "Running"; press it again, or Resume, to go back. The game goes on behind Hurbex, it is not frozen.
+  Only when Hurbex is in full screen; in a simple window it leaves the button alone.
+- Starting another game while one runs asks first, closes the first one, then starts the second. A
+  game that does not close can be forced to.
+- "Close the game" on the running game: the button next to Resume, or the game's menu.
+
+### Changed
+- The intro video is now in 4K: the logo and its slogan are sharp on a big screen.
+- The button the controller chose and the selected game have a rounded glass edge, not a white ring.
+- With a controller: Down from the games reaches Play and the hub (Row view) or the news; LB / RB
+  go through Home, Statistics, Featured and Store; R3 on Home changes the view (elsewhere it still
+  opens the profile); Up from the games goes straight to the view buttons.
+
+### Fixed
+- With a controller, the game menu opens next to the chosen card in every view, and a screen just
+  opened starts on its own buttons, not on the header's.
+- The news panel opens above the rest of Home; no more white frame on the launch screen.
+
 ## 1.0.2 — 2026-12-15
 
 ### Fixed

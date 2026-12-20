@@ -43,6 +43,12 @@ struct SettingsActions {
     // Exports the player's data: asks where ("Save as"), writes the files, then done(picked, ok,
     // file) on the UI thread (picked = false when the player cancelled).
     std::function<void(std::function<void(bool, bool, std::string)>)> exportData;
+    // Chooses a picture, converts it for the Home background, then returns its numeric local ID.
+    std::function<void(std::function<void(bool, bool, std::string)>)> chooseHomeWallpaper;
+    // Applies the new wallpaper and removes the previous converted file on a worker thread.
+    std::function<void(const std::string&, const std::string&, std::function<void(bool)>)> applyHomeWallpaper;
+    // Restores the default background and removes the previous converted file.
+    std::function<void(const std::string&, std::function<void(bool)>)> resetHomeWallpaper;
     // Asks for games folders (the Windows "Choose a folder" window, several at once when
     // `several`), right after the click; done(UTF-8 paths) on the UI thread, empty if cancelled.
     std::function<void(bool several, std::function<void(std::vector<std::string>)>)> pickFolders;
@@ -90,6 +96,8 @@ private:
     void onRescan(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&);
     void onLauncher(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
     void onGo(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
+    void onChooseWallpaper(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&);
+    void onResetWallpaper(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&);
 
     void saveFolders();
     void loadLaunchers();
@@ -110,8 +118,8 @@ private:
 #else
     bool debugBuild_ = true;
 #endif
-    bool sounds_ = true, music_ = false, homeBackdrop_ = true, sleep_ = true, closeLauncher_ = true, savesAuto_ = true, scanOnStart_ = true,
-         metadataOnline_ = true, updateCheck_ = true, languageChanged_ = false;
+    bool sounds_ = true, intro_ = true, music_ = false, homeBackdrop_ = true, sleep_ = true, closeLauncher_ = true, savesAuto_ = true, scanOnStart_ = true,
+         metadataOnline_ = true, updateCheck_ = true, languageChanged_ = false, wallpaperSelected_ = false;
     Rml::String version_;
     int volume_ = 50;
     std::vector<Rml::String> folders_;

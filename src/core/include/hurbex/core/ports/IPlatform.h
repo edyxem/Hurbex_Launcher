@@ -29,6 +29,8 @@ struct LaunchResult {
     std::string error;                      // clé de traduction si !ok
     bool openedLauncher = false; // the direct launch failed: the store's launcher was opened instead
     bool alreadyRunning = false; // the game was already running: its window was shown instead
+    bool noWindow = false;       // with alreadyRunning: that window was not found
+    bool heldBack = false;       // another game runs: the player is asked first (LaunchService::setGate)
 };
 
 class IPlatform {

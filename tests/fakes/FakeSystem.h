@@ -12,6 +12,7 @@ namespace hurbex::test {
 
 class FakeSystem final : public ISystem {
 public:
+    std::optional<BatteryStatus> battery;
     std::vector<std::string> openedUris;
     std::vector<std::filesystem::path> startedExes;
     std::vector<std::string> startedArguments;
@@ -20,6 +21,8 @@ public:
     std::vector<std::string> closeRequests;
     std::map<std::string, std::string> registry;
     std::vector<ProcessInfo> processes;
+
+    [[nodiscard]] std::optional<BatteryStatus> batteryStatus() const override { return battery; }
 
     bool openUri(const std::string& uri) override {
         openedUris.push_back(uri);
@@ -49,6 +52,16 @@ public:
         return it == signers.end() ? std::nullopt : std::optional<std::string>(it->second);
     }
     [[nodiscard]] std::vector<ProcessInfo> runningProcesses() const override { return processes; }
+    std::vector<std::uint32_t> closedPids;
+    std::vector<std::uint32_t> endedPids;
+    bool requestCloseProcess(std::uint32_t pid) override {
+        closedPids.push_back(pid);
+        return true;
+    }
+    bool endProcess(std::uint32_t pid) override {
+        endedPids.push_back(pid);
+        return true;
+    }
     bool requestClose(const std::string& exe) override {
         closeRequests.push_back(exe);
         return running.erase(exe) > 0;

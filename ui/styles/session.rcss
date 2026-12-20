@@ -9,6 +9,18 @@ body#session-doc {
     top: 0; right: 0; bottom: 0; left: 0;
     opacity: 0.7;
 }
+/* The game's banner, over the colour, then a plain dark fill so that the text stays readable
+   (a full-screen gradient would be too slow on a modest graphics chip). */
+#art {
+    position: absolute;
+    top: 0; right: 0; bottom: 0; left: 0;
+    animation: 0.6s cubic-out 1 fade-in;
+}
+#art-dim {
+    position: absolute;
+    top: 0; right: 0; bottom: 0; left: 0;
+    background-color: #0000008c;
+}
 #glow-shade {
     position: absolute;
     top: 0; right: 0; bottom: 0; left: 0;
@@ -24,6 +36,8 @@ body#session-doc {
     margin-top: -40dp;
     text-align: center;
 }
+/* Launching: the whole block is a button ("skip"); no controller edge around all of it. */
+body#session-doc.pad .centre.pad-focus:focus { box-shadow: none; }
 .centre.with-cover { margin-top: -200dp; } /* the cover above the name: the block moves up */
 .centre.recap { margin-top: -210dp; }
 .centre.recap.quick { margin-top: -330dp; } /* taller with the "closed right away" card */
@@ -92,6 +106,13 @@ body#session-doc {
     background-color: #00000066;
 }
 .figure .value { font-family: Oxanium; font-weight: 700; font-size: 22dp; margin-bottom: 4dp; }
+.figure .sub { margin-top: 4dp; font-size: 11dp; color: #a3a3a3; }
+
+/* Recap: the game's cover beside its name. */
+.recap-head { display: flex; align-items: center; justify-content: center; gap: 22dp; margin-bottom: 6dp; }
+.recap-title { text-align: left; }
+.recap-title .name { margin: 4dp 0 0 0; }
+.centre .cover.small { width: 96dp; height: 134dp; margin: 0; border-radius: 12dp; flex-shrink: 0; }
 .extra { margin-bottom: 18dp; color: #f2f2f2; }
 .note-edit { width: 520dp; margin: 0 auto 22dp auto; text-align: left; }
 .note-edit .label { margin-bottom: 8dp; }

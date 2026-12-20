@@ -4,6 +4,7 @@
 #include "hurbex/library/CoverReflection.h"
 #include "hurbex/library/SoftBackdrop.h"
 
+#include <algorithm>
 #include <chrono>
 #include <format>
 
@@ -20,6 +21,7 @@ std::string backdropPictureKey(const GameId& id) { return "game." + id + ".backd
 std::string softKey(const GameId& id) { return "game." + id + ".backdrop_soft"; }
 std::string bannerBackdropKey(const GameId& id) { return "game." + id + ".banner_backdrop"; }
 std::string chosenBannerBackdropKey(const GameId& id) { return "game." + id + ".banner_chosen_backdrop"; }
+std::string looksKey(const GameId& id) { return "game." + id + ".looks"; }
 std::string reflectionKey(const GameId& id) { return "game." + id + ".reflection"; }
 
 } // namespace
@@ -122,9 +124,14 @@ std::optional<std::filesystem::path> CoverService::keep(const std::string& key, 
 }
 
 bool CoverService::importCover(const GameId& id, const std::filesystem::path& picture) {
+    const std::string before = shownKey(id);
+    rememberLook(id);
     const auto made = keep(chosenKey(id), chosen_, id, picture, Made::Cover);
     if (made) {
         coverShown(id); // the chosen cover is the one shown
+        if (shownKey(id) != before) {
+            recallLook(id);
+        }
     }
     return made.has_value();
 }
@@ -138,6 +145,8 @@ bool CoverService::importOnlineCover(const GameId& id, const std::filesystem::pa
 }
 
 void CoverService::resetCover(const GameId& id) {
+    const std::string before = shownKey(id);
+    rememberLook(id);
     const auto previous = file(chosenKey(id), chosen_, id);
     {
         std::scoped_lock lock(mutex_);
@@ -148,6 +157,9 @@ void CoverService::resetCover(const GameId& id) {
         removeOwnFile(*previous);
     }
     coverShown(id); // the online cover's tint, or none
+    if (shownKey(id) != before) {
+        recallLook(id);
+    }
 }
 
 void CoverService::coverShown(const GameId& id) {
@@ -282,6 +294,159 @@ bool CoverService::importBackdrop(const GameId& id, const std::filesystem::path&
 
 bool CoverService::hasBackdropPicture(const GameId& id) {
     return file(backdropPictureKey(id), backdropPictures_, id).has_value();
+}
+
+std::string CoverService::shownKey(const GameId& id) {
+    const auto shown = cover(id);
+    return shown ? coverKeyOf(*shown) : std::string();
+}
+
+std::optional<std::filesystem::path> CoverService::copyOf(const std::filesystem::path& file, const char* prefix,
+                                                          const GameId& id) {
+    std::error_code ec;
+    std::filesystem::create_directories(folder_, ec);
+    auto target = folder_ / (prefix + fileName(id, nextNumber()));
+    target.replace_extension(file.extension());
+    if (!std::filesystem::copy_file(file, target, ec) || ec) {
+        return std::nullopt;
+    }
+    return target;
+}
+
+void CoverService::removeLookFiles(const std::vector<CoverLook>& looks) const {
+    for (const auto& look : looks) {
+        for (const auto& name : {look.coverFile, look.backdropFile}) {
+            if (!name.empty()) {
+                removeOwnFile(folder_ / pathFromUtf8(name));
+            }
+        }
+    }
+}
+
+void CoverService::rememberLook(const GameId& id) {
+    const auto shown = cover(id);
+    const std::string key = shownKey(id);
+    if (!shown || key.empty()) {
+        return;
+    }
+    const BackdropSource source = backdropSource(id);
+    const bool hasFile = source == BackdropSource::Banner || source == BackdropSource::Picture;
+    const auto behind = hasFile ? backdrop(id) : std::nullopt;
+    const std::string behindKey = behind ? coverKeyOf(*behind) : std::string();
+
+    std::scoped_lock lock(looksMutex_);
+    auto looks = looksFromText(storage_.setting(looksKey(id)).value_or(""));
+    CoverLook look{key, backdropSourceText(source), {}, {}};
+    const auto known = std::ranges::find(looks, key, &CoverLook::key);
+    const auto keptKey = [this](const CoverLook& kept) {
+        return kept.backdropFile.empty() ? std::string() : coverKeyOf(folder_ / pathFromUtf8(kept.backdropFile));
+    };
+    if (known != looks.end() && known->source == look.source && behindKey == keptKey(*known)) {
+        look = *known; // nothing new: its copies stay
+    } else {
+        const auto coverCopy = copyOf(*shown, "look-", id);
+        if (!coverCopy) {
+            return;
+        }
+        look.coverFile = pathToUtf8(coverCopy->filename());
+        if (behind) {
+            if (const auto copy = copyOf(*behind, "look-back-", id)) {
+                look.backdropFile = pathToUtf8(copy->filename());
+            }
+        }
+    }
+    const auto left = putLookFirst(looks, std::move(look));
+    storage_.setSetting(looksKey(id), looksToText(looks));
+    removeLookFiles(left);
+}
+
+void CoverService::recallLook(const GameId& id) {
+    const std::string key = shownKey(id);
+    std::optional<std::filesystem::path> copy;
+    BackdropSource source = BackdropSource::Banner;
+    {
+        std::scoped_lock lock(looksMutex_);
+        const auto looks = looksFromText(storage_.setting(looksKey(id)).value_or(""));
+        const auto look = std::ranges::find(looks, key, &CoverLook::key);
+        if (look == looks.end()) {
+            return; // a cover seen for the first time: the background stays
+        }
+        source = backdropSourceFrom(look->source);
+        if (!look->backdropFile.empty()) {
+            const auto kept = folder_ / pathFromUtf8(look->backdropFile);
+            const std::string wanted = coverKeyOf(kept);
+            const auto current = source == BackdropSource::Banner ? bannerBackdrop(id)
+                                                                  : file(backdropPictureKey(id), backdropPictures_, id);
+            if (!wanted.empty() && (!current || coverKeyOf(*current) != wanted)) {
+                copy = copyOf(kept, "backdrop-", id); // another picture took its place since
+            }
+        }
+    }
+    if (copy) {
+        // Also for a banner the game no longer has: it comes back as a picture of its own.
+        replace(backdropPictureKey(id), backdropPictures_, id, copy);
+        source = BackdropSource::Picture;
+    }
+    (void)setBackdropSource(id, source);
+}
+
+std::vector<CoverService::Look> CoverService::otherLooks(const GameId& id) {
+    const std::string shown = shownKey(id);
+    std::vector<Look> others;
+    std::scoped_lock lock(looksMutex_);
+    for (const auto& look : looksFromText(storage_.setting(looksKey(id)).value_or(""))) {
+        std::error_code ec;
+        const auto coverFile = folder_ / pathFromUtf8(look.coverFile);
+        if (look.key == shown || !std::filesystem::exists(coverFile, ec)) {
+            continue;
+        }
+        Look other{look.key, coverFile, backdropSourceFrom(look.source), std::nullopt};
+        if (!look.backdropFile.empty() && std::filesystem::exists(folder_ / pathFromUtf8(look.backdropFile), ec)) {
+            other.backdrop = folder_ / pathFromUtf8(look.backdropFile);
+        }
+        others.push_back(std::move(other));
+    }
+    return others;
+}
+
+bool CoverService::applyLook(const GameId& id, const std::string& key) {
+    std::optional<std::filesystem::path> made; // none: the online cover itself is shown again
+    {
+        std::scoped_lock lock(looksMutex_);
+        auto looks = looksFromText(storage_.setting(looksKey(id)).value_or(""));
+        const auto look = std::ranges::find(looks, key, &CoverLook::key);
+        if (look == looks.end()) {
+            return false;
+        }
+        const auto online = file(onlineKey(id), online_, id);
+        if (!online || coverKeyOf(*online) != key) {
+            made = copyOf(folder_ / pathFromUtf8(look->coverFile), "", id);
+            if (!made) {
+                return false;
+            }
+        }
+        // First in the list: it cannot be the one that goes when the current look is kept.
+        (void)putLookFirst(looks, CoverLook(*look));
+        storage_.setSetting(looksKey(id), looksToText(looks));
+    }
+    rememberLook(id);
+    replace(chosenKey(id), chosen_, id, made);
+    coverShown(id);
+    recallLook(id);
+    return true;
+}
+
+void CoverService::forgetLook(const GameId& id, const std::string& key) {
+    std::scoped_lock lock(looksMutex_);
+    auto looks = looksFromText(storage_.setting(looksKey(id)).value_or(""));
+    const auto look = std::ranges::find(looks, key, &CoverLook::key);
+    if (look == looks.end()) {
+        return;
+    }
+    const std::vector<CoverLook> gone{*look};
+    looks.erase(look);
+    storage_.setSetting(looksKey(id), looksToText(looks));
+    removeLookFiles(gone);
 }
 
 void CoverService::followCover(const GameId& id) {

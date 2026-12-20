@@ -72,8 +72,8 @@ enum class GamepadAction : std::uint8_t {
     Settings,              // Menu / Options
     Notifications,         // View / Share
     Home,                  // L3
-    Profile,               // R3
-    ShowHurbex,            // Guide / PS / Home button: brings Hurbex to the front
+    Profile,               // R3 (on Home: the next view)
+    ShowHurbex,            // Guide / PS / Home button: shows Hurbex, or goes back to the running game
     Count
 };
 

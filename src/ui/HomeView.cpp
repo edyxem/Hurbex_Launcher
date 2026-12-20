@@ -1,5 +1,7 @@
 #include "hurbex/ui/HomeView.h"
 
+#include "hurbex/ui/ElementFadedPicture.h"
+
 #include "hurbex/ui/CardDrag.h"
 #include "hurbex/ui/HomeSheet.h"
 #include "hurbex/ui/MenuPlacement.h"
@@ -43,6 +45,10 @@ void fadeTo(Rml::Element& layer, float opacity, float seconds) {
     // Starts from the current opacity, even in the middle of another fade.
     layer.Animate("opacity", target, seconds, Rml::Tween{Rml::Tween::Cubic, Rml::Tween::Out});
 }
+
+// Room taken by one tile of the Row view and the gap after it, in dp (home.rcss: #row .cover
+// width 136dp, #row gap 14dp). The chosen one is wider, but it is never before the chosen one.
+constexpr float kRowTilePitchDp = 136.0F + 14.0F;
 
 // Transform of a card's face (.in in the carousel, .cover in the grid). Always the same list of
 // transforms as in home.rcss, so that RmlUi can interpolate between them.
@@ -303,6 +309,50 @@ void HomeView::showAmbient(Rgb colour, float seconds) {
     ambient->Animate("background-color", target, seconds, Rml::Tween{Rml::Tween::Cubic, Rml::Tween::Out});
 }
 
+void HomeView::showZone(const std::string& pictureUtf8, float seconds) {
+    const std::string fileBefore[2] = {zone_.file(0), zone_.file(1)};
+    const BackdropChange change = zone_.show(pictureUtf8.empty() ? std::string() : rcssPicturePath(pictureUtf8));
+    if (change.show >= 0) {
+        auto* layer = dynamic_cast<ElementFadedPicture*>(document_.GetElementById(std::format("zone-{}", change.show)));
+        if (layer != nullptr) {
+            if (fileBefore[change.show] != change.file) {
+                layer->SetProperty(Rml::PropertyId::Opacity, Rml::Property(0.0F, Rml::Unit::NUMBER));
+                layer->setPicture(change.file);
+            }
+            setShown(layer, true);
+            fadeTo(*layer, 1.0F, seconds);
+        }
+    }
+    if (change.hide >= 0) {
+        // It lets the wallpaper through: it must fade out too, under the one coming.
+        if (Rml::Element* layer = document_.GetElementById(std::format("zone-{}", change.hide))) {
+            fadeTo(*layer, 0.0F, seconds);
+            later(seconds * 0.9F, [this, hidden = change.hide] { settleZone(hidden); });
+        }
+    }
+}
+
+void HomeView::settleZone(int layer) {
+    const std::optional<std::string> freed = zone_.settle(layer);
+    if (!freed) {
+        return; // the layer came back in front meanwhile
+    }
+    if (auto* element = dynamic_cast<ElementFadedPicture*>(document_.GetElementById(std::format("zone-{}", layer)))) {
+        element->setPicture({});
+        setShown(element, false);
+    }
+    if (!freed->empty()) {
+        Rml::ReleaseTexture(*freed);
+    }
+}
+
+void HomeView::setWallpaper(const std::string& path) {
+    if (Rml::Element* wallpaper = document_.GetElementById("wallpaper")) {
+        wallpaper->SetProperty("decorator", path.empty() ? std::string("none")
+                                                         : std::format("image(\"{}\" fill)", rcssPicturePath(path)));
+    }
+}
+
 void HomeView::showBackdrop(const std::string& bannerUtf8, float seconds) {
     const bool bannerBefore = backdrop_.front() >= 0;
     const std::string fileBefore[2] = {backdrop_.file(0), backdrop_.file(1)};
@@ -345,6 +395,7 @@ void HomeView::showBehindBanner(bool banner, float seconds) {
     // With a banner: its shade fades in while the vignette fades out, then the colour and the
     // vignette, hidden behind the banner, are no longer drawn. Without one: the other way round.
     Rml::Element* colour = document_.GetElementById("ambient-colour");
+    Rml::Element* wallpaper = document_.GetElementById("wallpaper"); // the player's, with the colour
     Rml::Element* vignette = document_.GetElementById("ambient-shade");
     Rml::Element* shade = document_.GetElementById("backdrop-shade");
     if (vignette == nullptr || shade == nullptr) {
@@ -352,15 +403,17 @@ void HomeView::showBehindBanner(bool banner, float seconds) {
     }
     const std::uint64_t change = ++behindChanges_;
     setShown(colour, true);
+    setShown(wallpaper, true);
     setShown(vignette, true);
     setShown(shade, true);
     fadeTo(*shade, banner ? 1.0F : 0.0F, seconds);
     fadeTo(*vignette, banner ? 0.0F : 1.0F, seconds);
-    const auto settle = [this, banner, change, colour, vignette, shade] {
+    const auto settle = [this, banner, change, colour, wallpaper, vignette, shade] {
         if (change != behindChanges_) {
             return; // changed again meanwhile
         }
         setShown(colour, !banner);
+        setShown(wallpaper, !banner);
         setShown(vignette, !banner);
         setShown(shade, banner);
     };
@@ -499,9 +552,14 @@ void HomeView::afterUpdate() {
         Rml::Element* menu = document_.GetElementById("card-menu");
         if (menu != nullptr) {
             if (menuAtSelected_) {
-                Rml::Element* card = document_.QuerySelector("#stage .cv.selected");
-                if (card == nullptr) {
-                    card = document_.QuerySelector("#grid .tile.selected");
+                // The card of the view shown: the hidden views keep theirs (data-if only hides).
+                Rml::Element* card = nullptr;
+                for (const char* selector : {"#stage .cv.selected", "#grid .tile.selected", "#row .rtile.selected"}) {
+                    Rml::Element* found = document_.QuerySelector(selector);
+                    if (found != nullptr && found->IsVisible(true)) {
+                        card = found;
+                        break;
+                    }
                 }
                 if (card != nullptr) {
                     const auto at = card->GetAbsoluteOffset(Rml::BoxArea::Border);
@@ -538,6 +596,19 @@ void HomeView::afterUpdate() {
     revealPending_ = false;
     if (Rml::Element* card = document_.QuerySelector("#grid .tile.selected")) {
         card->ScrollIntoView(Rml::ScrollIntoViewOptions(Rml::ScrollAlignment::Nearest, Rml::ScrollAlignment::Nearest));
+    }
+    // The row keeps the chosen game at its start, as on a console: the next games stay in sight.
+    // The place is computed from the game's rank (every other tile has the same width), not read
+    // from the tiles: they are still growing or shrinking at this moment, and a scroll aimed at
+    // them overshot (the chosen tile went out of sight).
+    Rml::Element* row = document_.GetElementById("row");
+    if (Rml::Element* tile = document_.QuerySelector("#row .rtile.selected"); row != nullptr && tile != nullptr) {
+        int rank = 0;
+        for (Rml::Element* before = tile->GetPreviousSibling(); before != nullptr; before = before->GetPreviousSibling()) {
+            rank += before->IsClassSet("rtile") ? 1 : 0;
+        }
+        const float ratio = document_.GetContext()->GetDensityIndependentPixelRatio();
+        row->ScrollTo(Rml::Vector2f(static_cast<float>(rank) * kRowTilePitchDp * ratio, 0.0F), Rml::ScrollBehavior::Smooth);
     }
 }
 

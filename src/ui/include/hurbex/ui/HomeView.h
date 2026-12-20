@@ -16,6 +16,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <string>
 #include <vector>
 
 namespace Rml {
@@ -33,6 +34,8 @@ public:
 
     void showAmbient(Rgb colour, float seconds) override;
     void showBackdrop(const std::string& bannerUtf8, float seconds) override;
+    void showZone(const std::string& pictureUtf8, float seconds) override;
+    void setWallpaper(const std::string& path);
     void revealSelected() override;
     void focusSearch(bool focus) override;
     void focusNewCollection() override;
@@ -67,6 +70,8 @@ private:
     float cardsScale_ = 0;      // scale last given to the carousel (#cards)
     BackdropLayers backdrop_;   // which of #backdrop-0 / #backdrop-1 shows the banner (Backdrop.h)
     void settleBackdrop(int layer);
+    BackdropLayers zone_;       // the same for the Row view: #zone-0 / #zone-1 (ElementFadedPicture)
+    void settleZone(int layer);
     // The game's colour and the vignette, or the banner's shade (home.rml): only what is seen.
     void showBehindBanner(bool banner, float seconds);
     std::uint64_t behindChanges_ = 0; // a later change cancels the end of an earlier one

@@ -1095,6 +1095,9 @@ RenderInterface_DX11::~RenderInterface_DX11()
 		program_data.reset();
 	}
 
+	Dx11CleanupResourceIfCreated(m_spare_texture);
+	Dx11CleanupResourceIfCreated(m_upload_texture);
+
 	// Cleans up all general resources
 	Dx11CleanupResourceIfCreated(m_sampler_state);
 	Dx11CleanupResourceIfCreated(m_blend_state_enable);
@@ -1516,6 +1519,27 @@ Rml::TextureHandle RenderInterface_DX11::GenerateTexture(Rml::Span<const Rml::by
 	ID3D11Texture2D* gpu_texture = nullptr;
 	ID3D11ShaderResourceView* gpu_texture_view = nullptr;
 
+	// Hurbex: the spare texture, when it has the right size (SetReuseTextures).
+	if (m_spare_texture && source.size() > 0)
+	{
+		ID3D11Resource* spare = nullptr;
+		m_spare_texture->GetResource(&spare);
+		D3D11_TEXTURE2D_DESC spare_desc{};
+		static_cast<ID3D11Texture2D*>(spare)->GetDesc(&spare_desc);
+		const bool fits = spare_desc.Width == UINT(source_dimensions.x) && spare_desc.Height == UINT(source_dimensions.y);
+		if (fits)
+		{
+			if (!UploadPicture(spare, source, source_dimensions))
+				m_d3d_context->UpdateSubresource(spare, 0, nullptr, source.data(), source_dimensions.x * 4, 0);
+			m_d3d_context->GenerateMips(m_spare_texture);
+			gpu_texture_view = m_spare_texture;
+			m_spare_texture = nullptr;
+		}
+		spare->Release();
+		if (fits)
+			return Rml::TextureHandle(gpu_texture_view);
+	}
+
 	D3D11_TEXTURE2D_DESC textureDesc{};
 	textureDesc.Width = source_dimensions.x;
 	textureDesc.Height = source_dimensions.y;
@@ -1540,7 +1564,7 @@ Rml::TextureHandle RenderInterface_DX11::GenerateTexture(Rml::Span<const Rml::by
 	uint32_t rowPitch = (source_dimensions.x * 4) * sizeof(unsigned char);
 
 	// Copy the raw image data into the texture
-	if (source.size() > 0)
+	if (source.size() > 0 && !(m_reuse_textures && UploadPicture(gpu_texture, source, source_dimensions)))
 	{
 		m_d3d_context->UpdateSubresource(gpu_texture, 0, nullptr, source.data(), rowPitch, 0);
 	}
@@ -1574,7 +1598,52 @@ Rml::TextureHandle RenderInterface_DX11::GenerateTexture(Rml::Span<const Rml::by
 void RenderInterface_DX11::ReleaseTexture(Rml::TextureHandle texture_handle)
 {
 	ID3D11ShaderResourceView* texture_view = (ID3D11ShaderResourceView*)texture_handle;
+	if (m_reuse_textures && texture_view)
+		std::swap(texture_view, m_spare_texture); // the older spare, if any, goes instead
 	Dx11CleanupResourceIfCreated(texture_view);
+}
+
+void RenderInterface_DX11::SetReuseTextures(bool reuse)
+{
+	m_reuse_textures = reuse;
+	if (!reuse)
+	{
+		Dx11CleanupResourceIfCreated(m_spare_texture);
+		Dx11CleanupResourceIfCreated(m_upload_texture);
+	}
+}
+
+// Hurbex: through one staging texture of our own, released with the video. UpdateSubresource makes
+// the driver keep several copies of the picture for good.
+bool RenderInterface_DX11::UploadPicture(ID3D11Resource* texture, Rml::Span<const Rml::byte> source, Rml::Vector2i size)
+{
+	D3D11_TEXTURE2D_DESC desc{};
+	if (m_upload_texture)
+		m_upload_texture->GetDesc(&desc);
+	if (desc.Width != UINT(size.x) || desc.Height != UINT(size.y))
+	{
+		Dx11CleanupResourceIfCreated(m_upload_texture);
+		desc = {};
+		desc.Width = size.x;
+		desc.Height = size.y;
+		desc.MipLevels = 1;
+		desc.ArraySize = 1;
+		desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+		desc.SampleDesc.Count = 1;
+		desc.Usage = D3D11_USAGE_STAGING;
+		desc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+		if (FAILED(m_d3d_device->CreateTexture2D(&desc, nullptr, &m_upload_texture)))
+			return false;
+	}
+	D3D11_MAPPED_SUBRESOURCE mapped{};
+	if (FAILED(m_d3d_context->Map(m_upload_texture, 0, D3D11_MAP_WRITE, 0, &mapped)))
+		return false;
+	const size_t row = size_t(size.x) * 4;
+	for (int y = 0; y < size.y; ++y)
+		memcpy(static_cast<Rml::byte*>(mapped.pData) + size_t(y) * mapped.RowPitch, source.data() + size_t(y) * row, row);
+	m_d3d_context->Unmap(m_upload_texture, 0);
+	m_d3d_context->CopySubresourceRegion(texture, 0, 0, 0, 0, m_upload_texture, 0, nullptr);
+	return true;
 }
 
 static Rml::Colourf ConvertToColorf(Rml::ColourbPremultiplied c0)

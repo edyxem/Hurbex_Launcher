@@ -34,3 +34,6 @@ CLAUDE.local.md
 archive/
 design/
 bench/results/
+
+# Python caches (scripts/*.py)
+__pycache__/

@@ -7,7 +7,7 @@
 </head>
 <!-- Notifications panel (mockup screen Notifications). Data: NotificationsViewModel ("notes").
      v1: what Hurbex noticed by itself; invitations and friends come with the social module (v1.1). -->
-<body id="notes-doc" data-model="notes" data-event-keydown="key(ev.key_identifier)">
+<body id="notes-doc" data-gamepad-exclusive="" data-model="notes" data-event-keydown="key(ev.key_identifier)">
     <div id="backdrop" data-event-click="close()"></div>
     <div id="panel">
         <div id="top">

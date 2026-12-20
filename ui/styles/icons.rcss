@@ -51,6 +51,8 @@
 .i-globe-dark { decorator: image(../../assets/icons/globe-dark.tga fill); }
 .i-grid { decorator: image(../../assets/icons/grid.tga fill); }
 .i-grid-dark { decorator: image(../../assets/icons/grid-dark.tga fill); }
+.i-row { decorator: image(../../assets/icons/row.tga fill); }
+.i-row-dark { decorator: image(../../assets/icons/row-dark.tga fill); }
 .i-heart { decorator: image(../../assets/icons/heart.tga fill); }
 .i-heart-dark { decorator: image(../../assets/icons/heart-dark.tga fill); }
 .i-heart-full { decorator: image(../../assets/icons/heart-full.tga fill); }

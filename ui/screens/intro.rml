@@ -1,0 +1,11 @@
+<rml>
+<head>
+    <title>app.title</title>
+    <link type="text/rcss" href="../styles/intro.rcss"/>
+</head>
+<!-- Intro video (src/app/Intro.cpp), before the logo. No text: it is shown before the fonts load.
+     <video> is ElementVideo (src/ui): it draws the pictures the app hands it. -->
+<body id="intro-doc">
+    <video id="intro-video"/>
+</body>
+</rml>

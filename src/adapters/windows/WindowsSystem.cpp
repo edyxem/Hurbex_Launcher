@@ -73,6 +73,18 @@ BOOL CALLBACK closeWindowsOf(HWND hwnd, LPARAM param) {
     return TRUE;
 }
 
+// Same, for the windows a game shows (its hidden ones, of a library or an overlay, are left alone).
+BOOL CALLBACK closeShownWindowsOf(HWND hwnd, LPARAM param) {
+    auto* ctx = reinterpret_cast<CloseContext*>(param);
+    DWORD pid = 0;
+    GetWindowThreadProcessId(hwnd, &pid);
+    if (IsWindowVisible(hwnd) != FALSE && GetWindow(hwnd, GW_OWNER) == nullptr &&
+        std::ranges::find(ctx->pids, pid) != ctx->pids.end() && PostMessageW(hwnd, WM_CLOSE, 0, 0) != FALSE) {
+        ctx->posted = true;
+    }
+    return TRUE;
+}
+
 // The first visible top-level window of these processes.
 struct FindContext {
     std::vector<DWORD> pids;
@@ -148,6 +160,15 @@ bool hasMarkOfTheWeb(const std::filesystem::path& file) {
         }
     }
     return false;
+}
+
+std::optional<BatteryStatus> WindowsSystem::batteryStatus() const {
+    SYSTEM_POWER_STATUS status{};
+    if (GetSystemPowerStatus(&status) == FALSE || (status.BatteryFlag & 128) != 0 ||
+        status.BatteryLifePercent == 255) {
+        return std::nullopt;
+    }
+    return BatteryStatus{status.BatteryLifePercent, (status.BatteryFlag & 8) != 0};
 }
 
 bool WindowsSystem::openFolder(const std::filesystem::path& folder) {
@@ -300,6 +321,22 @@ bool WindowsSystem::requestClose(const std::string& exeName) {
     }
     EnumWindows(&closeWindowsOf, reinterpret_cast<LPARAM>(&ctx));
     return ctx.posted;
+}
+
+bool WindowsSystem::requestCloseProcess(std::uint32_t pid) {
+    CloseContext ctx{{pid}, false};
+    EnumWindows(&closeShownWindowsOf, reinterpret_cast<LPARAM>(&ctx));
+    return ctx.posted;
+}
+
+bool WindowsSystem::endProcess(std::uint32_t pid) {
+    const HANDLE process = OpenProcess(PROCESS_TERMINATE, FALSE, pid);
+    if (process == nullptr) {
+        return false; // gone already, or started as administrator
+    }
+    const bool ended = TerminateProcess(process, 1) != FALSE;
+    CloseHandle(process);
+    return ended;
 }
 
 std::optional<std::string> WindowsSystem::registryString(RegistryRoot root, const std::string& key,

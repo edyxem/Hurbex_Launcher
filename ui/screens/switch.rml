@@ -1,0 +1,25 @@
+<rml>
+<head>
+    <title>app.title</title>
+    <link type="text/rcss" href="../styles/base.rcss"/>
+    <link type="text/rcss" href="../styles/icons.rcss"/>
+    <link type="text/rcss" href="../styles/switch.rcss"/>
+</head>
+<!-- A game is started while another one runs: close the first one? Also "Close the game" alone (SwitchGameViewModel, "switch").
+     The controller and the keyboard start on "Cancel": closing a game is never one press away. -->
+<body id="switch-doc" data-model="switch" data-event-keydown="key(ev.key_identifier)">
+    <div id="shade"></div>
+    <div id="panel">
+        <div class="title">{{ title }}</div>
+        <div class="muted">{{ body }}</div>
+        <div class="bar" data-if="state == 'closing'"><div class="fill"></div></div>
+        <div class="actions">
+            <button class="ghost" id="switch-cancel" data-event-click="cancel()">switch.cancel</button>
+            <button data-if="state == 'ask' && replacing" data-event-click="confirm()">switch.confirm</button>
+            <button data-if="state == 'ask' && !replacing" data-event-click="confirm()">switch.quit</button>
+            <button data-if="state == 'stuck'" data-event-click="resume()">switch.back_to_game</button>
+            <button class="danger" data-if="state == 'stuck'" data-event-click="force()">switch.force</button>
+        </div>
+    </div>
+</body>
+</rml>

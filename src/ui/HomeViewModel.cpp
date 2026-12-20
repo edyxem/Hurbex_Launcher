@@ -17,6 +17,15 @@
 namespace hurbex {
 namespace {
 
+// Replaces "{name}" in a translated text (the word order differs between languages).
+std::string fillValue(std::string text, const std::string& name, const std::string& value) {
+    const std::string mark = "{" + name + "}";
+    if (const auto at = text.find(mark); at != std::string::npos) {
+        text.replace(at, mark.size(), value);
+    }
+    return text;
+}
+
 int argIndex(const Rml::VariantList& args) { return args.empty() ? -1 : args[0].Get<int>(-1); }
 
 // The sorts in the order of the sort menu (mockup screen Main), with their key
@@ -30,6 +39,29 @@ constexpr std::array kSorts = {SortChoice{LibrarySort::LastPlayed, "recent"}, So
 const char* sortKey(LibrarySort sort) {
     const auto it = std::ranges::find(kSorts, sort, &SortChoice::sort);
     return it != kSorts.end() ? it->key : "az";
+}
+
+const char* newsCategoryKey(NewsCategory category) {
+    switch (category) {
+    case NewsCategory::Gaming: return "gaming";
+    case NewsCategory::Hardware: return "hardware";
+    case NewsCategory::Comics: return "comics";
+    case NewsCategory::AnimeManga: return "anime";
+    case NewsCategory::Films: return "films";
+    case NewsCategory::Tech: return "tech";
+    case NewsCategory::GeekCulture: return "geek";
+    case NewsCategory::BenchmarksGaming: return "benchmarks";
+    }
+    return "";
+}
+
+Rml::String imageDecorator(const std::string& path) {
+    if (path.empty()) {
+        return {};
+    }
+    std::string normalized = path;
+    std::replace(normalized.begin(), normalized.end(), '\\', '/');
+    return std::format("image(\"{}\" cover)", normalized);
 }
 
 } // namespace
@@ -69,6 +101,11 @@ bool HomeViewModel::bind(Rml::Context& context) {
         sheet.RegisterMember("steady", &HomeSheetVM::steady);
         sheet.RegisterMember("description", &HomeSheetVM::description);
         sheet.RegisterMember("genres", &HomeSheetVM::genres);
+        sheet.RegisterMember("last_ago", &HomeSheetVM::lastAgo);
+        sheet.RegisterMember("last_duration", &HomeSheetVM::lastDuration);
+        sheet.RegisterMember("last_fps", &HomeSheetVM::lastFps);
+        sheet.RegisterMember("saves", &HomeSheetVM::saves);
+        sheet.RegisterMember("last_save", &HomeSheetVM::lastSave);
     }
     if (auto option = ctor.RegisterStruct<SortOptionVM>()) {
         option.RegisterMember("key", &SortOptionVM::key);
@@ -108,6 +145,7 @@ bool HomeViewModel::bind(Rml::Context& context) {
                            [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { toggleSheet(); });
     ctor.Bind("activity", &activity_);
     ctor.Bind("fast", &fast_);
+    ctor.Bind("running", &running_);
     ctor.RegisterArray<std::vector<GameCardVM>>();
     if (auto chip = ctor.RegisterStruct<FilterChipVM>()) {
         chip.RegisterMember("key", &FilterChipVM::key);
@@ -115,6 +153,54 @@ bool HomeViewModel::bind(Rml::Context& context) {
     }
     ctor.RegisterArray<std::vector<FilterChipVM>>();
     ctor.Bind("chips", &chips_);
+    if (auto category = ctor.RegisterStruct<NewsCategoryVM>()) {
+        category.RegisterMember("key", &NewsCategoryVM::key);
+        category.RegisterMember("label", &NewsCategoryVM::label);
+    }
+    ctor.RegisterArray<std::vector<NewsCategoryVM>>();
+    if (auto article = ctor.RegisterStruct<NewsArticleVM>()) {
+        article.RegisterMember("title", &NewsArticleVM::title);
+        article.RegisterMember("source", &NewsArticleVM::source);
+        article.RegisterMember("date", &NewsArticleVM::date);
+        article.RegisterMember("language", &NewsArticleVM::language);
+        article.RegisterMember("url", &NewsArticleVM::url);
+        article.RegisterMember("image", &NewsArticleVM::image);
+        article.RegisterMember("saved", &NewsArticleVM::saved);
+        article.RegisterMember("read", &NewsArticleVM::read);
+    }
+    ctor.RegisterArray<std::vector<NewsArticleVM>>();
+    if (auto capture = ctor.RegisterStruct<HubCaptureVM>()) {
+        capture.RegisterMember("image", &HubCaptureVM::image);
+    }
+    ctor.RegisterArray<std::vector<HubCaptureVM>>();
+    if (auto line = ctor.RegisterStruct<HubNewsVM>()) {
+        line.RegisterMember("title", &HubNewsVM::title);
+        line.RegisterMember("date", &HubNewsVM::date);
+        line.RegisterMember("url", &HubNewsVM::url);
+    }
+    ctor.RegisterArray<std::vector<HubNewsVM>>();
+    ctor.Bind("hub_captures", &hubCaptures_);
+    ctor.Bind("hub_capture_count", &hubCaptureCount_);
+    ctor.Bind("hub_has_captures", &hubHasCaptures_);
+    ctor.Bind("hub_news", &hubNews_);
+    ctor.Bind("hub_has_news", &hubHasNews_);
+    ctor.BindEventCallback("open_captures", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+        const auto it = hubCaptureCache_.find(current_.id);
+        if (it != hubCaptureCache_.end() && !it->second.folder.empty() && openFolder_) {
+            openFolder_(it->second.folder);
+        }
+    });
+    ctor.BindEventCallback("open_game_news", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
+        if (!args.empty() && openNewsLink_ && !openNewsLink_(args[0].Get<Rml::String>())) {
+            playSound("ui/deny.wav");
+        }
+    });
+    ctor.Bind("news_open", &newsOpen_);
+    ctor.Bind("news_loading", &newsLoading_);
+    ctor.Bind("news_filter", &newsFilter_);
+    ctor.Bind("news_status", &newsStatus_);
+    ctor.Bind("news_categories", &newsCategories_);
+    ctor.Bind("news_items", &newsItems_);
     if (auto line = ctor.RegisterStruct<MenuCollectionVM>()) {
         line.RegisterMember("index", &MenuCollectionVM::index);
         line.RegisterMember("name", &MenuCollectionVM::name);
@@ -125,6 +211,7 @@ bool HomeViewModel::bind(Rml::Context& context) {
     ctor.Bind("menu_name", &menuName_);
     ctor.Bind("menu_favorite", &menuFavorite_);
     ctor.Bind("menu_hidden", &menuHidden_);
+    ctor.Bind("menu_running", &menuRunning_);
     ctor.Bind("menu_has_folder", &menuHasFolder_);
     ctor.Bind("menu_collections", &menuCollections_);
     ctor.Bind("can_drag", &canDrag_);
@@ -140,7 +227,12 @@ bool HomeViewModel::bind(Rml::Context& context) {
     ctor.Bind("selected", &selected_);
     ctor.Bind("current", &current_);
     ctor.Bind("grid_view", &gridView_);
+    ctor.Bind("row_view", &rowView_);
     ctor.Bind("status", &status_);
+    ctor.Bind("running_id", &runningId_);
+    ctor.Bind("running_name", &runningName_);
+    ctor.BindEventCallback("quit_game", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { quitGame(); });
+    ctor.BindEventCallback("resume", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { resumeGame(); });
     ctor.Bind("sort_label", &sortLabel_);
     ctor.Bind("search_open", &searchOpen_);
     ctor.Bind("query", &query_);
@@ -156,9 +248,9 @@ bool HomeViewModel::bind(Rml::Context& context) {
     ctor.BindEventCallback("set_sort", &HomeViewModel::onSetSort, this);
     ctor.BindEventCallback("roll", &HomeViewModel::onRoll, this);
     ctor.BindEventCallback("set_view", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
-        const bool grid = !args.empty() && args[0].Get<Rml::String>() == "grid";
-        if (grid != gridView_) {
-            toggleView();
+        if (const auto layout = homeLayoutFromKey(args.empty() ? "" : args[0].Get<Rml::String>());
+            layout && *layout != layout_) {
+            setLayout(*layout);
         }
     });
     ctor.BindEventCallback("move", &HomeViewModel::onMove, this);
@@ -183,6 +275,18 @@ bool HomeViewModel::bind(Rml::Context& context) {
     ctor.BindEventCallback("drag_over", &HomeViewModel::onDragOver, this);
     ctor.BindEventCallback("drag_drop", &HomeViewModel::onDragDrop, this);
     ctor.BindEventCallback("drag_end", &HomeViewModel::onDragEnd, this);
+    ctor.BindEventCallback("toggle_news", &HomeViewModel::onToggleNews, this);
+    ctor.BindEventCallback("close_news", &HomeViewModel::onCloseNews, this);
+    ctor.BindEventCallback("set_news_filter", &HomeViewModel::onSetNewsFilter, this);
+    ctor.BindEventCallback("refresh_news", &HomeViewModel::onRefreshNews, this);
+    ctor.BindEventCallback("open_news", &HomeViewModel::onOpenNews, this);
+    ctor.BindEventCallback("save_news", &HomeViewModel::onSaveNews, this);
+    ctor.BindEventCallback("dismiss_news", &HomeViewModel::onDismissNews, this);
+    ctor.BindEventCallback("read_news", &HomeViewModel::onReadNews, this);
+    ctor.BindEventCallback("open_news_page", &HomeViewModel::onOpenNewsPage, this);
+    ctor.BindEventCallback("news_stop", [](Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList&) {
+        event.StopPropagation();
+    });
     // A press inside the menu must not reach the body (which closes the menu).
     ctor.BindEventCallback("menu_stop", [](Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList&) {
         event.StopPropagation();
@@ -190,6 +294,10 @@ bool HomeViewModel::bind(Rml::Context& context) {
     ctor.BindEventCallback("body_mouse", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
         closeMenu();
         closeSortMenu();
+        if (newsOpen_) {
+            newsOpen_ = false;
+            model_.DirtyVariable("news_open");
+        }
     });
     ctor.BindEventCallback("new_collection_blur", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
         stopAddingCollection();
@@ -198,6 +306,16 @@ bool HomeViewModel::bind(Rml::Context& context) {
     model_ = ctor.GetModelHandle();
     searchPlaceholder_ = tr_.tr("nav.search");
     newCollectionPlaceholder_ = tr_.tr("home.new_collection");
+    newsCategories_ = {{"all", tr_.tr("news.category.all")},
+                       {"gaming", tr_.tr("news.category.gaming")},
+                       {"hardware", tr_.tr("news.category.hardware")},
+                       {"comics", tr_.tr("news.category.comics")},
+                       {"anime", tr_.tr("news.category.anime")},
+                       {"films", tr_.tr("news.category.films")},
+                       {"tech", tr_.tr("news.category.tech")},
+                       {"geek", tr_.tr("news.category.geek")},
+                       {"benchmarks", tr_.tr("news.category.benchmarks")},
+    };
     for (const auto& s : kSorts) {
         sortOptions_.push_back(SortOptionVM{s.key, tr_.tr(std::string("home.sort.") + s.key)});
     }
@@ -227,6 +345,7 @@ void HomeViewModel::refresh() {
         }
     }
     sheets_.clear(); // a session or a note may have changed
+    hubAsked_.clear(); // a new capture or news may be there: asked again when shown
     readCollections();
     rebuildList(current_.id);
 }
@@ -300,7 +419,7 @@ void HomeViewModel::rebuildList(const GameId& keepSelected) {
     canDrag_ = sort_ == LibrarySort::MyLayout && query_.empty() && filter_.kind != HomeFilterKind::Hidden;
     updateCurrent();
     showCurrentColour(ambientSeconds(animationLevel_));
-    if (gridView_ && view_ != nullptr) {
+    if (layout_ != HomeLayout::Carousel && view_ != nullptr) {
         view_->revealSelected();
     }
     if (model_) {
@@ -327,12 +446,12 @@ void HomeViewModel::showCurrentColour(float seconds) {
     // once the selection has stayed on a game for a moment.
     if (seconds <= 0.0F) {
         ++backdropTicket_;
-        view_->showBackdrop(currentBackdrop(), 0.0F);
+        showBehind(0.0F);
     } else {
         const int ticket = ++backdropTicket_;
         view_->later(kBackdropRest, [this, ticket, seconds] {
             if (ticket == backdropTicket_ && view_ != nullptr) {
-                view_->showBackdrop(currentBackdrop(), seconds);
+                showBehind(seconds);
             }
         });
     }
@@ -343,8 +462,21 @@ void HomeViewModel::showCurrentColour(float seconds) {
     view_->showAmbient(colorsFor(current_.id, tintLookup_ ? tintLookup_(current_.id) : std::nullopt).accent, seconds);
 }
 
+void HomeViewModel::showBehind(float seconds) {
+    if (view_ == nullptr) {
+        return;
+    }
+    const bool row = layout_ == HomeLayout::Row;
+    view_->showBackdrop(currentBackdrop(), seconds);
+    view_->showZone(row && zoneLookup_ && !current_.id.empty() ? zoneLookup_(current_.id) : std::string(), seconds);
+    if (row) {
+        requestHub(current_.id); // its captures and news, once per game
+    }
+}
+
 std::string HomeViewModel::currentBackdrop() const {
-    return backdropOn_ && bannerLookup_ && !current_.id.empty() ? bannerLookup_(current_.id) : std::string();
+    // The Row view has its own zone, over the player's wallpaper.
+    return layout_ != HomeLayout::Row && backdropOn_ && bannerLookup_ && !current_.id.empty() ? bannerLookup_(current_.id) : std::string();
 }
 
 void HomeViewModel::setSheetShown(bool shown) {
@@ -361,6 +493,9 @@ void HomeViewModel::setSheetShown(bool shown) {
 constexpr float kSheetSlide = 0.35F;
 
 void HomeViewModel::toggleSheet() {
+    if (rowView_) {
+        return; // the Row view has no info panel
+    }
     const bool hide = !sheetOff_;
     if (saveSheet_) {
         saveSheet_(!hide);
@@ -396,9 +531,7 @@ void HomeViewModel::toggleSheet() {
 
 void HomeViewModel::setBackdropEnabled(bool on) {
     backdropOn_ = on;
-    if (view_ != nullptr) {
-        view_->showBackdrop(currentBackdrop(), ambientSeconds(animationLevel_));
-    }
+    showBehind(ambientSeconds(animationLevel_));
 }
 
 void HomeViewModel::onPlay(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
@@ -418,7 +551,9 @@ void HomeViewModel::play(int index) {
             playSound("ui/tap.wav");
         }
         status_ = !result.ok              ? tr_.tr(result.error)
+                  : result.noWindow       ? tr_.tr("home.no_game_window")
                   : result.alreadyRunning ? tr_.tr("home.already_running")
+                  : result.heldBack       ? Rml::String() // the player is being asked
                   : result.openedLauncher ? tr_.tr("home.launcher_opened")
                                           : tr_.tr("home.launching");
         model_.DirtyVariable("status");
@@ -480,6 +615,209 @@ void HomeViewModel::setActivity(const std::string& text) {
     activity_ = text;
     if (model_) {
         model_.DirtyVariable("activity");
+    }
+}
+
+void HomeViewModel::setNewsItems(std::vector<NewsItem> items, bool loading, bool failed) {
+    newsData_ = std::move(items);
+    newsLoading_ = loading;
+    newsLoadedOnce_ = true;
+    newsStatus_ = failed ? tr_.tr("news.refresh_failed")
+                         : (newsData_.empty() && !loading ? tr_.tr("news.empty") : Rml::String());
+    rebuildNewsItems();
+    if (model_) {
+        model_.DirtyVariable("news_loading");
+        model_.DirtyVariable("news_status");
+        model_.DirtyVariable("news_items");
+    }
+}
+
+void HomeViewModel::setNewsImage(const std::string& url, const std::string& path) {
+    const auto item = std::ranges::find(newsData_, url, &NewsItem::url);
+    if (item == newsData_.end()) {
+        return;
+    }
+    item->imagePath = path;
+    rebuildNewsItems();
+    if (model_) {
+        model_.DirtyVariable("news_items");
+    }
+}
+
+void HomeViewModel::setNewsLoading(bool loading) {
+    if (newsLoading_ == loading) {
+        return;
+    }
+    newsLoading_ = loading;
+    if (loading) {
+        newsStatus_.clear();
+    }
+    if (model_) {
+        model_.DirtyVariable("news_loading");
+        model_.DirtyVariable("news_status");
+    }
+}
+
+void HomeViewModel::rebuildNewsItems() {
+    newsItems_.clear();
+    constexpr std::size_t kMaxVisible = 7;
+    for (const auto& item : newsData_) {
+        if (item.dismissed || (newsFilter_ != "all" &&
+            std::ranges::none_of(item.categories, [this](NewsCategory category) {
+                return newsCategoryKey(category) == newsFilter_;
+            }))) {
+            continue;
+        }
+        newsItems_.push_back(
+            NewsArticleVM{item.title, item.source, item.published, item.language == "fr" ? "FR" : "EN", item.url,
+                          imageDecorator(item.imagePath), item.saved, item.read});
+        if (newsItems_.size() == kMaxVisible) {
+            break;
+        }
+    }
+}
+
+void HomeViewModel::onToggleNews(Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList&) {
+    event.StopPropagation();
+    newsOpen_ = !newsOpen_;
+    playSound("ui/tap.wav");
+    model_.DirtyVariable("news_open");
+    if (newsOpen_) {
+        if (!newsLoadedOnce_ && loadNews_) {
+            newsLoadedOnce_ = true;
+            setNewsLoading(true);
+            loadNews_();
+        } else if (!newsLoadedOnce_) {
+            newsLoadedOnce_ = true;
+            newsStatus_ = tr_.tr("news.demo");
+            model_.DirtyVariable("news_status");
+        }
+        if (refreshNews_) {
+            setNewsLoading(true);
+            refreshNews_();
+        }
+    }
+}
+
+void HomeViewModel::onCloseNews(Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList&) {
+    event.StopPropagation();
+    closeNews();
+}
+
+bool HomeViewModel::closeNews() {
+    if (!newsOpen_) {
+        return false;
+    }
+    newsOpen_ = false;
+    model_.DirtyVariable("news_open");
+    return true;
+}
+
+void HomeViewModel::onSetNewsFilter(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
+    if (args.empty()) {
+        return;
+    }
+    const Rml::String key = args[0].Get<Rml::String>();
+    if (std::ranges::find(newsCategories_, key, &NewsCategoryVM::key) == newsCategories_.end() ||
+        key == newsFilter_) {
+        return;
+    }
+    newsFilter_ = key;
+    rebuildNewsItems();
+    model_.DirtyVariable("news_filter");
+    model_.DirtyVariable("news_items");
+}
+
+void HomeViewModel::onRefreshNews(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+    if (newsLoading_) {
+        return;
+    }
+    if (refreshNews_) {
+        setNewsLoading(true);
+        refreshNews_();
+    }
+}
+
+void HomeViewModel::onOpenNews(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
+    if (args.empty() || !openNewsLink_) {
+        return;
+    }
+    if (!openNewsLink_(args[0].Get<Rml::String>())) {
+        newsStatus_ = tr_.tr("news.open_failed");
+        model_.DirtyVariable("news_status");
+    }
+}
+
+void HomeViewModel::onSaveNews(Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList& args) {
+    event.StopPropagation();
+    if (args.empty() || !newsArticleAction_) {
+        return;
+    }
+    const std::string url = args[0].Get<Rml::String>();
+    if (!newsArticleAction_(url, NewsArticleAction::ToggleSaved)) {
+        newsStatus_ = tr_.tr("news.action_failed");
+        model_.DirtyVariable("news_status");
+        return;
+    }
+    if (const auto item = std::ranges::find(newsData_, url, &NewsItem::url); item != newsData_.end()) {
+        item->saved = !item->saved;
+        if (item->saved) {
+            item->dismissed = false;
+        }
+    }
+    rebuildNewsItems();
+    model_.DirtyVariable("news_items");
+}
+
+void HomeViewModel::onDismissNews(Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList& args) {
+    event.StopPropagation();
+    if (args.empty() || !newsArticleAction_) {
+        return;
+    }
+    const std::string url = args[0].Get<Rml::String>();
+    if (!newsArticleAction_(url, NewsArticleAction::NotInterested)) {
+        newsStatus_ = tr_.tr("news.action_failed");
+        model_.DirtyVariable("news_status");
+        return;
+    }
+    if (const auto item = std::ranges::find(newsData_, url, &NewsItem::url); item != newsData_.end()) {
+        item->dismissed = true;
+        item->saved = false;
+    }
+    rebuildNewsItems();
+    model_.DirtyVariable("news_items");
+}
+
+void HomeViewModel::onReadNews(Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList& args) {
+    event.StopPropagation();
+    if (args.empty() || !newsArticleAction_ || !openNewsLink_) {
+        return;
+    }
+    const std::string url = args[0].Get<Rml::String>();
+    if (!newsArticleAction_(url, NewsArticleAction::MarkRead)) {
+        newsStatus_ = tr_.tr("news.action_failed");
+        model_.DirtyVariable("news_status");
+        return;
+    }
+    if (const auto item = std::ranges::find(newsData_, url, &NewsItem::url); item != newsData_.end()) {
+        item->read = true;
+    }
+    rebuildNewsItems();
+    model_.DirtyVariable("news_items");
+    if (!openNewsLink_(url)) {
+        newsStatus_ = tr_.tr("news.open_failed");
+        model_.DirtyVariable("news_status");
+    }
+}
+
+void HomeViewModel::onOpenNewsPage(Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList&) {
+    event.StopPropagation();
+    if (navigator_ != nullptr) {
+        if (view_ != nullptr) {
+            view_->afterNextUpdate([navigator = navigator_] { navigator->show(Screen::ActuGeek); });
+        } else {
+            navigator_->show(Screen::ActuGeek);
+        }
     }
 }
 
@@ -576,6 +914,7 @@ void HomeViewModel::openMenu(int index, float x, float y, bool atSelectedCard) {
     menuName_ = menuGame_.name;
     menuFavorite_ = menuGame_.favorite;
     menuHidden_ = menuGame_.hidden;
+    menuRunning_ = !runningId_.empty() && menuGame_.id == runningId_;
     menuHasFolder_ = !menuGame_.installDir.empty() && openFolder_ != nullptr;
     menuCollections_.clear();
     menuCollectionIds_.clear();
@@ -611,6 +950,10 @@ void HomeViewModel::onMenuAction(Rml::DataModelHandle, Rml::Event&, const Rml::V
         const auto it = std::ranges::find(list_, game.id, &Game::id);
         if (it != list_.end()) {
             play(static_cast<int>(it - list_.begin()));
+        }
+    } else if (action == "quit") {
+        if (game.id == runningId_) { // it may have ended while the menu was open
+            quitGame();
         }
     } else if (action == "page") {
         if (navigator_ != nullptr) {
@@ -740,6 +1083,43 @@ void HomeViewModel::select(int index) {
     dirtySelection();
 }
 
+void HomeViewModel::setRunningGame(const GameId& id) {
+    const auto game = library_.find(id);
+    runningId_ = id;
+    runningName_ = game ? game->name : Rml::String();
+    status_.clear(); // "Launching…" is over
+    if (model_) {
+        model_.DirtyVariable("running_id");
+        model_.DirtyVariable("running_name");
+        model_.DirtyVariable("status");
+    }
+}
+
+void HomeViewModel::selectGame(const GameId& id) {
+    const auto it = std::ranges::find(games_, id, &GameCardVM::id);
+    if (it != games_.end()) {
+        select(static_cast<int>(it - games_.begin()));
+        if (view_ != nullptr) {
+            view_->revealSelected();
+        }
+    }
+}
+
+void HomeViewModel::quitGame() {
+    if (!runningId_.empty() && quitGame_) {
+        quitGame_(runningId_);
+    }
+}
+
+void HomeViewModel::resumeGame() {
+    if (runningId_.empty() || launch_.resume(runningId_)) {
+        return;
+    }
+    playSound("ui/deny.wav");
+    status_ = tr_.tr("home.no_game_window");
+    model_.DirtyVariable("status");
+}
+
 void HomeViewModel::moveSelection(int delta) { select(selected_ + delta); }
 
 void HomeViewModel::repeatMove(int delta) {
@@ -752,16 +1132,28 @@ void HomeViewModel::repeatMove(int delta) {
         return;
     }
     const bool repeating = since < std::chrono::milliseconds(150);
+    // A run through the games (a held key, or the controller's D-pad held: one move every 170 ms,
+    // slow enough for the normal motion of the cards): the tiles of the Row keep one size.
+    const bool running = since < std::chrono::milliseconds(250);
     lastMove_ = now;
     if (repeating != fast_) {
         fast_ = repeating;
         model_.DirtyVariable("fast");
     }
+    if (running != running_) {
+        running_ = running;
+        model_.DirtyVariable("running");
+    }
     moveSelection(delta);
-    if (fast_ && view_ != nullptr) {
+    if (running_ && view_ != nullptr) {
         const int ticket = ++fastTicket_;
-        view_->later(0.25F, [this, ticket] { // the key was released: back to the normal motion
-            if (ticket == fastTicket_ && fast_) {
+        view_->later(0.3F, [this, ticket] { // released: back to the normal motion
+            if (ticket != fastTicket_ || !running_) {
+                return;
+            }
+            running_ = false;
+            model_.DirtyVariable("running"); // the game where the run stopped grows
+            if (fast_) {
                 fast_ = false;
                 model_.DirtyVariable("fast");
             }
@@ -778,7 +1170,7 @@ void HomeViewModel::setAnimationLevel(AnimationLevel level) {
 }
 
 void HomeViewModel::dirtySelection() {
-    if (gridView_ && view_ != nullptr) {
+    if (layout_ != HomeLayout::Carousel && view_ != nullptr) {
         view_->revealSelected();
     }
     if (model_) {
@@ -1040,12 +1432,32 @@ HomeSheetVM HomeViewModel::sheetFor(const Game& game) {
     if (const auto last = sessions_.lastSession(game.id)) {
         const int days = daysBetween(last->end, Clock::now());
         sheet.last = days == 0 ? tr_.tr("home.today_short") : std::format("{} {}", days, tr_.tr("home.days_short"));
+        sheet.lastAgo = ago(last->end);
+        const Units units{tr_.tr("units.hour"), tr_.tr("units.minute"), tr_.tr("units.gigabyte"), tr_.tr("units.megabyte")};
+        sheet.lastDuration = fillValue(tr_.tr("hub.played_for"), "duration", formatDuration(last->duration(), units));
         if (last->averageFps) {
             sheet.fps = std::format("{:.0f}", *last->averageFps);
             sheet.steady = steadyFrames(*last->averageFps, last->onePercentLowFps);
+            sheet.lastFps = fillValue(tr_.tr("hub.fps_average"), "fps", sheet.fps);
         }
     } else {
         sheet.last = tr_.tr("game.never");
+        sheet.lastAgo = tr_.tr("game.never");
+    }
+    // Copies of the saves (the newest first or not: the latest date is looked for).
+    if (storage_ != nullptr) {
+        const auto copies = storage_->saveCopiesFor(game.id);
+        if (copies.empty()) {
+            sheet.saves = tr_.tr("hub.no_copy");
+        } else {
+            sheet.saves = fillValue(tr_.tr(copies.size() == 1 ? "hub.one_copy" : "hub.copies"), "count",
+                                    std::to_string(copies.size()));
+            auto newest = copies.front().createdAt;
+            for (const auto& copy : copies) {
+                newest = std::max(newest, copy.createdAt);
+            }
+            sheet.lastSave = fillValue(tr_.tr("hub.latest_copy"), "when", ago(newest));
+        }
     }
     sheets_.emplace(game.id, sheet);
     return sheet;
@@ -1117,19 +1529,84 @@ void HomeViewModel::updateCurrent() {
     current_ = games_.empty() ? GameCardVM{} : games_[static_cast<std::size_t>(selected_)];
     sheet_ = games_.empty() ? HomeSheetVM{} : sheetFor(list_[static_cast<std::size_t>(selected_)]);
     counter_ = formatCounter(selected_ + 1, static_cast<int>(games_.size()));
+    showHub();
+}
+
+std::string HomeViewModel::ago(std::chrono::system_clock::time_point when) const {
+    const int days = daysBetween(when, Clock::now());
+    return days <= 0 ? tr_.tr("hub.today") : fillValue(tr_.tr("hub.days_ago"), "days", std::to_string(days));
+}
+
+void HomeViewModel::requestHub(const GameId& id) {
+    if (!hubRequest_ || hubAsked_.contains(id)) {
+        return;
+    }
+    if (const auto game = library_.find(id)) {
+        hubAsked_[id] = true;
+        hubRequest_(*game);
+    }
+}
+
+void HomeViewModel::setHubCaptures(const GameId& id, std::vector<std::string> thumbnailsUtf8, std::size_t total,
+                                   std::filesystem::path folder) {
+    hubCaptureCache_[id] = HubCaptures{std::move(thumbnailsUtf8), total, std::move(folder)};
+    if (id == current_.id) {
+        showHub();
+    }
+}
+
+void HomeViewModel::setHubNews(const GameId& id, std::vector<HubNewsLine> news) {
+    hubNewsCache_[id] = std::move(news);
+    if (id == current_.id) {
+        showHub();
+    }
+}
+
+void HomeViewModel::showHub() {
+    hubCaptures_.clear();
+    hubNews_.clear();
+    hubCaptureCount_.clear();
+    if (const auto it = hubCaptureCache_.find(current_.id); it != hubCaptureCache_.end()) {
+        for (const auto& file : it->second.thumbnails) {
+            hubCaptures_.push_back(HubCaptureVM{cardDecorator(current_.id, file)});
+        }
+        hubCaptureCount_ = fillValue(tr_.tr(it->second.total == 1 ? "hub.one_capture" : "hub.capture_count"), "count",
+                                     std::to_string(it->second.total));
+    }
+    if (const auto it = hubNewsCache_.find(current_.id); it != hubNewsCache_.end()) {
+        for (std::size_t i = 0; i < it->second.size() && i < 2; ++i) {
+            const auto& line = it->second[i];
+            hubNews_.push_back(HubNewsVM{line.title, line.date.time_since_epoch().count() == 0 ? Rml::String() : ago(line.date),
+                                         line.url});
+        }
+    }
+    hubHasCaptures_ = !hubCaptures_.empty();
+    hubHasNews_ = !hubNews_.empty();
+    if (model_) {
+        for (const char* name : {"hub_captures", "hub_capture_count", "hub_has_captures", "hub_news", "hub_has_news"}) {
+            model_.DirtyVariable(name);
+        }
+    }
 }
 
 void HomeViewModel::onToggleView(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
     toggleView();
 }
 
-void HomeViewModel::toggleView() {
-    gridView_ = !gridView_;
+void HomeViewModel::toggleView() { setLayout(nextHomeLayout(layout_)); }
+
+void HomeViewModel::setLayout(HomeLayout layout) {
+    layout_ = layout;
+    gridView_ = layout == HomeLayout::Grid;
+    rowView_ = layout == HomeLayout::Row;
     playSound("ui/switch.wav");
-    if (gridView_ && view_ != nullptr) {
+    if (layout != HomeLayout::Carousel && view_ != nullptr) {
         view_->revealSelected();
     }
+    ++backdropTicket_; // a picture waiting was for the layout before
+    showBehind(ambientSeconds(animationLevel_));
     model_.DirtyVariable("grid_view");
+    model_.DirtyVariable("row_view");
 }
 
 } // namespace hurbex

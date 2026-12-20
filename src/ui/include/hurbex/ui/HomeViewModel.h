@@ -10,6 +10,7 @@
 // are computed by the library service (LibraryQuery.h), not here.
 
 #include "hurbex/launch/LaunchService.h"
+#include "hurbex/core/News.h"
 #include "hurbex/library/GameSettings.h"
 #include "hurbex/library/LibraryQuery.h"
 #include "hurbex/library/LibraryService.h"
@@ -19,6 +20,7 @@
 #include "hurbex/ui/GameColor.h"
 #include "hurbex/ui/GameInfo.h"
 #include "hurbex/ui/HomeFilter.h"
+#include "hurbex/ui/HomeLayout.h"
 #include "hurbex/ui/HomeSheet.h"
 #include "hurbex/ui/Navigator.h"
 #include "hurbex/ui/Translator.h"
@@ -80,6 +82,12 @@ struct HomeSheetVM {
     bool steady = true;    // the last session had no big stutters (HomeSheet.h)
     Rml::String description;            // short description (IGDB), empty when unknown
     std::vector<SheetGenreVM> genres;   // "PLATFORM", "ADVENTURE" (two at most)
+    // The hub of the Row view (activity cards), in words ready to show.
+    Rml::String lastAgo;       // "3 days ago", "today", "never"
+    Rml::String lastDuration;  // "1 h 40 min played", empty when never played
+    Rml::String lastFps;       // "94 FPS on average", empty when not measured
+    Rml::String saves;         // "3 copies", "No copy yet"
+    Rml::String lastSave;      // "latest 2 days ago", empty when none
 };
 
 // One choice of the sort menu.
@@ -97,7 +105,9 @@ public:
     // The selected game's banner behind everything (mockup screen LogoKeyArt), faded in over
     // `seconds`; "" = no picture (the colour alone).
     virtual void showBackdrop(const std::string& bannerUtf8, float seconds) = 0;
-    // Scrolls the grid so that the selected card is visible.
+    // Row view: the chosen game's picture in its zone, fading into the wallpaper; "" = none.
+    virtual void showZone(const std::string& pictureUtf8, float seconds) = 0;
+    // Scrolls the grid (or the row) so that the selected card is visible.
     virtual void revealSelected() = 0;
     // Gives (true) or removes (false) the keyboard focus to the search box.
     virtual void focusSearch(bool focus) = 0;
@@ -134,6 +144,41 @@ struct FilterChipVM {
     Rml::String name;
 };
 
+// The hub of the Row view: one capture of the chosen game (its thumbnail, an RCSS decorator).
+struct HubCaptureVM {
+    Rml::String image;
+};
+
+// The hub of the Row view: one news item of the chosen game.
+struct HubNewsVM {
+    Rml::String title;
+    Rml::String date; // "3 days ago"
+    Rml::String url;
+};
+
+// A news item given by src/app (Steam's API) to the hub.
+struct HubNewsLine {
+    std::string title;
+    std::string url;
+    std::chrono::system_clock::time_point date{};
+};
+
+struct NewsCategoryVM {
+    Rml::String key;
+    Rml::String label;
+};
+
+struct NewsArticleVM {
+    Rml::String title;
+    Rml::String source;
+    Rml::String date;
+    Rml::String language;
+    Rml::String url;
+    Rml::String image;
+    bool saved = false;
+    bool read = false;
+};
+
 class HomeViewModel {
 public:
     HomeViewModel(LibraryService& library, LaunchService& launch, SessionService& sessions, const Translator& tr);
@@ -163,8 +208,16 @@ public:
     void setReflectionLookup(std::function<std::string(const GameId&)> lookup) { reflectionLookup_ = std::move(lookup); }
     // The tint of a game's cover (CoverTint.h): the ambient colour and the card reflection.
     void setTintLookup(std::function<std::optional<Rgb>(const GameId&)> lookup) { tintLookup_ = std::move(lookup); }
+    // The hub of the Row view asks src/app for the chosen game's captures and news (slow: disk and
+    // network); the answers come back with setHubCaptures / setHubNews, on the UI thread.
+    void setHubRequest(std::function<void(const Game&)> request) { hubRequest_ = std::move(request); }
+    void setHubCaptures(const GameId& id, std::vector<std::string> thumbnailsUtf8, std::size_t total,
+                        std::filesystem::path folder);
+    void setHubNews(const GameId& id, std::vector<HubNewsLine> news);
     // The banner file of a game (UTF-8, "" when it has none): the picture behind Home.
     void setBannerLookup(std::function<std::string(const GameId&)> lookup) { bannerLookup_ = std::move(lookup); }
+    // The picture of the Row view's zone (UTF-8, "" = none).
+    void setZoneLookup(std::function<std::string(const GameId&)> lookup) { zoneLookup_ = std::move(lookup); }
     // The "Game picture behind Home" setting (Settings > Look); on by default.
     void setBackdropEnabled(bool on);
     // Home's info panel (the sheet on the left): shown at start or not, without animation.
@@ -172,6 +225,18 @@ public:
     // Hides or shows it again (I, L3, the toolbar button): it slides out and the carousel takes
     // the whole width, or the other way round. The new state goes to the saver.
     void toggleSheet();
+    // The game that runs now ("" = none): its card says so, its button becomes "Resume", and a
+    // pill in the toolbar goes back to it.
+    void setRunningGame(const GameId& id);
+    [[nodiscard]] const GameId& runningGame() const { return runningId_; }
+    // Chooses this game when it is in the list shown.
+    void selectGame(const GameId& id);
+    // Back to the running game; tells the player when its window cannot be found.
+    void resumeGame();
+    // "Close the game", on the running one: asks the player (SwitchGameViewModel).
+    void setQuitGame(std::function<void(const GameId&)> quit) { quitGame_ = std::move(quit); }
+    // The next view of the games: carousel, grid, row (V, R3).
+    void toggleView();
     void setSheetSaver(std::function<void(bool shown)> save) { saveSheet_ = std::move(save); }
     // What Hurbex is busy with ("Scanning your games…"), shown in the toolbar; empty = nothing.
     void setActivity(const std::string& text);
@@ -179,10 +244,24 @@ public:
     // (always in the carousel), so Up leaves the games for the toolbar.
     [[nodiscard]] bool menuOpen() const { return menuOpen_; }
     [[nodiscard]] bool atTopRow() const;
+    [[nodiscard]] HomeLayout layout() const { return layout_; }
+    // Circle / B: closes the news panel. False when it was not open.
+    bool closeNews();
     // Description and genres found online (IGDB); optional.
     void setInfoLookup(std::function<GameInfo(const GameId&)> lookup) { infoLookup_ = std::move(lookup); }
     // Shows the list of all keyboard shortcuts (Settings, Shortcuts section); optional.
     void setOpenShortcuts(std::function<void()> open) { openShortcuts_ = std::move(open); }
+    void setNewsActions(std::function<void()> load, std::function<void()> refresh,
+                        std::function<bool(const std::string&)> openLink,
+                        std::function<bool(const std::string&, NewsArticleAction)> articleAction) {
+        loadNews_ = std::move(load);
+        refreshNews_ = std::move(refresh);
+        openNewsLink_ = std::move(openLink);
+        newsArticleAction_ = std::move(articleAction);
+    }
+    void setNewsItems(std::vector<NewsItem> items, bool loading, bool failed);
+    void setNewsLoading(bool loading);
+    void setNewsImage(const std::string& url, const std::string& path);
 
     // Shows the games of this filter ("all", "favorites", "hidden", "c:12"), e.g. from Settings.
     void showFilter(const std::string& key);
@@ -226,10 +305,27 @@ private:
     void onNewCollectionKey(Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList& args);
     void onRoll(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
     void onMove(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
+    void onToggleNews(Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList& args);
+    void onCloseNews(Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList& args);
+    void onSetNewsFilter(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
+    void onRefreshNews(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
+    void onOpenNews(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
+    void onSaveNews(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
+    void onDismissNews(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
+    void onReadNews(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
+    void onOpenNewsPage(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
 
     void play(int index);
+    Rml::String runningId_, runningName_;
+    bool menuRunning_ = false; // the card menu is the running game's
+    void quitGame();
+    std::function<void(const GameId&)> quitGame_;
     void select(int index);
-    void toggleView();
+    void setLayout(HomeLayout layout);
+    void showBehind(float seconds); // the picture behind Home, for the layout shown
+    void requestHub(const GameId& id);
+    void showHub();
+    [[nodiscard]] std::string ago(std::chrono::system_clock::time_point when) const;
     void openSearch();
     void closeSearch();
     void rebuildList(const GameId& keepSelected);
@@ -247,6 +343,7 @@ private:
     void diceDone();
     void showToast(const Rml::String& text);
     [[nodiscard]] HomeSheetVM sheetFor(const Game& game);
+    void rebuildNewsItems();
 
     LibraryService& library_;
     LaunchService& launch_;
@@ -259,7 +356,9 @@ private:
     GameStatsById stats_;       // playtime and last session of every game
     GameCardVM current_;        // copie du jeu choisi (affiché en grand)
     int selected_ = 0;
-    bool gridView_ = false;     // V : carrousel <-> grille
+    HomeLayout layout_ = HomeLayout::Carousel; // V: carousel -> grid -> row
+    bool gridView_ = false;     // layout_ == Grid, for the RML
+    bool rowView_ = false;      // layout_ == Row, for the RML
     Rml::String status_;        // message bref (« Lancement de… »)
     LibrarySort sort_ = LibrarySort::MyLayout;
     Rml::String sortLabel_;     // translated name of the current sort
@@ -279,18 +378,32 @@ private:
     Rml::String toast_;         // short message at the bottom ("The dice chose…")
     int toastTicket_ = 0;
     std::function<void()> openShortcuts_;
+    std::function<void()> loadNews_;
+    std::function<void()> refreshNews_;
+    std::function<bool(const std::string&)> openNewsLink_;
+    std::function<bool(const std::string&, NewsArticleAction)> newsArticleAction_;
+    std::vector<NewsItem> newsData_;
+    std::vector<NewsArticleVM> newsItems_;
+    std::vector<NewsCategoryVM> newsCategories_;
+    Rml::String newsFilter_ = "all";
+    Rml::String newsStatus_;
+    bool newsOpen_ = false;
+    bool newsLoading_ = false;
+    bool newsLoadedOnce_ = false;
     std::function<std::string(const GameId&)> coverLookup_;
     std::function<std::string(const GameId&)> reflectionLookup_;
     std::function<std::optional<Rgb>(const GameId&)> tintLookup_;
     std::function<std::string(const GameId&)> bannerLookup_;
+    std::function<std::string(const GameId&)> zoneLookup_;
     bool backdropOn_ = true;
     int backdropTicket_ = 0; // the last background asked: an older one waiting is dropped
-    [[nodiscard]] std::string currentBackdrop() const; // banner of the selected game, or "" 
+    [[nodiscard]] std::string currentBackdrop() const; // banner of the selected game, or ""
     std::function<GameInfo(const GameId&)> infoLookup_;
     Rml::String activity_;
     // Held arrow key (repeatMove): time of the last move, fast motion on, and its end.
     std::chrono::steady_clock::time_point lastMove_{};
     bool fast_ = false;
+    bool running_ = false;      // a run through the games is going on: the Row's tiles keep one size
     int fastTicket_ = 0;
     KonamiCode konami_;      // easter egg: the Konami code toggles the retro mode
     bool retro_ = false;
@@ -337,6 +450,20 @@ private:
         }
     }
     GameId shownColourOf_;      // game whose colour is currently on the ambient background
+    // Hub of the Row view: captures and news of each game asked once (until refresh()).
+    struct HubCaptures {
+        std::vector<std::string> thumbnails;
+        std::size_t total = 0;
+        std::filesystem::path folder;
+    };
+    std::function<void(const Game&)> hubRequest_;
+    std::map<GameId, HubCaptures> hubCaptureCache_;
+    std::map<GameId, std::vector<HubNewsLine>> hubNewsCache_;
+    std::map<GameId, bool> hubAsked_;
+    std::vector<HubCaptureVM> hubCaptures_;
+    std::vector<HubNewsVM> hubNews_;
+    Rml::String hubCaptureCount_;
+    bool hubHasCaptures_ = false, hubHasNews_ = false;
 };
 
 } // namespace hurbex

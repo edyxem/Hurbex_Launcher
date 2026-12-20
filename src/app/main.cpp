@@ -4,6 +4,12 @@
 // 3. Boucle : attend un événement Windows (0 % CPU au repos), met à jour, dessine.
 
 #include "BackgroundQueue.h"
+#include "Intro.h"
+#include "hurbex/adapters/MfVideoPlayer.h"
+#include "hurbex/ui/ElementFadedPicture.h"
+#include "hurbex/ui/ElementVideo.h"
+#include "hurbex/hub/Captures.h"
+#include "hurbex/hub/SteamNews.h"
 #include "Splash.h"
 #include "Bench.h"
 #include "Composition.h"
@@ -14,10 +20,12 @@
 #include "hurbex/adapters/AppPaths.h"
 #include "hurbex/adapters/FilePicker.h"
 #include "hurbex/adapters/WinHttpNetwork.h"
+#include "hurbex/adapters/XmlRssParser.h"
 #include "hurbex/adapters/EcdsaSignatureCheck.h"
 #include "hurbex/update/UpdateService.h"
 #include "hurbex/metadata/GalleryService.h"
 #include "hurbex/metadata/MetadataService.h"
+#include "hurbex/news/NewsService.h"
 #include "hurbex/adapters/ShareCardRenderer.h"
 #include "hurbex/adapters/WicImageDecoder.h"
 #include "hurbex/adapters/SoundPlayer.h"
@@ -37,8 +45,10 @@
 #include "hurbex/ui/GameSleep.h"
 #include "hurbex/ui/GameViewModel.h"
 #include "hurbex/ui/GamepadNavigation.h"
+#include "hurbex/ui/SwitchGameViewModel.h"
 #include "hurbex/ui/InputMode.h"
 #include "hurbex/ui/HomeViewModel.h"
+#include "hurbex/ui/ActuGeekViewModel.h"
 #include "hurbex/ui/InterfaceSize.h"
 #include "hurbex/ui/NavViewModel.h"
 #include "hurbex/ui/NotificationsViewModel.h"
@@ -49,6 +59,7 @@
 #include "hurbex/ui/ScreenHost.h"
 #include "hurbex/ui/SettingValues.h"
 #include "hurbex/ui/SettingsViewModel.h"
+#include "hurbex/ui/StoreViewModel.h"
 #include "hurbex/ui/VisualsViewModel.h"
 #include "hurbex/ui/WelcomeViewModel.h"
 #include "hurbex/ui/WindowBarViewModel.h"
@@ -73,9 +84,11 @@
 #include <filesystem>
 #include <chrono>
 #include <format>
+#include <fstream>
 #include <memory>
 #include <optional>
 #include <string_view>
+#include <unordered_set>
 
 namespace {
 
@@ -119,7 +132,7 @@ bool onKeyDown(Rml::Context* context, Rml::Input::KeyIdentifier key, int modifie
         }
         return false;
     }
-    // Esc on Statistics, Profile and Settings: back to the previous screen, like the game page
+    // Esc on Statistics, Store, Profile and Settings: back to the previous screen, like the game page
     // (which handles its keys itself). Not while the palette is open (Esc closes it) or while
     // the player types in a text box (Esc belongs to the box).
     if (key == Rml::Input::KI_ESCAPE && g_shortcuts.navigator != nullptr &&
@@ -127,7 +140,9 @@ bool onKeyDown(Rml::Context* context, Rml::Input::KeyIdentifier key, int modifie
         const hurbex::Screen screen = g_shortcuts.navigator->current();
         const Rml::Element* focus = context->GetFocusElement();
         const bool typing = focus != nullptr && (focus->GetTagName() == "input" || focus->GetTagName() == "textarea");
-        if (!typing && (screen == hurbex::Screen::Stats || screen == hurbex::Screen::Profile ||
+        if (!typing && (screen == hurbex::Screen::Stats || screen == hurbex::Screen::Store ||
+                        screen == hurbex::Screen::ActuGeek ||
+                        screen == hurbex::Screen::Profile ||
                         screen == hurbex::Screen::Settings)) {
             g_shortcuts.navigator->show(hurbex::parentScreen(screen));
             return false;
@@ -291,9 +306,10 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     // showcase (they have real pictures: the background behind Home is measured too).
     // --showcase: well-known real games for the website screenshots (docs/website-screenshots.md).
     const bool bench = hasArgument(arguments, "--bench");
+    const bool demo = hasArgument(arguments, "--demo");
     const bool showcase = hasArgument(arguments, "--showcase");
     const auto mode = bench && showcase                           ? hurbex::LibraryMode::Showcase
-                      : (bench || hasArgument(arguments, "--demo")) ? hurbex::LibraryMode::Demo
+                      : (bench || demo) ? hurbex::LibraryMode::Demo
                       : showcase                                  ? hurbex::LibraryMode::Showcase
                                                                   : hurbex::LibraryMode::Real;
     const auto exeDir = hurbex::paths::executableDir();
@@ -351,6 +367,20 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     // no font, so it comes before them. Not in the benchmark (its first frame is the home screen).
     const auto savedAnimations = hurbex::parseAnimationLevel(
         app.storage->setting(std::string(hurbex::kAnimationSettingKey)).value_or(windowsAnimationsOff() ? "none" : "full"));
+    hurbex::registerFadedPictureElement(); // <faded-picture> of home.rml
+    // Intro video (Intro.h), before the logo: at every start, skipped by any press, turned off in
+    // Settings; its sound follows "Interface sounds". Never in the benchmark.
+    if (!bench && hurbex::settings::readSwitch(app.storage->setting(std::string(hurbex::settings::kIntro)), true)) {
+        hurbex::registerVideoElement();
+        hurbex::MfVideoPlayer introPlayer;
+        const bool introSound = hurbex::settings::readSwitch(app.storage->setting(std::string(hurbex::settings::kSounds)), true);
+        if (!hurbex::app::playIntro(*context, (exeDir / "ui" / "screens" / "intro.rml").string(),
+                                    exeDir / "assets" / "video" / "intro.mp4", introSound, introPlayer)) {
+            Rml::Shutdown(); // the window was closed during the intro
+            Backend::Shutdown();
+            return 0;
+        }
+    }
     hurbex::Splash splash;
     if (!bench) {
         splash.show(*context, (exeDir / "ui" / "screens" / "splash.rml").string(), savedAnimations);
@@ -403,6 +433,24 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     hurbex::SoundPlayer sounds(exeDir / "assets" / "sfx", exeDir / "assets" / "music");
     namespace keys = hurbex::settings;
     const auto settingOf = [&app](std::string_view key) { return app.storage->setting(std::string(key)); };
+    const auto wallpaperDir = hurbex::paths::dataDir() / "wallpapers";
+    const auto wallpaperFile = [&wallpaperDir](std::string_view id) {
+        return hurbex::settings::validWallpaperId(id)
+                   ? wallpaperDir / ("home-" + std::string(id) + ".tga")
+                   : std::filesystem::path{};
+    };
+    const std::string savedWallpaper = settingOf(keys::kHomeWallpaper).value_or("");
+    const auto savedWallpaperFile = wallpaperFile(savedWallpaper);
+    if (!savedWallpaperFile.empty()) {
+        std::error_code ec;
+        if (std::filesystem::is_regular_file(savedWallpaperFile, ec)) {
+            homeView.setWallpaper(hurbex::pathToUtf8(savedWallpaperFile));
+        } else if (!ec) {
+            app.storage->setSetting(std::string(keys::kHomeWallpaper), "");
+        }
+    } else if (!savedWallpaper.empty()) {
+        app.storage->setSetting(std::string(keys::kHomeWallpaper), "");
+    }
     sounds.setEnabled(!bench && keys::readSwitch(settingOf(keys::kSounds), true));
     sounds.setVolume(static_cast<float>(keys::readVolume(settingOf(keys::kVolume))) / 100.0F);
     // Menu background music (assets/music/menu.ogg, streamed, looped). Setting "ui.music". Never in
@@ -420,12 +468,53 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     screens.setMotion(&motion);
     hurbex::NavViewModel nav(screens, translator);
     nav.bind(*context);
-    screens.setHeader(context->LoadDocument(screenFile("header.rml")));
+    const auto updateSystemStatus = [&nav, &app, &translator] {
+        const auto now = std::chrono::system_clock::now();
+        const auto formatted = hurbex::formatDateTime(now, translator.tr("app.locale"));
+        const auto battery = app.system.batteryStatus();
+        std::string batteryText;
+        if (battery) {
+            batteryText = translator.tr("status.battery") + " " + std::to_string(battery->percent) +
+                          (hurbex::isFrench(translator.tr("app.locale")) ? " %" : "%");
+        }
+        nav.setSystemStatus(formatted.substr(11), formatted.substr(0, 10), batteryText, battery.has_value(),
+                            battery.has_value() && battery->charging);
+    };
+    updateSystemStatus();
+    auto lastStatusMinute = std::chrono::floor<std::chrono::minutes>(std::chrono::system_clock::now());
+    Rml::ElementDocument* headerDoc = context->LoadDocument(screenFile("header.rml"));
+    screens.setHeader(headerDoc);
     screens.add(hurbex::Screen::Home, doc);
     screens.onScreenChanged([&sounds](hurbex::Screen) { sounds.play("ui/enter.wav"); });
 
-    // Game page. Disk work (folder size, save copies) runs on the background queue.
+    hurbex::StoreActions storeActions;
+    storeActions.rescan = [&app, &home](std::function<void()> done) {
+        app.refreshLibraryInBackground([&home, done] {
+            home.refresh();
+            done();
+        });
+    };
+    hurbex::StoreViewModel storePage(*app.storage, app.system, translator, std::move(storeActions));
+    storePage.bind(*context);
+    storePage.refresh();
+    screens.add(hurbex::Screen::Store, context->LoadDocument(screenFile("store.rml")));
+
+    hurbex::XmlRssParser newsParser;
+    std::unique_ptr<hurbex::NewsService> news;
     hurbex::BackgroundQueue background(dispatcher);
+    std::optional<hurbex::ActuGeekViewModel> actuGeekPage;
+    hurbex::WinHttpNetwork network;
+    news = std::make_unique<hurbex::NewsService>(network, newsParser, *app.storage);
+    actuGeekPage.emplace(*app.storage, *news, translator);
+    actuGeekPage->bind(*context);
+    screens.add(hurbex::Screen::ActuGeek, context->LoadDocument(screenFile("actu-geek.rml")));
+    screens.onScreenChanged([&actuGeekPage](hurbex::Screen s) {
+        if (s == hurbex::Screen::ActuGeek && actuGeekPage) {
+            actuGeekPage->onScreenOpened();
+        }
+    });
+
+    // Game page. Disk work (folder size, save copies) runs on the background queue.
     hurbex::GameSettings gameSettings(*app.storage);
     home.setNavigator(&screens);
     home.setGameSettings(&gameSettings);
@@ -454,13 +543,73 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         return tint ? std::optional<hurbex::Rgb>(hurbex::Rgb{tint->r, tint->g, tint->b}) : std::nullopt;
     };
     home.setTintLookup(tintOf);
+    // The Row view's hub: the player's captures (read and turned into small TGA thumbnails on the worker
+    // thread, kept in <data>\captures) and the game's Steam news (only with "Get covers and
+    // information online", Steam games only). Answers come back on the UI thread.
+    {
+        auto folders = std::make_shared<std::optional<hurbex::CaptureFolders>>(); // found once, worker thread only
+        const auto thumbnailDir = hurbex::paths::dataDir() / "captures";
+        home.setHubRequest([&background, &home, &app, &coverImages, &network, &dispatcher, settingOf, folders,
+                            thumbnailDir](const hurbex::Game& game) {
+            auto thumbnails = std::make_shared<std::vector<std::string>>();
+            auto total = std::make_shared<std::size_t>(0);
+            auto folder = std::make_shared<std::filesystem::path>();
+            background.run(
+                [&app, &coverImages, folders, thumbnailDir, game, thumbnails, total, folder] {
+                    if (!folders->has_value()) {
+                        *folders = hurbex::captureFolders(app.system);
+                    }
+                    const auto found = hurbex::findCaptures(game, **folders);
+                    *total = found.size();
+                    *folder = hurbex::capturesFolder(found);
+                    std::error_code error;
+                    std::filesystem::create_directories(thumbnailDir, error);
+                    for (std::size_t i = 0; i < found.size() && thumbnails->size() < 3; ++i) {
+                        // One thumbnail per file and version (its time): made once, then reused.
+                        const std::string key = hurbex::pathToUtf8(found[i].file) +
+                                                std::to_string(found[i].taken.time_since_epoch().count());
+                        const auto thumbnail = thumbnailDir / (std::to_string(std::hash<std::string>{}(key)) + ".tga");
+                        if (std::filesystem::exists(thumbnail, error) || coverImages.makeThumbnail(found[i].file, thumbnail)) {
+                            thumbnails->push_back(hurbex::pathToUtf8(thumbnail));
+                        }
+                    }
+                },
+                [&home, id = game.id, thumbnails, total, folder] {
+                    home.setHubCaptures(id, std::move(*thumbnails), *total, *folder);
+                });
+            const auto appId = hurbex::steamAppId(game.id);
+            if (!appId || !hurbex::settings::readSwitch(settingOf(hurbex::settings::kMetadataOnline), true)) {
+                return;
+            }
+            network.get(hurbex::steamNewsUrl(*appId, 2), {}, [&dispatcher, &home, id = game.id](hurbex::HttpResponse response) {
+                if (response.status != 200) {
+                    return; // offline or refused: the card stays hidden
+                }
+                std::vector<hurbex::HubNewsLine> lines;
+                for (auto& item : hurbex::parseSteamNews(response.body)) {
+                    lines.push_back({std::move(item.title), std::move(item.url), item.date});
+                }
+                dispatcher.post([&home, id, lines = std::move(lines)]() mutable { home.setHubNews(id, std::move(lines)); });
+            });
+        });
+    }
     // The picture behind Home, as chosen for each game in "Edit the visuals" (the banner by
     // default), unless the player turned it off for every game (Settings > Look).
     home.setBannerLookup([&covers](const hurbex::GameId& id) {
         const auto file = covers.backdrop(id);
         return file ? hurbex::pathToUtf8(*file) : std::string();
     });
-    home.setBackdropEnabled(keys::readSwitch(settingOf(keys::kHomeBackdrop), true));
+    // Off by default when the player chose their own wallpaper: it stays in sight.
+    home.setBackdropEnabled(keys::readSwitch(settingOf(keys::kHomeBackdrop),
+                                             !keys::validWallpaperId(settingOf(keys::kHomeWallpaper).value_or(""))));
+    // The Row view's zone: the same picture, else the cover; nothing when the player chose "none".
+    home.setZoneLookup([&covers, coverOf](const hurbex::GameId& id) {
+        if (covers.backdropSource(id) == hurbex::BackdropSource::None) {
+            return std::string();
+        }
+        const auto file = covers.backdrop(id);
+        return hurbex::backdropPicture(file ? hurbex::pathToUtf8(*file) : std::string(), coverOf(id));
+    });
     // The info panel on the left: shown unless the player hid it last time (I, L3).
     home.setSheetShown(keys::readSwitch(settingOf(keys::kHomeSheet), true));
     home.setSheetSaver([&app](bool shown) {
@@ -471,7 +620,131 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     // Covers from SteamGridDB, through the Supabase function that keeps the API key
     // (assets/online.json; empty = offline). Only for games without a cover, asked once each,
     // when "Get covers and information online" is on. The network has its own thread.
-    hurbex::WinHttpNetwork network;
+    if (!demo && !bench) {
+        const auto imageDirectory = hurbex::paths::dataDir() / "news" / "images";
+        const auto imagePathFor = [imageDirectory](const std::string& url) {
+            std::uint64_t hash = 14695981039346656037ULL;
+            for (const char character : url) {
+                hash ^= static_cast<unsigned char>(character);
+                hash *= 1099511628211ULL;
+            }
+            return imageDirectory / std::format("{:016x}.tga", hash);
+        };
+        const auto pendingImages = std::make_shared<std::unordered_set<std::string>>();
+        const auto downloadNewsImage = [&network, &background, &dispatcher, &home, &actuGeekPage, imagePathFor,
+                                        pendingImages](const std::string& url) {
+            if (!hurbex::NewsService::isSafeNewsLink(url) || !pendingImages->insert(url).second) {
+                return;
+            }
+            const auto target = imagePathFor(url);
+            network.get(url, {}, [&background, &dispatcher, &home, &actuGeekPage, pendingImages, url, target](
+                                     hurbex::HttpResponse response) {
+                if (response.status != 200 || response.body.empty() || response.body.size() > 5U * 1024U * 1024U) {
+                    dispatcher.post([pendingImages, url] { pendingImages->erase(url); });
+                    return;
+                }
+                auto body = std::make_shared<std::string>(std::move(response.body));
+                auto saved = std::make_shared<bool>(false);
+                auto source = target;
+                source += L".download";
+                background.run(
+                    [body, source, target, saved] {
+                        std::error_code ec;
+                        std::filesystem::create_directories(target.parent_path(), ec);
+                        if (ec) {
+                            return;
+                        }
+                        {
+                            std::ofstream output(source, std::ios::binary | std::ios::trunc);
+                            output.write(body->data(), static_cast<std::streamsize>(body->size()));
+                            output.close();
+                            if (!output) {
+                                std::filesystem::remove(source, ec);
+                                return;
+                            }
+                        }
+                        hurbex::WicImageDecoder decoder;
+                        const auto image = decoder.decodeCropped(source, 320, 180);
+                        if (image) {
+                            const auto bytes = hurbex::encodeTga(*image);
+                            auto temporary = target;
+                            temporary += L".tmp";
+                            {
+                                std::ofstream output(temporary, std::ios::binary | std::ios::trunc);
+                                output.write(reinterpret_cast<const char*>(bytes.data()),
+                                             static_cast<std::streamsize>(bytes.size()));
+                                output.close();
+                                if (output) {
+                                    ec.clear();
+                                    std::filesystem::rename(temporary, target, ec);
+                                    *saved = !ec;
+                                }
+                            }
+                            if (!*saved) {
+                                std::filesystem::remove(temporary, ec);
+                            }
+                        }
+                        std::filesystem::remove(source, ec);
+                    },
+                    [&home, &actuGeekPage, pendingImages, url, target, saved] {
+                        pendingImages->erase(url);
+                        if (*saved) {
+                            const auto path = hurbex::pathToUtf8(target);
+                            home.setNewsImage(url, path);
+                            actuGeekPage->setNewsImage(url, path);
+                        }
+                    });
+            });
+        };
+        const auto showNewsItems = [&background, &home, &actuGeekPage, imagePathFor,
+                                    downloadNewsImage](std::vector<hurbex::NewsItem> items, bool loading, bool failed) {
+            auto sharedItems = std::make_shared<std::vector<hurbex::NewsItem>>(std::move(items));
+            background.run(
+                [sharedItems, imagePathFor] {
+                    for (auto& item : *sharedItems) {
+                        if (item.imageUrl.empty()) {
+                            continue;
+                        }
+                        std::error_code ec;
+                        const auto path = imagePathFor(item.imageUrl);
+                        if (std::filesystem::is_regular_file(path, ec) && !ec) {
+                            item.imagePath = hurbex::pathToUtf8(path);
+                        }
+                    }
+                },
+                [&home, &actuGeekPage, sharedItems, loading, failed, downloadNewsImage] {
+                    home.setNewsItems(*sharedItems, loading, failed);
+                    actuGeekPage->setNewsItems(*sharedItems, loading, failed);
+                    constexpr std::size_t kMaxThumbnailRequests = 64;
+                    std::size_t requests = 0;
+                    for (const auto& item : *sharedItems) {
+                        if (item.imagePath.empty() && !item.imageUrl.empty() && requests < kMaxThumbnailRequests) {
+                            downloadNewsImage(item.imageUrl);
+                            ++requests;
+                        }
+                    }
+                });
+        };
+        const auto finishNews = [showNewsItems](hurbex::NewsRefreshResult result) {
+            showNewsItems(std::move(result.items), false, !result.updated);
+        };
+        auto loadNews = [&background, newsService = news.get(), showNewsItems] {
+            auto items = std::make_shared<std::vector<hurbex::NewsItem>>();
+            background.run(
+                [newsService, items] { *items = newsService->cached(); },
+                [items, showNewsItems] { showNewsItems(std::move(*items), false, false); });
+        };
+        auto refreshNews = [newsService = news.get(), finishNews] { newsService->refresh(finishNews); };
+        auto openNews = [&app](const std::string& url) {
+            return hurbex::NewsService::isSafeNewsLink(url) && app.system.openUri(url);
+        };
+        auto articleAction = [newsService = news.get()](const std::string& url, hurbex::NewsArticleAction action) {
+            return newsService->setArticleAction(url, action);
+        };
+        home.setNewsActions(loadNews, refreshNews, openNews, std::move(articleAction));
+        actuGeekPage->setNewsActions(loadNews, refreshNews, std::move(openNews));
+        loadNews();
+    }
     const auto online = hurbex::readOnlineConfig(exeDir / "assets" / "online.json");
     hurbex::MetadataService metadata(
         network, *app.storage,
@@ -777,6 +1050,33 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
                 [&covers](const hurbex::GameId& id, const std::string& source) {
                     (void)covers.setBackdropSource(id, hurbex::backdropSourceFrom(source));
                 },
+            .looks =
+                [&covers, pathOf](const hurbex::GameId& id) {
+                    // A background kept at the size of a screen is shown small: a thumbnail in the
+                    // gallery's folder, deleted with the others when the window closes.
+                    static std::atomic<std::uint64_t> number{0};
+                    const auto folder = hurbex::paths::dataDir() / "covers" / "gallery";
+                    std::error_code ec;
+                    std::filesystem::create_directories(folder, ec);
+                    std::vector<hurbex::VisualLook> looks;
+                    for (const auto& look : covers.otherLooks(id)) {
+                        hurbex::VisualLook shown{look.key, pathOf(look.cover), {}};
+                        if (look.source == hurbex::BackdropSource::Cover) {
+                            shown.backdrop = shown.cover;
+                        } else if (look.backdrop && look.backdrop->extension() == ".tga") {
+                            shown.backdrop = pathOf(look.backdrop); // an old banner, small already
+                        } else if (look.backdrop) {
+                            const auto reduced = folder / std::format("thumb-look-{}.tga", ++number);
+                            if (hurbex::WicCoverImages::makeThumbnail(*look.backdrop, reduced, 400, 225)) { // 16:9
+                                shown.backdrop = hurbex::pathToUtf8(reduced);
+                            }
+                        }
+                        looks.push_back(std::move(shown));
+                    }
+                    return looks;
+                },
+            .applyLook = [&covers](const hurbex::GameId& id, const std::string& key) { return covers.applyLook(id, key); },
+            .forgetLook = [&covers](const hurbex::GameId& id, const std::string& key) { covers.forgetLook(id, key); },
             .changed =
                 [&home, &gamePage](const hurbex::GameId&) {
                     home.refresh();
@@ -929,6 +1229,80 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         app.setLocalFolders(paths);
     };
     settingsActions.rescan = [&app, &home] { app.refreshLibraryInBackground([&home] { home.refresh(); }); };
+    settingsActions.chooseHomeWallpaper = [&background, &dispatcher, makePicker, wallpaperFile](
+                                              std::function<void(bool, bool, std::string)> done) {
+        dispatcher.post([&background, makePicker, wallpaperFile, done] {
+            const auto picture = makePicker().pickFile(hurbex::FileKind::Picture, {});
+            if (!picture) {
+                done(false, false, {});
+                return;
+            }
+
+            static std::atomic_uint64_t sequence{0};
+            const auto timestamp =
+                std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::system_clock::now().time_since_epoch())
+                    .count();
+            const std::string id = std::to_string(timestamp) +
+                                   std::to_string(sequence.fetch_add(1, std::memory_order_relaxed));
+            const auto target = wallpaperFile(id);
+            if (target.empty()) {
+                done(true, false, {});
+                return;
+            }
+
+            auto ok = std::make_shared<bool>(false);
+            background.run(
+                [picture, target, ok] {
+                    std::error_code ec;
+                    std::filesystem::create_directories(target.parent_path(), ec);
+                    if (!ec) {
+                        hurbex::WicImageDecoder decoder;
+                        *ok = decoder.makeWallpaper(*picture, target);
+                    }
+                },
+                [ok, id, done] { done(true, *ok, id); });
+        });
+    };
+    settingsActions.applyHomeWallpaper = [&homeView, &background, wallpaperFile](
+                                             const std::string& id, const std::string& previous,
+                                             std::function<void(bool)> done) {
+        const auto current = wallpaperFile(id);
+        if (current.empty()) {
+            done(false);
+            return;
+        }
+        homeView.setWallpaper(hurbex::pathToUtf8(current));
+        const auto old = wallpaperFile(previous);
+        if (old.empty() || old == current) {
+            done(true);
+            return;
+        }
+        auto ok = std::make_shared<bool>(false);
+        background.run(
+            [old, ok] {
+                std::error_code ec;
+                std::filesystem::remove(old, ec);
+                *ok = !ec;
+            },
+            [ok, done] { done(*ok); });
+    };
+    settingsActions.resetHomeWallpaper = [&homeView, &background, wallpaperFile](
+                                             const std::string& previous, std::function<void(bool)> done) {
+        homeView.setWallpaper({});
+        const auto old = wallpaperFile(previous);
+        if (old.empty()) {
+            done(true);
+            return;
+        }
+        auto ok = std::make_shared<bool>(false);
+        background.run(
+            [old, ok] {
+                std::error_code ec;
+                std::filesystem::remove(old, ec);
+                *ok = !ec;
+            },
+            [ok, done] { done(*ok); });
+    };
     // "Add a folder" (Settings, welcome screen): the Windows "Choose a folder" window, right after
     // the click (see pickProgram above).
     settingsActions.pickFolders = [makePicker, &dispatcher](bool several,
@@ -1087,6 +1461,8 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         },
         .close = [&dispatcher] { dispatcher.post([] { Backend::Close(); }); },
     });
+    // PS / Guide belongs to Hurbex in full screen only: its hint goes away in a simple window.
+    doc->SetClass("simple-window", windowed || !Backend::IsFullScreen());
     if (!windowed) {
         windowBar.bind(*context);
         Rml::ElementDocument* windowBarDoc = context->LoadDocument(screenFile("windowbar.rml"));
@@ -1103,9 +1479,10 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         showWindowBar(Backend::IsFullScreen());
         // Each change of mode (the bar's button, or "maximize" of the simple window): the bar,
         // and the choice kept for the next start. Applied after the Windows message is handled.
-        Backend::SetOnFullScreenChanged([&dispatcher, &app, showWindowBar](bool fullScreen) {
-            dispatcher.post([&app, showWindowBar, fullScreen] {
+        Backend::SetOnFullScreenChanged([&dispatcher, &app, showWindowBar, doc](bool fullScreen) {
+            dispatcher.post([&app, showWindowBar, doc, fullScreen] {
                 showWindowBar(fullScreen);
+                doc->SetClass("simple-window", !fullScreen);
                 app.storage->setSetting(std::string(kFullScreenKey), fullScreen ? "1" : "0");
             });
         });
@@ -1191,8 +1568,8 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
 
     // Controllers (services/gamepad + adapters/gamepad_sdl). The buttons become the keys Hurbex
     // already knows (arrows, Enter, Esc, the menu key), so every screen that works with the
-    // keyboard works with a controller. The adapter stops while Hurbex sleeps during a game: the
-    // game has the controllers alone.
+    // keyboard works with a controller. During a game only the PS / Guide button acts
+    // (GamepadService): reading a controller takes nothing away from the game.
     void* const mainWindow = frames.window();
     hurbex::GamepadService gamepads(app.bus, [mainWindow] { return hurbex::isInFront(mainWindow); });
     const auto pressKey = [context](Rml::Input::KeyIdentifier key, int modifiers = 0) {
@@ -1238,6 +1615,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
                                     .count = pad.batteryPercent});
         });
     });
+    std::function<void()> guidePressed; // PS / Guide, set below once the running game is known
     hurbex::GamepadNavigation padNavigation; // screens without arrow keys of their own
     const auto gamepadAction = [&, context, mainWindow, pressKey, showButtons](hurbex::GamepadAction action) {
         using Action = hurbex::GamepadAction;
@@ -1260,10 +1638,28 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         Rml::Element* homeMenu = onHome && home.menuOpen() ? screenDoc->GetElementById("card-menu") : nullptr;
         Rml::Element* homeToolbar = onHome ? screenDoc->GetElementById("toolbar") : nullptr;
         const bool inToolbar = homeMenu == nullptr && hurbex::GamepadNavigation::inside(focus, homeToolbar);
-        const bool keys = palette.isOpen() || (onHome && homeMenu == nullptr && !inToolbar);
+        // The news panel, while it is open, then what is under the games, reached with Down: Play
+        // and the hub (Row view) or the front page (carousel). Up or Circle / B goes back up.
+        Rml::Element* homeNews = onHome && homeMenu == nullptr ? screenDoc->GetElementById("news-panel") : nullptr;
+        if (homeNews != nullptr && !homeNews->IsVisible(true)) {
+            homeNews = nullptr;
+        }
+        Rml::Element* homeBelow = !onHome || home.layout() == hurbex::HomeLayout::Grid ? nullptr
+                                  : screenDoc->GetElementById(home.layout() == hurbex::HomeLayout::Row ? "row-body" : "headline");
+        const bool inBelow = homeMenu == nullptr && homeNews == nullptr && hurbex::GamepadNavigation::inside(focus, homeBelow);
+        const bool keys = palette.isOpen() ||
+                          (onHome && homeMenu == nullptr && homeNews == nullptr && !inToolbar && !inBelow);
         const auto direction = [&](Rml::Input::KeyIdentifier key, hurbex::FocusDirection to) {
             if (homeMenu != nullptr) {
                 padNavigation.move(*context, to, nullptr, screenDoc, homeMenu);
+            } else if (homeNews != nullptr) {
+                padNavigation.move(*context, to, nullptr, screenDoc, homeNews);
+            } else if (inBelow) {
+                if (!padNavigation.move(*context, to, nullptr, screenDoc, homeBelow) && to == hurbex::FocusDirection::Up) {
+                    screenDoc->Focus(); // back to the games
+                }
+            } else if (keys && onHome && to == hurbex::FocusDirection::Down && homeBelow != nullptr) {
+                padNavigation.move(*context, to, nullptr, screenDoc, homeBelow);
             } else if (inToolbar) {
                 if (to == hurbex::FocusDirection::Up) {
                     padNavigation.move(*context, to, screens.header(), screenDoc); // up to the header
@@ -1272,7 +1668,12 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
                     screenDoc->Focus(); // nothing below in the toolbar: back to the games
                 }
             } else if (keys && onHome && to == hurbex::FocusDirection::Up && home.atTopRow() && homeToolbar != nullptr) {
-                padNavigation.move(*context, to, nullptr, screenDoc, homeToolbar); // from the games to the toolbar
+                // From the games to the toolbar: always on the view shown, next to the other two.
+                if (Rml::Element* view = homeToolbar->QuerySelector(".view.on")) {
+                    padNavigation.choose(*view);
+                } else {
+                    padNavigation.move(*context, to, nullptr, screenDoc, homeToolbar);
+                }
             } else if (keys) {
                 pressKey(key);
             } else {
@@ -1307,6 +1708,11 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         case Action::Back:
             if (focusInHeader && screenDoc != nullptr) {
                 screenDoc->Focus(); // from the header back to the screen
+            } else if (homeNews != nullptr) {
+                home.closeNews();
+                screenDoc->Focus();
+            } else if (inBelow) {
+                screenDoc->Focus(); // back to the games
             } else if (inToolbar) {
                 pressKey(Rml::Input::KI_ESCAPE); // closes the sort menu or the search
                 screenDoc->Focus();              // and back to the games
@@ -1342,13 +1748,24 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
                 go(hurbex::Screen::Home);
             }
             break;
-        case Action::Profile: go(hurbex::Screen::Profile); break;
+        case Action::Profile:
+            if (current != hurbex::Screen::Home || palette.isOpen()) {
+                go(hurbex::Screen::Profile);
+            } else if (homeMenu == nullptr && homeNews == nullptr && !hurbex::GamepadNavigation::dialogOpen(*context)) {
+                home.toggleView(); // already on Home: R3 goes to the next view (carousel, grid, row)
+                screenDoc->Focus(); // what had the focus may belong to the view left
+            }
+            break;
         case Action::Notifications:
             if (!welcome) {
                 notesPanel.toggle();
             }
             break;
-        case Action::ShowHurbex: hurbex::bringToFront(mainWindow); break;
+        case Action::ShowHurbex:
+            if (guidePressed) {
+                guidePressed();
+            }
+            break;
         case Action::PageUp: padNavigation.scroll(*context, screenDoc, 0.0f, -1); break;
         case Action::PageDown: padNavigation.scroll(*context, screenDoc, 0.0f, 1); break;
         case Action::ScrollUp: padNavigation.scroll(*context, screenDoc, -kPadScrollStep, 0); break;
@@ -1372,15 +1789,15 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
             .buttons = [&gamepads](hurbex::GamepadId id, hurbex::GamepadButtonMask held) { gamepads.buttons(id, held); },
         });
     };
-    const auto stopGamepads = [&gamepadReader, &gamepads] {
-        gamepadReader.stop();
-        gamepads.reset();
-    };
     startGamepads();
     // Session screen (session.rml): "launching" for a moment, then sleep; recap at the end.
     hurbex::SessionViewModel sessionScreen(*app.library, *app.sessions, *app.storage, translator);
     sessionScreen.setCoverLookup(coverOf);
     sessionScreen.setTintLookup(tintOf);
+    sessionScreen.setBannerLookup([&covers](const hurbex::GameId& id) { // the picture behind the recap
+        const auto file = covers.banner(id);
+        return file ? hurbex::pathToUtf8(*file) : std::string();
+    });
     sessionScreen.bind(*context);
     Rml::ElementDocument* sessionDoc = context->LoadDocument(screenFile("session.rml"));
     if (sessionDoc != nullptr) {
@@ -1410,17 +1827,141 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
             },
         .openGame = [&screens](const hurbex::GameId& id) { screens.openGame(id); },
     });
-    sessionScreen.setOnLaunchDone([&windowSleep, &sounds, stopGamepads] {
+    sessionScreen.setOnLaunchDone([&windowSleep, &sounds] {
         sounds.play("launch/sleep.ogg");
-        stopGamepads(); // the game has the controllers alone
         windowSleep.sleep();
     });
+
+    // One game at a time: starting another one asks first, closes the first one, then starts the
+    // second (SwitchGame.h). Every "Play" goes through LaunchService, hence through this gate.
+    hurbex::SwitchGameViewModel switchGame(translator);
+    switchGame.bind(*context);
+    Rml::ElementDocument* switchDoc = context->LoadDocument(screenFile("switch.rml"));
+    if (switchDoc != nullptr) {
+        switchDoc->Hide();
+    }
+    std::jthread closeTimer; // waits for the game to close; replaced (stopped) at each attempt
+    switchGame.setActions({
+        .close =
+            [&app, &dispatcher, &switchGame, &closeTimer](const hurbex::GameId& id, bool force, std::uint64_t attempt) {
+                // Listing the processes is slow: on this thread, every 300 ms, 10 s at most.
+                closeTimer = std::jthread([&app, &dispatcher, &switchGame, id, force, attempt](std::stop_token stop) {
+                    (void)(force ? app.launch->forceClose(id) : app.launch->askToClose(id));
+                    std::mutex m;
+                    std::condition_variable_any cv;
+                    std::unique_lock lock(m);
+                    const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+                    bool open = app.launch->hasProcess(id);
+                    while (open && !stop.stop_requested() && std::chrono::steady_clock::now() < end) {
+                        cv.wait_for(lock, stop, std::chrono::milliseconds(300), [] { return false; });
+                        open = app.launch->hasProcess(id);
+                    }
+                    if (stop.stop_requested()) {
+                        return;
+                    }
+                    dispatcher.post([&app, &switchGame, id, open, attempt] {
+                        if (open) {
+                            switchGame.timeUp(attempt);
+                        } else {
+                            app.launch->onGameExited(id); // no need to wait for the process tracker
+                        }
+                    });
+                });
+            },
+        .start =
+            [&app, &dispatcher, &home](const hurbex::SwitchGame::Wanted& wanted) {
+                // After the events of the game that ends (its session is recorded first).
+                dispatcher.post([&app, &home, wanted] {
+                    home.selectGame(wanted.game.id);
+                    (void)app.launch->play(wanted.game, wanted.options);
+                });
+            },
+        .resume = [&home] { home.resumeGame(); },
+        .nameOf =
+            [&app](const hurbex::GameId& id) {
+                const auto game = app.library->find(id);
+                return game ? game->name : std::string(id);
+            },
+        .setVisible =
+            [&screens, &motion, &padNavigation, switchDoc](bool visible) {
+                if (switchDoc == nullptr) {
+                    return;
+                }
+                if (!visible) {
+                    switchDoc->Hide();
+                    if (Rml::ElementDocument* current = screens.document(screens.current())) {
+                        current->Focus();
+                    }
+                    return;
+                }
+                if (!switchDoc->IsVisible()) {
+                    switchDoc->Show(Rml::ModalFlag::Modal, Rml::FocusFlag::Document);
+                    motion.enter(*switchDoc, hurbex::Motion::Entrance::Pop);
+                }
+                if (Rml::Element* cancel = switchDoc->GetElementById("switch-cancel")) {
+                    padNavigation.choose(*cancel); // closing a game is never one press away
+                }
+            },
+    });
+    home.setQuitGame([&switchGame](const hurbex::GameId& id) { switchGame.askToQuit(id); });
+    if (!bench) {
+        app.launch->setGate([&app, &switchGame](const hurbex::Game& game, const hurbex::LaunchOptions& options) {
+            const auto running = app.launch->runningGames();
+            if (running.empty()) {
+                return true;
+            }
+            switchGame.ask(running.front(), {game, options});
+            return false;
+        });
+    }
+
+    // Hurbex comes back while a game runs (PS / Guide, or the taskbar): Home, on that game.
+    const auto showRunningGame = [&app, &home, &screens, &palette] {
+        const auto running = app.launch->runningGames();
+        if (running.empty()) {
+            return;
+        }
+        if (palette.isOpen()) {
+            palette.close();
+        }
+        if (screens.current() != hurbex::Screen::Home) {
+            screens.show(hurbex::Screen::Home);
+        }
+        home.setRunningGame(running.front());
+        home.selectGame(running.front());
+    };
+    auto cameBackAt = std::chrono::steady_clock::time_point{};
+    guidePressed = [&app, &home, &sessionScreen, &switchGame, &cameBackAt, showRunningGame, mainWindow, windowed, context] {
+        // Only when Hurbex is a full-screen console (kept while it is minimised). In a simple
+        // window the button is left to Windows and to the game.
+        if (windowed || !Backend::IsFullScreen()) {
+            return;
+        }
+        const bool playing = !app.launch->runningGames().empty();
+        const auto now = std::chrono::steady_clock::now();
+        if (hurbex::isInFront(mainWindow)) {
+            // Already here: back to the game, as on a console. Not right after coming back (a
+            // press read twice), nor over the launching screen or a question.
+            if (playing && !sessionScreen.isVisible() && !switchGame.isOpen() &&
+                !hurbex::GamepadNavigation::dialogOpen(*context) && now - cameBackAt > std::chrono::milliseconds(700)) {
+                home.resumeGame();
+            }
+            return;
+        }
+        cameBackAt = now;
+        hurbex::bringToFront(mainWindow);
+        if (playing) {
+            Backend::SetFullScreen(true); // the whole screen, even if the game changed its resolution
+            showRunningGame();
+        }
+    };
     std::jthread launchTimer; // ends the launching screen; replaced (stopped) at each launch
 
     // Both events are published on the UI thread (play() from a click, the end through UiDispatcher).
     if (!bench) {
         app.bus.subscribe<hurbex::events::PartieCommencee>([&](const hurbex::events::PartieCommencee& e) {
             sounds.stopMusic(); // no menu music over a game, even when "sleep during a game" is off
+            home.setRunningGame(e.game);
             if (sleepPolicy.gameStarted() != hurbex::GameSleepPolicy::Action::Sleep) {
                 return; // a second game at the same time: already asleep
             }
@@ -1433,7 +1974,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
                                : level == hurbex::AnimationLevel::Reduced ? std::chrono::milliseconds(600)
                                                                           : std::chrono::milliseconds(0);
             sounds.play("launch/chime.wav");
-            sessionScreen.gameStarted(e.game, e.at);
+            sessionScreen.gameStarted(e.game);
             if (shown.count() == 0) {
                 sessionScreen.launchTimeUp();
                 return;
@@ -1457,9 +1998,36 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
                 }
             });
         });
-        app.bus.subscribe<hurbex::events::PartieTerminee>([&](const hurbex::events::PartieTerminee& e) {
+        app.bus.subscribe<hurbex::events::PartieReprise>([&](const hurbex::events::PartieReprise&) {
+            // After the click or the press that asked for it (sleeping frees the pictures).
+            dispatcher.post([&sleepPolicy, &windowSleep, &sounds] {
+                if (sleepPolicy.gameResumed() == hurbex::GameSleepPolicy::Action::Sleep) {
+                    sounds.play("launch/sleep.ogg");
+                    windowSleep.sleep();
+                }
+            });
+        });
+        const auto showStillRunning = [&app, &home] {
+            const auto running = app.launch->runningGames();
+            home.setRunningGame(running.empty() ? hurbex::GameId() : running.front());
+        };
+        app.bus.subscribe<hurbex::events::LancementAbandonne>(
+            [&sleepPolicy, &switchGame, showStillRunning](const hurbex::events::LancementAbandonne& e) {
+                sleepPolicy.gameAbandoned();
+                showStillRunning();
+                switchGame.gameEnded(e.game);
+            });
+        app.bus.subscribe<hurbex::events::PartieTerminee>([&, showStillRunning](const hurbex::events::PartieTerminee& e) {
+            showStillRunning();
+            // Closed to leave its place to another game: straight to that one, no recap between.
+            const bool replaced = switchGame.isClosing(e.session.game);
+            const bool closedByPlayer = switchGame.closedByPlayer(e.session.game);
+            switchGame.gameEnded(e.session.game);
+            if (replaced) {
+                (void)sleepPolicy.gameEnded();
+                return;
+            }
             if (sleepPolicy.gameEnded() == hurbex::GameSleepPolicy::Action::Wake) {
-                startGamepads();
                 windowSleep.wake();
                 if (!windowed && Backend::IsFullScreen()) {
                     Backend::SetFullScreen(true); // the whole screen again, even if the game changed its resolution
@@ -1469,7 +2037,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
             if (sleepPolicy.runningGames() == 0) {
                 sounds.playMusic(kMenuMusic); // the last game ended: the menu music comes back
             }
-            sessionScreen.gameEnded(e.session);
+            sessionScreen.gameEnded(e.session, closedByPlayer);
             const auto xp = profilePage.lastSessionXpText();
             sessionScreen.setRecapExtra(xp);
             for (const auto& badge : profilePage.lastSessionNewBadges()) {
@@ -1507,7 +2075,13 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         if (closeAfterErase) {
             break; // the data is deleted at the next start, once the database is closed
         }
-        if (!frames.needsFrame(uiWork, *context)) {
+        const auto currentMinute = std::chrono::floor<std::chrono::minutes>(std::chrono::system_clock::now());
+        const bool statusChanged = currentMinute != lastStatusMinute;
+        if (statusChanged) {
+            lastStatusMinute = currentMinute;
+            updateSystemStatus();
+        }
+        if (!frames.needsFrame(uiWork || (statusChanged && hurbex::showsHeader(screens.current())), *context)) {
             continue; // woke up for nothing (backend timer): nothing to draw
         }
         if (windowSleep.minimised()) {
@@ -1519,8 +2093,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         }
         if (sleepPolicy.sleeping()) {
             sleepPolicy.wokenByPlayer(); // shown again by the player during the game
-            startGamepads();
-            sessionScreen.windowShownDuringGame();
+            showRunningGame();
         }
         if (frameCounter != nullptr) {
             frameCounter->SetClass("visible", g_shortcuts.showFrameCounter);

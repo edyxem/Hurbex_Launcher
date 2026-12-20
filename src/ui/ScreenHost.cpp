@@ -26,7 +26,7 @@ void ScreenHost::show(Screen screen) {
         }
     }
     next->Show(Rml::ModalFlag::None, Rml::FocusFlag::Document);
-    // The header is shown above the tab screens only (Home, Stats); the other pages have
+    // The header is shown above the navigation screens only; the other pages have
     // their own "Back" pill (Screen.h).
     if (header_ != nullptr) {
         if (!showsHeader(screen)) {

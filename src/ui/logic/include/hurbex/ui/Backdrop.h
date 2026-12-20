@@ -39,4 +39,9 @@ private:
     int last_ = -1;  // the layer shown last, even if hidden since (still fading out)
 };
 
+// The zone of the chosen game's picture in the Row view: how much of it shows (0 to 1) at the place
+// (u, v) of the window, 0 to 1 from the left and from the top. Whole in the top right, it fades out
+// toward the left (the game's name and Play) and the bottom, into the player's wallpaper.
+[[nodiscard]] float zoneAlpha(float u, float v);
+
 } // namespace hurbex

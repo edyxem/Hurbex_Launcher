@@ -7,6 +7,7 @@
 // - its banner, the same way;
 // - the picture behind Home: its banner, its cover (softened), a picture of its own (SteamGridDB
 //   or the PC) or none (CoverService::backdropSource).
+// - its looks: each cover keeps its own background (CoverLooks.h); one click shows both again.
 // Nothing changes for a player who never opens it.
 //
 // Threads: GalleryService answers on the network thread; every answer is brought back to the UI
@@ -23,6 +24,7 @@
 #include <RmlUi/Core/DataModelHandle.h>
 #include <RmlUi/Core/Types.h>
 
+#include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <optional>
@@ -34,6 +36,13 @@ class Context;
 }
 
 namespace hurbex {
+
+// A cover kept with its background: the pictures to show (UTF-8 paths, empty = none).
+struct VisualLook {
+    std::string key;
+    std::string cover;
+    std::string backdrop;
+};
 
 // What the window needs from src/app. Every callback is called on the UI thread.
 struct VisualsActions {
@@ -57,6 +66,11 @@ struct VisualsActions {
     std::function<std::string(const GameId&)> backdrop;
     std::function<std::string(const GameId&)> backdropSource;
     std::function<void(const GameId&, const std::string&)> setBackdropSource;
+    // The other looks of the game, one shown again (false: its files are gone), one forgotten.
+    // Slow, all three: worker thread.
+    std::function<std::vector<VisualLook>(const GameId&)> looks;
+    std::function<bool(const GameId&, const std::string& key)> applyLook;
+    std::function<void(const GameId&, const std::string& key)> forgetLook;
     // A picture or the name of this game changed: the other screens are refreshed.
     std::function<void(const GameId&)> changed;
 };
@@ -67,6 +81,13 @@ struct VisualTileVM {
     bool broken = false; // could not be downloaded: a grey box
     bool pending = false; // clicked, downloading
     bool chosen = false;  // the game's picture now
+};
+
+// One look of the list: decorators of its cover and of its background (empty = none).
+struct VisualLookVM {
+    std::string key;
+    Rml::String cover;
+    Rml::String backdrop;
 };
 
 class VisualsViewModel {
@@ -99,6 +120,12 @@ private:
     void askPage(VisualKind kind);
     void pageArrived(VisualKind kind, std::uint64_t token, GalleryStatus status, GalleryPage page);
     void showList(VisualKind kind);
+    // Reads the looks on a worker thread, then shows them; asks for the pictures of the background
+    // when they are on screen and were not asked yet.
+    void askLooks();
+    // Slow work that changes the game's pictures: on a worker thread, then everything is refreshed.
+    // `failed`: text shown when `work` returned false.
+    void change(std::function<bool()> work, const std::string& failed);
     void showCurrent(); // the name, the cover and banner shown now
     void setStatus(const std::string& key);
     void releaseImages(); // the small pictures of both lists, out of the screen's memory
@@ -111,6 +138,8 @@ private:
     void onReset(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
     void onChoose(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
     void onMore(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
+    void onApplyLook(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
+    void onForgetLook(Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList& args);
     void onBackdrop(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
 
     LibraryService& library_;
@@ -125,6 +154,8 @@ private:
     List covers_{VisualKind::Cover, {}, {}};
     List banners_{VisualKind::Banner, {}, {}};
     List backdrops_{VisualKind::Backdrop, {}, {}}; // asked only when "A picture" is chosen
+    std::vector<VisualLookVM> looks_;
+    std::uint64_t looksAsked_ = 0; // an older answer is ignored
     std::vector<std::string> loadedImages_; // every small picture shown since the window opened
 
     // Bound data.

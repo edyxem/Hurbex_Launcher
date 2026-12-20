@@ -6,6 +6,7 @@
 #include <RmlUi/Core/ElementDocument.h>
 #include <RmlUi/Core/Input.h>
 
+#include <utility>
 #include <vector>
 
 namespace hurbex {
@@ -194,7 +195,10 @@ bool GamepadNavigation::move(Rml::Context& context, FocusDirection direction, Rm
         if (lastDocument_ != nullptr) {
             documents.push_back(lastDocument_);
         }
-        if (header != nullptr && header != lastDocument_ && header->IsVisible(true)) {
+        // A document that covers the others (session recap, notifications: data-gamepad-exclusive)
+        // keeps the controller: the header behind it cannot be reached.
+        const bool alone = lastDocument_ != nullptr && lastDocument_->HasAttribute("data-gamepad-exclusive");
+        if (!alone && header != nullptr && header != lastDocument_ && header->IsVisible(true)) {
             documents.push_back(header);
         }
     }
@@ -214,18 +218,38 @@ bool GamepadNavigation::move(Rml::Context& context, FocusDirection direction, Rm
     for (const Control& control : controls) {
         rects.push_back(control.rect);
     }
-    if (const auto target = nextFocusTarget(rects, focusedControl(focused, controls), direction)) {
-        Rml::Element* element = controls[*target].element;
-        element->ScrollIntoView(Rml::ScrollIntoViewOptions(Rml::ScrollAlignment::Nearest));
-        if (Rml::Element* previous = ringed_.get()) {
-            previous->SetClass("pad-focus", false);
+    const auto from = focusedControl(focused, controls);
+    if (!from) {
+        // Nothing chosen yet on this screen: start in its own content. The header is above it, so
+        // the first control found would be the logo, which goes back Home.
+        std::vector<Control> own;
+        std::vector<FocusRect> ownRects;
+        for (const Control& control : controls) {
+            if (control.element->GetOwnerDocument() != header) {
+                own.push_back(control);
+                ownRects.push_back(control.rect);
+            }
         }
-        element->SetClass("pad-focus", true); // the ring, only while it has the focus (base.rcss)
-        ringed_ = element->GetObserverPtr();
-        element->Focus();
+        if (!own.empty()) {
+            controls = std::move(own);
+            rects = std::move(ownRects);
+        }
+    }
+    if (const auto target = nextFocusTarget(rects, from, direction)) {
+        choose(*controls[*target].element);
         return true;
     }
     return false;
+}
+
+void GamepadNavigation::choose(Rml::Element& element) {
+    element.ScrollIntoView(Rml::ScrollIntoViewOptions(Rml::ScrollAlignment::Nearest));
+    if (Rml::Element* previous = ringed_.get()) {
+        previous->SetClass("pad-focus", false);
+    }
+    element.SetClass("pad-focus", true); // the glass edge, only while it has the focus (base.rcss)
+    ringed_ = element.GetObserverPtr();
+    element.Focus();
 }
 
 bool GamepadNavigation::press(Rml::Context& context) {

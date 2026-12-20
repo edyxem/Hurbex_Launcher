@@ -1,5 +1,7 @@
 #include "hurbex/ui/Backdrop.h"
 
+#include <algorithm>
+
 namespace hurbex {
 
 BackdropChange BackdropLayers::show(const std::string& file) {
@@ -44,6 +46,14 @@ std::optional<std::string> BackdropLayers::settle(int layer) {
 const std::string& BackdropLayers::file(int layer) const {
     static const std::string none;
     return layer == 0 || layer == 1 ? files_[static_cast<std::size_t>(layer)] : none;
+}
+
+float zoneAlpha(float u, float v) {
+    const auto smoothstep = [](float from, float to, float x) {
+        const float s = std::clamp((x - from) / (to - from), 0.0F, 1.0F);
+        return s * s * (3.0F - 2.0F * s);
+    };
+    return smoothstep(0.18F, 0.58F, u) * (1.0F - smoothstep(0.45F, 0.95F, v));
 }
 
 } // namespace hurbex

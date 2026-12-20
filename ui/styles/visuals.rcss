@@ -99,6 +99,21 @@ input.text:focus { border-color: #a3a3a3; }
 }
 .tile.cover { width: 96dp; height: 134dp; }
 .tile.banner { width: 220dp; height: 71dp; }
+/* A look: its background, and its cover on the left. */
+.tile.look { width: 220dp; height: 124dp; }
+.looks-hint { margin: 0 0 12dp 0; }
+.look-cover { position: absolute; left: 10dp; top: 12dp; width: 70dp; height: 98dp; border-radius: 6dp; }
+.look-forget {
+    position: absolute;
+    right: 6dp; top: 6dp;
+    padding: 7dp;
+    line-height: 10dp;
+    border-radius: 999dp;
+    background-color: #000000b0;
+    cursor: pointer;
+}
+.look-forget:hover { background-color: #3a3a3a; }
+.look-forget .icon { width: 10dp; height: 10dp; }
 .tile:hover { border-color: #a3a3a3; }
 .tile.chosen { border-color: #f2f2f2; }
 .tile.pending { border-color: #ffb347; }

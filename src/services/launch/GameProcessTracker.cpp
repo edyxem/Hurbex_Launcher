@@ -61,6 +61,22 @@ std::optional<ProcessInfo> GameProcessTracker::findGameProcess(const std::vector
     return best;
 }
 
+std::vector<ProcessInfo> GameProcessTracker::gameProcesses(const std::vector<ProcessInfo>& processes, const Game& game) {
+    std::vector<ProcessInfo> own;
+    std::vector<ProcessInfo> others;
+    const std::string wanted = game.executable.empty() ? std::string() : normalised(game.executable);
+    const bool folder = !game.installDir.empty() && game.installDir.has_relative_path();
+    for (const auto& p : processes) {
+        if (!wanted.empty() && normalised(p.exe) == wanted) {
+            own.push_back(p);
+        } else if (folder && isInside(p.exe, game.installDir) && !isHelper(p.exe)) {
+            others.push_back(p);
+        }
+    }
+    own.insert(own.end(), others.begin(), others.end());
+    return own;
+}
+
 bool GameProcessTracker::track(const Game& game, Clock::time_point launchedAt) {
     if (game.installDir.empty()) {
         return false;

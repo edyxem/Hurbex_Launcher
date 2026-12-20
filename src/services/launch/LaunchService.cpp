@@ -3,6 +3,7 @@
 #include "hurbex/core/Utf8Path.h"
 
 #include "hurbex/core/Events.h"
+#include "hurbex/launch/GameProcessTracker.h"
 
 #include <algorithm>
 #include <cctype>
@@ -52,10 +53,20 @@ LaunchResult LaunchService::play(const Game& detected, const LaunchOptions& opti
     // ("Game.exe" of every RPG Maker game, "Launcher.exe"…), which must not block each other.
     const auto copy = runningCopy(game.executable);
     if (isRunning(game.id) || copy) {
-        if (copy) {
-            system_.bringToFront(*copy);
-        }
-        return {.ok = true, .processId = std::nullopt, .error = {}, .openedLauncher = false, .alreadyRunning = true};
+        // The copy: started outside Hurbex.
+        const bool shown = resume(game.id) || (copy && system_.bringToFront(*copy));
+        LaunchResult running;
+        running.ok = true;
+        running.alreadyRunning = true;
+        running.noWindow = !shown;
+        return running;
+    }
+
+    if (gate_ && !gate_(detected, options)) {
+        LaunchResult later;
+        later.ok = true;
+        later.heldBack = true;
+        return later;
     }
 
     // On note si le joueur avait déjà ouvert le launcher : dans ce cas on n'y touchera pas.
@@ -97,8 +108,58 @@ void LaunchService::setActualStart(const GameId& id, Clock::time_point start) {
 }
 
 void LaunchService::abandon(const GameId& id) {
-    std::scoped_lock lock(mutex_);
-    running_.erase(id);
+    {
+        std::scoped_lock lock(mutex_);
+        if (running_.erase(id) == 0) {
+            return;
+        }
+    }
+    bus_.publish(events::LancementAbandonne{id});
+}
+
+std::vector<std::uint32_t> LaunchService::processesOf(const GameId& id) const {
+    Game game;
+    {
+        std::scoped_lock lock(mutex_);
+        const auto it = running_.find(id);
+        if (it == running_.end()) {
+            return {};
+        }
+        game = it->second.game;
+    }
+    std::vector<std::uint32_t> pids;
+    for (const auto& process : GameProcessTracker::gameProcesses(system_.runningProcesses(), game)) {
+        pids.push_back(process.pid);
+    }
+    return pids;
+}
+
+bool LaunchService::resume(const GameId& id) {
+    for (const auto pid : processesOf(id)) {
+        if (system_.bringToFront(pid)) {
+            bus_.publish(events::PartieReprise{id});
+            return true;
+        }
+    }
+    return false;
+}
+
+bool LaunchService::hasProcess(const GameId& id) const { return !processesOf(id).empty(); }
+
+bool LaunchService::askToClose(const GameId& id) {
+    bool asked = false;
+    for (const auto pid : processesOf(id)) {
+        asked = system_.requestCloseProcess(pid) || asked;
+    }
+    return asked;
+}
+
+bool LaunchService::forceClose(const GameId& id) {
+    bool ended = false;
+    for (const auto pid : processesOf(id)) {
+        ended = system_.endProcess(pid) || ended;
+    }
+    return ended;
 }
 
 void LaunchService::onGameExited(const GameId& id, std::optional<Clock::time_point> end) {

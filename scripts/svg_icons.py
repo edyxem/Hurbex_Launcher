@@ -48,6 +48,8 @@ EXTRA = {
     'heart-full': (FILL_HEAD, '<path d="M12 21s-8-5-8-11a4.5 4.5 0 018-3 4.5 4.5 0 018 3c0 6-8 11-8 11z"/>'),
     'chevron-down': (STROKE_HEAD, '<path d="M6 9l6 6 6-6"/>'),
     'moon': (STROKE_HEAD, '<path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/>'),
+    # Home "Row" view: the selected game's picture above a row of small tiles.
+    'row': (STROKE_HEAD, '<path d="M3 4h18v10H3zM3 19h4M10 19h4M17 19h4"/>'),
     'sun': (STROKE_HEAD, '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
     # The four PlayStation face button symbols (shortcut hints when a PlayStation controller is used).
     'ps-cross': (STROKE_HEAD, '<path d="M6 6l12 12M18 6L6 18"/>'),

@@ -25,8 +25,10 @@ toi, pas même l'éditeur, n'y a accès.
 | Quoi | Où |
 |---|---|
 | Ta bibliothèque : jeux installés, favoris, jeux masqués, collections, ordre des cartes | `hurbex.db` (SQLite) |
-| Temps de jeu, sessions, FPS, notes (« Où j'en étais »), badges, XP, réglages | `hurbex.db` |
+| Temps de jeu, sessions, FPS, notes (« Où j'en étais »), badges, XP, réglages, widgets d'actualités, flux personnalisés, favoris de sites et actions sur les articles | `hurbex.db` |
+| Titres, sources, dates, URL des miniatures fournies par les flux et liens des articles en cache | `hurbex.db` |
 | Jaquettes et bannières téléchargées ou choisies par toi | `covers\` |
+| Miniatures d'actualités en cache | `news\images\` |
 | Copies des sauvegardes de tes jeux | `saves\` |
 | Mises à jour d'Hurbex téléchargées | `updates\` |
 
@@ -60,6 +62,33 @@ sont gardées sur ton PC : chaque jeu n'est demandé qu'une fois.
 **Pourquoi** : afficher ta bibliothèque avec ses images et ses descriptions, le service que tu
 demandes en activant ce réglage. **Pour l'arrêter** : désactive le réglage ; sans connexion non
 plus, Hurbex ne fait aucune demande.
+
+### v1 — écrans d'actualités (à la demande)
+
+La rubrique « À la une » de l'Accueil lit ses articles en cache local. Hurbex demande les flux
+RSS/Atom publics uniquement quand tu ouvres Alertes ou la page À la une. Les requêtes n'envoient ni
+compte, ni bibliothèque de jeux, ni identifiant du joueur. Hurbex garde les titres, noms des
+médias, dates, catégories, liens HTTPS et URL de miniatures fournis par les flux ; les descriptions
+et le texte intégral des articles sont ignorés. Les miniatures des flux sont téléchargées et mises
+en cache localement. Les flux personnalisés, favoris de sites, préférences des widgets et actions
+Enregistrer/Lire/Pas intéressé restent dans la base locale. Hurbex n'extrait pas le contenu des
+sites. Les hébergeurs de flux et d'images voient ton adresse IP comme pour toute requête web ;
+ouvrir un article ou un favori t'envoie sur le site dans ton navigateur système.
+
+### Actualités des jeux dans la vue Rangée (désactivable)
+
+Quand tu t'arrêtes sur un jeu Steam dans la vue Rangée, et que **« Récupérer jaquettes et infos sur
+Internet »** est activé, Hurbex demande à l'API publique d'actualités de Steam (`api.steampowered.com`,
+ISteamNews) les deux dernières annonces de ce jeu. La requête ne contient que le numéro Steam du
+jeu (par exemple `208650`) : aucun compte, aucun identifiant de toi, rien sur ton temps de jeu.
+Steam voit ton adresse IP, comme pour toute requête web. Hurbex garde les titres, dates et liens
+pendant qu'il tourne ; en ouvrir un t'envoie sur Steam dans ton navigateur.
+
+**Pourquoi** : te montrer les nouveautés du jeu choisi. **Pour l'arrêter** : désactive le réglage.
+
+Tes **captures** affichées dans le même hub (captures Steam, captures de la Xbox Game Bar) sont lues
+sur ton PC seulement ; de petites copies sont gardées dans le dossier `captures` d'Hurbex, et rien
+à leur sujet ne part en ligne.
 
 ### Mises à jour d'Hurbex (désactivable)
 
