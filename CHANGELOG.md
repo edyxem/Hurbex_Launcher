@@ -7,6 +7,9 @@ What changes in each version of Hurbex, for players. Format inspired by
 
 ## 1.1.0 — unreleased
 
+### Added
+- The screen shown at the end of a game says "Saves copied" once the automatic copy has succeeded.
+
 ### Fixed
 - The saves of a game are now really copied after each session, as announced since 1.0.0: until
   now only the "Copy now" button made a copy. The game needs its saves folder (game page), and

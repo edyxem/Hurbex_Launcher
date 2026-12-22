@@ -1492,6 +1492,12 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
                 app.notifications->add({.kind = hurbex::NotificationKind::BadgeUnlocked, .detail = badge});
             }
         });
+        // The automatic copy ends after the recap is shown: its line is added then (never if it failed).
+        app.bus.subscribe<hurbex::events::SauvegardeCopiee>([&](const hurbex::events::SauvegardeCopiee& e) {
+            if (e.copy.automatic) { // published on the queue's thread
+                dispatcher.post([&sessionScreen, id = e.copy.game] { sessionScreen.savesCopied(id); });
+            }
+        });
     }
 
     // Benchmark (Bench.h): the carousel goes right to the last game, then back to the first, etc.

@@ -8,6 +8,9 @@ Ce qui change dans chaque version d'Hurbex, pour les joueurs. Format inspiré de
 
 ## 1.1.0 — pas encore sortie
 
+### Ajouté
+- L'écran de fin de partie indique « Sauvegarde copiée » quand la copie automatique a réussi.
+
 ### Corrigé
 - Les sauvegardes d'un jeu sont maintenant vraiment copiées après chaque session, comme annoncé
   depuis la 1.0.0 : jusqu'ici, seul le bouton « Copier maintenant » faisait une copie. Le jeu doit

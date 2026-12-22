@@ -64,6 +64,8 @@
             <textarea rows="3" data-value="note" data-event-change="note_changed(ev.value)"></textarea>
         </div>
         <button data-event-click="close()">session.continue</button>
+        <!-- Last: it appears when the copy ends, and nothing above may move under the mouse. -->
+        <div class="saves-copied muted" data-if="saves_copied"><span class="icon small i-check"></span>session.saves_copied</div>
     </div>
 </body>
 </rml>

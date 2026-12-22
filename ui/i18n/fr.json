@@ -291,6 +291,7 @@
     "sessions": "SESSIONS",
     "average_fps": "FPS MOYEN",
     "note_next_time": "POUR LA PROCHAINE FOIS",
+    "saves_copied": "Sauvegarde copiée",
     "continue": "Continuer"
   },
   "stats": {

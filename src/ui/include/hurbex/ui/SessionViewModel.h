@@ -51,6 +51,9 @@ public:
 
     // Extra lines of the recap (XP, badges…) added by other view-models (Profile, F6).
     void setRecapExtra(const Rml::String& text);
+    // The saves of this game were just copied after its session: the recap says so (F-SE-04).
+    // Only called for a copy that succeeded; it comes a moment after the recap is shown.
+    void savesCopied(const GameId& id);
 
     // Actions of the "closed right away" card (set by src/app).
     struct TroubleActions {
@@ -85,7 +88,7 @@ private:
     GameId gameId_;
     Rml::String state_ = "none", name_, art_, cover_, note_, startedAt_;
     Rml::String duration_, total_, sessionCount_, fps_, extra_, quickText_;
-    bool quickExit_ = false, adminNoted_ = false;
+    bool quickExit_ = false, adminNoted_ = false, savesCopied_ = false;
 };
 
 } // namespace hurbex

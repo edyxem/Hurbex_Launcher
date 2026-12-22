@@ -45,6 +45,7 @@ bool SessionViewModel::bind(Rml::Context& context) {
     ctor.Bind("session_count", &sessionCount_);
     ctor.Bind("fps", &fps_);
     ctor.Bind("extra", &extra_);
+    ctor.Bind("saves_copied", &savesCopied_);
     ctor.Bind("quick_exit", &quickExit_);
     ctor.Bind("quick_text", &quickText_);
     ctor.Bind("admin_noted", &adminNoted_);
@@ -130,6 +131,7 @@ void SessionViewModel::gameEnded(const Session& session) {
     // Difficult case: the game stopped after a few seconds (crash at start-up?).
     quickExit_ = closedRightAway(session);
     adminNoted_ = false;
+    savesCopied_ = false;
     quickText_ = fill(fill(tr_.tr("trouble.quick_body"), "name", name_), "seconds",
                       std::to_string(session.duration().count()));
     show("recap");
@@ -139,6 +141,16 @@ void SessionViewModel::setRecapExtra(const Rml::String& text) {
     extra_ = text;
     if (model_) {
         model_.DirtyVariable("extra");
+    }
+}
+
+void SessionViewModel::savesCopied(const GameId& id) {
+    if (id != gameId_ || state_ != "recap") {
+        return; // another game's copy, or the recap was closed before the end of the copy
+    }
+    savesCopied_ = true;
+    if (model_) {
+        model_.DirtyVariable("saves_copied");
     }
 }
 

@@ -93,6 +93,7 @@ body#session-doc {
 }
 .figure .value { font-family: Oxanium; font-weight: 700; font-size: 22dp; margin-bottom: 4dp; }
 .extra { margin-bottom: 18dp; color: #f2f2f2; }
+.saves-copied { margin-top: 18dp; }
 .note-edit { width: 520dp; margin: 0 auto 22dp auto; text-align: left; }
 .note-edit .label { margin-bottom: 8dp; }
 .note-edit textarea {

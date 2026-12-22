@@ -291,6 +291,7 @@
     "sessions": "SESSIONS",
     "average_fps": "AVERAGE FPS",
     "note_next_time": "FOR NEXT TIME",
+    "saves_copied": "Saves copied",
     "continue": "Continue"
   },
   "stats": {
