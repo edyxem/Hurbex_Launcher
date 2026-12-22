@@ -1,9 +1,14 @@
 #include "MemoryStorage.h"
 #include "TempDir.h"
+#include "hurbex/core/Events.h"
+#include "hurbex/saves/AutoSaveCopy.h"
 #include "hurbex/saves/SaveService.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <fstream>
+#include <functional>
+#include <utility>
+#include <vector>
 
 using namespace hurbex;
 
@@ -12,6 +17,35 @@ std::string read(const std::filesystem::path& p) {
     std::ifstream in(p);
     return {std::istreambuf_iterator<char>(in), {}};
 }
+
+// Hurbex with the automatic copy, one game ("steam:1") and its saves folder. The "background
+// thread" is a list of jobs that the test runs itself with work().
+struct AutoCopyBench {
+    test::TempDir game;
+    test::TempDir backups;
+    test::MemoryStorage storage;
+    EventBus bus;
+    SaveService saves;
+    std::filesystem::path folder = game.path() / "save";
+    std::vector<std::function<void()>> jobs;
+    std::vector<SaveCopy> announced; // events SauvegardeCopiee
+    AutoSaveCopy autoCopy;
+
+    explicit AutoCopyBench(const std::filesystem::path& backupRoot = {})
+        : saves(storage, bus, backupRoot.empty() ? backups.path() : backupRoot),
+          autoCopy(storage, bus, saves, [this](const GameId&) { return folder; },
+                   [this](std::function<void()> job) { jobs.push_back(std::move(job)); }) {
+        bus.subscribe<events::SauvegardeCopiee>(
+            [this](const events::SauvegardeCopiee& e) { announced.push_back(e.copy); });
+        game.write("save/slot1.sav", "niveau 3");
+    }
+    void endSession(const GameId& id = "steam:1") { bus.publish(events::PartieTerminee{Session{.game = id}}); }
+    void work() {
+        for (const auto& job : std::exchange(jobs, {})) {
+            job();
+        }
+    }
+};
 } // namespace
 
 TEST_CASE("Saves: backup, then restore with safety copy") {
@@ -123,4 +157,130 @@ TEST_CASE("Saves: while the game keeps a save open, a restore changes nothing") 
     }
     CHECK(read(game.path() / "save" / "slot1.sav") == "niveau 9"); // untouched
     CHECK(read(game.path() / "save" / "slot2.sav") == "niveau 1");
+}
+
+TEST_CASE("Automatic copy: after a session the saves are copied, on the background thread only") {
+    AutoCopyBench t; // the setting was never touched: on by default
+    t.endSession();
+    CHECK(t.storage.saves.empty()); // nothing done on the thread of the event (the UI)
+    REQUIRE(t.jobs.size() == 1);
+    t.work();
+    REQUIRE(t.storage.saves.size() == 1);
+    CHECK(t.storage.saves[0].automatic);
+    CHECK(t.storage.saves[0].game == "steam:1");
+    CHECK(read(t.storage.saves[0].location / "slot1.sav") == "niveau 3");
+    REQUIRE(t.announced.size() == 1);
+    CHECK(t.announced[0].automatic);
+}
+
+TEST_CASE("Automatic copy: the setting turns it off and on again") {
+    AutoCopyBench t;
+    t.storage.settings["saves.auto"] = "off";
+    t.endSession();
+    t.work();
+    CHECK(t.storage.saves.empty());
+    t.storage.settings["saves.auto"] = "on";
+    t.endSession();
+    t.work();
+    CHECK(t.storage.saves.size() == 1);
+}
+
+TEST_CASE("Automatic copy: nothing without a saves folder, with a missing one or an empty one") {
+    AutoCopyBench t;
+    SECTION("unknown") { t.folder.clear(); }
+    SECTION("missing") { t.folder = t.game.path() / "absent"; }
+    SECTION("empty") {
+        t.folder = t.game.path() / "empty";
+        std::filesystem::create_directories(t.folder);
+    }
+    t.endSession();
+    t.work();
+    CHECK(t.storage.saves.empty());
+    CHECK(t.announced.empty());
+    CHECK(std::filesystem::is_empty(t.backups.path()));
+}
+
+TEST_CASE("Automatic copy: a failed copy is neither recorded nor announced") {
+    test::TempDir other;
+    other.write("not-a-folder", "a file where the copies should go");
+    AutoCopyBench t(other.path() / "not-a-folder");
+    t.endSession();
+    t.work();
+    CHECK(t.storage.saves.empty());
+    CHECK(t.announced.empty());
+    CHECK(read(t.folder / "slot1.sav") == "niveau 3"); // the game's saves are untouched
+}
+
+TEST_CASE("Automatic copy: a session that changed nothing makes no new copy") {
+    AutoCopyBench t;
+    t.endSession();
+    t.work();
+    t.endSession(); // the game crashed at start
+    t.work();
+    CHECK(t.storage.saves.size() == 1);
+
+    SECTION("a save written") { t.game.write("save/slot1.sav", "niveau 4"); }
+    SECTION("a save added") { t.game.write("save/deep/slot2.sav", "niveau 1"); }
+    SECTION("a save deleted, another left") {
+        t.game.write("save/slot2.sav", "niveau 1");
+        std::filesystem::remove(t.folder / "slot1.sav");
+    }
+    t.endSession();
+    t.work();
+    CHECK(t.storage.saves.size() == 2);
+}
+
+TEST_CASE("Automatic copy: two sessions that end together") {
+    AutoCopyBench t;
+    SECTION("two games: each has its copy") {
+        t.endSession("steam:1");
+        t.endSession("steam:2");
+        t.work();
+        REQUIRE(t.storage.saves.size() == 2);
+        CHECK(t.storage.saves[0].game == "steam:1");
+        CHECK(t.storage.saves[1].game == "steam:2");
+    }
+    SECTION("the same game twice: one copy, the second would be identical") {
+        t.endSession();
+        t.endSession();
+        t.work();
+        CHECK(t.storage.saves.size() == 1);
+    }
+}
+
+TEST_CASE("Automatic copy: a job still waiting is safe after the service is gone") {
+    test::TempDir game;
+    test::TempDir backups;
+    test::MemoryStorage storage;
+    EventBus bus;
+    SaveService saves(storage, bus, backups.path());
+    game.write("save/slot1.sav", "niveau 3");
+    std::vector<std::function<void()>> jobs;
+    {
+        AutoSaveCopy autoCopy(storage, bus, saves, [folder = game.path() / "save"](const GameId&) { return folder; },
+                              [&jobs](std::function<void()> job) { jobs.push_back(std::move(job)); });
+        bus.publish(events::PartieTerminee{Session{.game = "steam:1"}});
+    }
+    bus.publish(events::PartieTerminee{Session{.game = "steam:1"}}); // no longer listening
+    REQUIRE(jobs.size() == 1);
+    jobs[0]();
+    CHECK(storage.saves.size() == 1);
+}
+
+TEST_CASE("Saves: old automatic copies leave the disk and the list, manual ones stay") {
+    AutoCopyBench t;
+    t.saves.setKeepCount(2);
+    REQUIRE(t.saves.backup("steam:1", t.folder, false));
+    for (const char* level : {"niveau 10", "niveau 200", "niveau 3000"}) {
+        t.game.write("save/slot1.sav", level);
+        t.endSession();
+        t.work();
+    }
+    REQUIRE(t.storage.saves.size() == 3); // the manual one and the last two automatic ones
+    CHECK_FALSE(t.storage.saves[0].automatic);
+    CHECK(read(t.storage.saves[1].location / "slot1.sav") == "niveau 200");
+    CHECK(read(t.storage.saves[2].location / "slot1.sav") == "niveau 3000");
+    for (const auto& copy : t.storage.saves) {
+        CHECK(std::filesystem::is_directory(copy.location));
+    }
 }

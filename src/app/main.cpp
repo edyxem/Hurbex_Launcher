@@ -32,6 +32,7 @@
 #include "hurbex/library/CoverService.h"
 #include "hurbex/ui/Format.h"
 #include "hurbex/library/GameSettings.h"
+#include "hurbex/saves/AutoSaveCopy.h"
 #include "hurbex/ui/HomeView.h"
 #include "hurbex/ui/Motion.h"
 #include "hurbex/ui/GameSleep.h"
@@ -705,6 +706,20 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     screens.setGameOpener([&gamePage](const hurbex::GameId& id) { gamePage.open(id); });
     app.bus.subscribe<hurbex::events::PartieTerminee>(
         [&gamePage](const hurbex::events::PartieTerminee&) { gamePage.gameEnded(); });
+    // After each session, the saves are copied on the background queue (AutoSaveCopy.h). Never in
+    // demo and showcase modes. The job uses `app` only: it outlives the queue.
+    std::optional<hurbex::AutoSaveCopy> autoSaveCopy;
+    if (mode == hurbex::LibraryMode::Real) {
+        autoSaveCopy.emplace(
+            *app.storage, app.bus, *app.saves,
+            [&app](const hurbex::GameId& id) { return hurbex::GameSettings(*app.storage).load(id).saveFolder; },
+            [&background](std::function<void()> job) { background.run(std::move(job)); });
+    }
+    app.bus.subscribe<hurbex::events::SauvegardeCopiee>([&](const hurbex::events::SauvegardeCopiee& e) {
+        if (e.copy.automatic) { // published on the queue's thread; "Copy now" refreshes the page itself
+            dispatcher.post([&gamePage, id = e.copy.game] { gamePage.savesCopied(id); });
+        }
+    });
 
     // RmlUi could not read a cover: the cards and the game page ask for it again in a moment.
     // The wait has its own small thread (the worker queue must not be blocked for 15 s); the

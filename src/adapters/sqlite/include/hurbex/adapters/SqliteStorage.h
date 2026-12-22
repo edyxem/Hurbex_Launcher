@@ -30,6 +30,7 @@ public:
 
     void addSaveCopy(const SaveCopy& copy) override;
     std::vector<SaveCopy> saveCopiesFor(const GameId& id) override;
+    void removeSaveCopy(const SaveCopy& copy) override;
 
     std::optional<std::string> setting(const std::string& key) override;
     void setSetting(const std::string& key, const std::string& value) override;

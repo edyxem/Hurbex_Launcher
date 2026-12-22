@@ -6,6 +6,16 @@ Ce qui change dans chaque version d'Hurbex, pour les joueurs. Format inspiré de
 [Keep a Changelog](https://keepachangelog.com) ; les versions suivent le
 [versionnage sémantique](https://semver.org/lang/fr/).
 
+## 1.1.0 — pas encore sortie
+
+### Corrigé
+- Les sauvegardes d'un jeu sont maintenant vraiment copiées après chaque session, comme annoncé
+  depuis la 1.0.0 : jusqu'ici, seul le bouton « Copier maintenant » faisait une copie. Le jeu doit
+  avoir son dossier de sauvegardes (fiche du jeu), et « Copier les sauvegardes des jeux » doit être
+  activé dans les paramètres (il l'est par défaut). Pas de nouvelle copie si rien n'a changé.
+- L'onglet Sauvegardes ne montre plus d'anciennes copies automatiques dont Hurbex a déjà supprimé
+  les fichiers.
+
 ## 1.0.2 — 2026-12-15
 
 ### Corrigé

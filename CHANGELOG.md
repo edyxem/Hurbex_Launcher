@@ -5,6 +5,15 @@
 What changes in each version of Hurbex, for players. Format inspired by
 [Keep a Changelog](https://keepachangelog.com); versions follow [Semantic Versioning](https://semver.org).
 
+## 1.1.0 — unreleased
+
+### Fixed
+- The saves of a game are now really copied after each session, as announced since 1.0.0: until
+  now only the "Copy now" button made a copy. The game needs its saves folder (game page), and
+  "Copy the game saves" must be on in the settings (it is by default). No new copy when the saves
+  did not change.
+- The Saves tab no longer lists old automatic copies whose files Hurbex has already deleted.
+
 ## 1.0.2 — 2026-12-15
 
 ### Fixed

@@ -90,7 +90,7 @@ ce qui touche Windows, le disque, le réseau ou une boutique s'y branche par une
 | `library/` | `LibraryService` (réunit toutes les boutiques, garde les choix du joueur), `LibraryQuery` (tris, saut par lettre, recherche sans casse ni accents), `GameSettings`, `CoverService` (jaquettes et bannières, téléchargées ou choisies par le joueur, et la teinte de chaque jaquette, `CoverTint`) |
 | `launch/` | `LaunchService` (lancement, repli automatique « ouvrir le launcher », ne ferme jamais un launcher pendant un jeu) et `GameProcessTracker` (retrouve le jeu démarré par sa boutique, suit les relances) |
 | `sessions/` | `SessionService` (chaque session, temps total), `PlayStats` (statistiques), `Progress` (XP, niveaux, badges) |
-| `saves/` | `SaveService` : copie, restauration avec copie de sécurité obligatoire, garder 5/10/20 copies |
+| `saves/` | `SaveService` : copie, restauration avec copie de sécurité obligatoire, garder 5/10/20 copies ; `AutoSaveCopy` : la copie après chaque session (réglage activé, dossier de sauvegardes connu, sauvegardes modifiées), sur la file d'arrière-plan |
 | `metadata/` | `MetadataService` : nom, description, genres, jaquette et bannière par la fonction Supabase, en cache local (marche hors ligne une fois récupéré) |
 | `notifications/` | `NotificationService` |
 | `startup/` | `LauncherStartupService` : launchers lancés avec Windows, désactivés ou réactivés seulement sur demande |

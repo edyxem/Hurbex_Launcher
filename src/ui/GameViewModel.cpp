@@ -138,6 +138,19 @@ void GameViewModel::gameEnded() {
     refresh();
 }
 
+void GameViewModel::savesCopied(const GameId& id) {
+    if (id != game_.id) {
+        return;
+    }
+    if (confirmRestore_ >= 0) {
+        // "Restore" was clicked once: the rows move down by one, the second click would restore
+        // another copy. Asked again.
+        confirmRestore_ = -1;
+        status_.clear();
+    }
+    refresh();
+}
+
 void GameViewModel::refresh() {
     if (game_.id.empty()) {
         return;

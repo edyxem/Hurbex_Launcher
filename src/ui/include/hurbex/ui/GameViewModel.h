@@ -103,6 +103,8 @@ public:
     void refresh();
     // A game ended: the "Launching…" line is out of date, the play time changed.
     void gameEnded();
+    // A copy of this game's saves was just made after a session: the Saves tab shows it.
+    void savesCopied(const GameId& id);
     // Plays a UI sound, set by src/app; optional.
     void setSound(std::function<void(const char*)> sound) { sound_ = std::move(sound); }
 

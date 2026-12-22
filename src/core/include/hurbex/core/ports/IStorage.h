@@ -29,6 +29,8 @@ public:
 
     virtual void addSaveCopy(const SaveCopy& copy) = 0;
     virtual std::vector<SaveCopy> saveCopiesFor(const GameId& id) = 0;
+    // Forgets one copy (found by its game and location); its files are the caller's job.
+    virtual void removeSaveCopy(const SaveCopy& copy) = 0;
 
     virtual std::optional<std::string> setting(const std::string& key) = 0;
     virtual void setSetting(const std::string& key, const std::string& value) = 0;

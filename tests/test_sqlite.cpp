@@ -44,3 +44,15 @@ TEST_CASE("SQLite: games, sessions and settings round-trip") {
     db.setSetting("language", "en");
     CHECK(db.setting("language") == "en");
 }
+
+TEST_CASE("SQLite: a save copy is removed by its game and location, the others stay") {
+    SqliteStorage db(":memory:");
+    const SaveCopy first{"steam:1", Clock::time_point(1000h), u8"C:/Hurbex/saves/steam_1/été", 10, true};
+    const SaveCopy second{"steam:1", Clock::time_point(1001h), "C:/Hurbex/saves/steam_1/b", 20, true};
+    db.addSaveCopy(first);
+    db.addSaveCopy(second);
+    db.removeSaveCopy(db.saveCopiesFor("steam:1").back()); // as read back: the oldest one
+    const auto left = db.saveCopiesFor("steam:1");
+    REQUIRE(left.size() == 1);
+    CHECK(left[0].location == second.location);
+}

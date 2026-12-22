@@ -312,6 +312,12 @@ std::vector<SaveCopy> SqliteStorage::saveCopiesFor(const GameId& id) {
     return out;
 }
 
+void SqliteStorage::removeSaveCopy(const SaveCopy& c) {
+    std::scoped_lock lock(mutex_);
+    Statement s(db_.get(), "DELETE FROM saves WHERE game_id = ?1 AND location = ?2");
+    s.bind(1, c.game).bind(2, pathToGenericUtf8(c.location)).step();
+}
+
 std::optional<std::string> SqliteStorage::setting(const std::string& key) {
     std::scoped_lock lock(mutex_);
     Statement s(db_.get(), "SELECT value FROM settings WHERE key = ?1");

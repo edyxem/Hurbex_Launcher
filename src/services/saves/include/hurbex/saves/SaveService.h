@@ -49,6 +49,11 @@ public:
     // Nothing when check() refuses the folder.
     std::optional<SaveCopy> backup(const GameId& game, const std::filesystem::path& saveDir, bool automatic);
 
+    // Is there something new to copy? False when the folder is refused, missing or has no file, or
+    // when its files are those of the game's newest copy (same names, sizes and dates: the
+    // contents are not read). When in doubt (unreadable folder): true.
+    [[nodiscard]] bool needsCopy(const GameId& game, const std::filesystem::path& saveDir) const;
+
     // Restaure une copie : fait d'abord une copie de sécurité de l'état actuel.
     // Refused when check(saveDir, gameFolder) refuses the folder. The current saves are moved
     // aside in one step (refused while the game keeps a file open), the copy goes in, and only

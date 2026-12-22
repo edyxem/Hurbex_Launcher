@@ -37,6 +37,9 @@ public:
         std::ranges::copy_if(saves, std::back_inserter(out), [&](const SaveCopy& c) { return c.game == id; });
         return out;
     }
+    void removeSaveCopy(const SaveCopy& copy) override {
+        std::erase_if(saves, [&](const SaveCopy& c) { return c.game == copy.game && c.location == copy.location; });
+    }
     std::optional<std::string> setting(const std::string& key) override {
         const auto it = settings.find(key);
         return it == settings.end() ? std::nullopt : std::optional<std::string>(it->second);

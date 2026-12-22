@@ -88,7 +88,7 @@ touches Windows, the disk, the network or a store plugs into it through an inter
 | `library/` | `LibraryService` (merges all stores, keeps the player's choices), `LibraryQuery` (sorts, letter jump, search without case or accents), `GameSettings`, `CoverService` (covers and banners, downloaded or chosen by the player, and the tint of each cover, `CoverTint`) |
 | `launch/` | `LaunchService` (launch, automatic "open the launcher" fallback, never closes a launcher during a game) and `GameProcessTracker` (finds the game started by its store, follows relaunches) |
 | `sessions/` | `SessionService` (each session, total playtime), `PlayStats` (statistics), `Progress` (XP, levels, badges) |
-| `saves/` | `SaveService`: copy, restore with a mandatory safety copy, keep 5/10/20 copies |
+| `saves/` | `SaveService`: copy, restore with a mandatory safety copy, keep 5/10/20 copies; `AutoSaveCopy`: the copy after each session (setting on, saves folder known, saves changed), on the background queue |
 | `metadata/` | `MetadataService`: name, description, genres, cover and banner through the Supabase function, cached locally (works offline once fetched) |
 | `notifications/` | `NotificationService` |
 | `startup/` | `LauncherStartupService`: store launchers started with Windows, turned off or on only on request |

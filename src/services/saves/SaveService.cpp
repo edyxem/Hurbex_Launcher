@@ -7,8 +7,10 @@
 #include <ctime>
 #include <cwctype>
 #include <format>
+#include <map>
 #include <string>
 #include <system_error>
+#include <utility>
 #include <vector>
 
 namespace fs = std::filesystem;
@@ -49,6 +51,29 @@ std::uint64_t folderSize(const fs::path& dir) {
         }
     }
     return total;
+}
+
+// The files of a folder (path inside it -> size and date); nothing if it cannot be read.
+// Windows keeps the date of a file it copies: an untouched save has the same one in its copy.
+using FileList = std::map<fs::path, std::pair<std::uintmax_t, fs::file_time_type>>;
+std::optional<FileList> listFiles(const fs::path& dir) {
+    FileList files;
+    std::error_code ec;
+    for (fs::recursive_directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec)) {
+        if (!it->is_regular_file(ec) || ec) {
+            continue;
+        }
+        const auto size = it->file_size(ec);
+        const auto date = ec ? fs::file_time_type{} : it->last_write_time(ec);
+        if (ec) {
+            break;
+        }
+        files.emplace(it->path().lexically_relative(dir), std::pair{size, date});
+    }
+    if (ec) {
+        return std::nullopt;
+    }
+    return files;
 }
 
 // One spelling per folder: "C:\Games\X\\" and "c:/games/x" are the same folder on Windows.
@@ -136,6 +161,23 @@ std::optional<SaveCopy> SaveService::backup(const GameId& game, const fs::path& 
     return copy;
 }
 
+bool SaveService::needsCopy(const GameId& game, const fs::path& saveDir) const {
+    std::error_code ec;
+    if (check(saveDir) != SaveFolderProblem::None || !fs::is_directory(saveDir, ec)) {
+        return false;
+    }
+    const auto current = listFiles(saveDir);
+    if (!current) {
+        return true;
+    }
+    if (current->empty()) {
+        return false;
+    }
+    const auto copies = storage_.saveCopiesFor(game);
+    const auto newest = std::ranges::max_element(copies, {}, &SaveCopy::createdAt);
+    return newest == copies.end() || listFiles(newest->location) != current;
+}
+
 bool SaveService::restore(const SaveCopy& copy, const fs::path& saveDir, const fs::path& gameFolder) {
     std::error_code ec;
     if (check(saveDir, gameFolder) != SaveFolderProblem::None || !fs::is_directory(copy.location, ec)) {
@@ -198,8 +240,10 @@ void SaveService::prune(const GameId& game) {
     for (std::size_t i = keepCount_; i < automatic.size(); ++i) {
         // Les copies manuelles et les copies de sécurité ne sont jamais supprimées ici.
         fs::remove_all(automatic[i].location, ec);
+        if (!ec) {
+            storage_.removeSaveCopy(automatic[i]); // otherwise the game page would list a copy that is gone
+        }
     }
-    // TODO (semaine 6) : retirer aussi ces copies de la base (IStorage::removeSaveCopy).
 }
 
 } // namespace hurbex
