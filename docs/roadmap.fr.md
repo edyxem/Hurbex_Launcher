@@ -80,6 +80,11 @@ ciblés : chemins avec accents, espaces, caractères non latins, disques réseau
   référence ; la musique du menu est mise de côté.
 - **1.0.2 — Correction** (sortie le 2026-12-15) : plus de cadres blancs autour des blocs de
   l'accueil après avoir utilisé une manette.
+- **1.0.3 — Sauvegardes et nouveautés** (sortie le 2026-12-25) : les sauvegardes d'un jeu sont
+  vraiment copiées après chaque session, et le récap le dit. Après une mise à jour, le premier
+  démarrage montre une fois son numéro et ce qu'elle change (le journal des
+  changements est livré avec l'application : ça marche aussi hors ligne). Une mise à jour repoussée
+  avec « Plus tard » reste dans Paramètres › À propos, avec un bouton Installer.
 - **Pont manette pour les jeux** (optionnel, dans une version ultérieure, à décider) : une manette PlayStation ou autre vue par les
   jeux comme une manette Xbox, sans DS4Windows, grâce à un pilote de manette virtuelle (ViGEmBus
   ou son successeur ; droits administrateur une fois, seulement si le joueur l'active). Jamais
@@ -106,20 +111,13 @@ bibliothèque et les sessions restent sur le PC, sans synchronisation (F-PL-08).
 seul (F-AM-11, F-AM-12). Un jeu masqué est filtré sur le PC avant tout envoi : le serveur ne le
 connaît jamais, les amis voient seulement « en ligne ».
 
-**Les nouveautés après une mise à jour** (demandé par le propriétaire après la 1.0.1) : une fois
-Hurbex mis à jour, le premier démarrage montre une petite fenêtre avec ce que la nouvelle version
-ajoute (ses notes de CHANGELOG.fr.md, dans la langue du joueur), une seule fois, fermée d'un clic.
-Les notes sont livrées avec l'application : ça marche aussi hors ligne. Et une mise à jour repoussée avec « Plus tard » reste accessible :
-Paramètres › À propos affiche « Nouvelle version disponible » avec un bouton Installer tant
-qu'elle n'est pas installée (aujourd'hui « Plus tard » cache l'offre jusqu'au prochain démarrage,
-car Hurbex ne vérifie qu'une fois au démarrage).
-
 **Étapes (une par session)** : 1. connexion Discord · 2. connexion e-mail · 3. profil et pseudo ·
 4. demandes d'ami, retirer, bloquer · 5. présence « Joue à », avec les jeux masqués aux amis ·
 6. hub Amis et colonne des amis ·
 7. chat · 8. invitations · 9. parties prévues · 10. amis Discord et Steam · 11. wishlist et
-offres · 12. vue Étagère · 13. lien public · 14. suppression du compte · 15. fenêtre « nouveautés » après une mise à jour, bouton Installer dans Paramètres › À propos ·
-16. recette.
+offres · 12. vue Étagère · 13. lien public · 14. suppression du compte · 15. recette. (La
+fenêtre des nouveautés et le bouton Installer dans Paramètres › À propos, prévus ici au départ, sont
+arrivés en 1.0.3.)
 
 **Critère de sortie** : deux joueurs créent un compte, s'ajoutent, se voient jouer, s'invitent et
 consultent ce que l'autre partage ; tout le local marche serveur coupé.

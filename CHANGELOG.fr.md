@@ -6,7 +6,7 @@ Ce qui change dans chaque version d'Hurbex, pour les joueurs. Format inspiré de
 [Keep a Changelog](https://keepachangelog.com) ; les versions suivent le
 [versionnage sémantique](https://semver.org/lang/fr/).
 
-## 1.1.0 — pas encore sortie
+## 1.0.3 — 2026-12-25
 
 ### Ajouté
 - L'écran de fin de partie indique « Sauvegarde copiée » quand la copie automatique a réussi.

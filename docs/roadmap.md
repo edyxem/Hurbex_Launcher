@@ -74,6 +74,10 @@ with accents, spaces, non-Latin characters, network drives.
   game's name, Home back to 60 fps on the reference PC; the menu music is put aside.
 - **1.0.2 — Fix** (released 2026-12-15): no more white frames around Home's panels after using a
   controller.
+- **1.0.3 — Saves and what's new** (released 2026-12-25): the saves of a game are really copied after
+  each session, and the recap says so. After an update, the first start shows once its number and
+  what it changes (the changelog ships with the app: it also works offline). An update
+  put off with "Later" stays in Settings > About, with an Install button.
 - **Controller bridge for games** (optional, in a later version, to be decided): a PlayStation or other controller seen by
   games as an Xbox controller, without DS4Windows, through a virtual controller driver
   (ViGEmBus or its successor; administrator rights once, only if the player turns it on).
@@ -100,18 +104,13 @@ the sessions stay on the PC, with no sync (F-PL-08). Requirements: [product.md](
 only (F-AM-11, F-AM-12). A hidden game is filtered on the PC before anything is sent: the server
 never knows it, friends just see "online".
 
-**What's new after an update** (asked by the owner after 1.0.1): once Hurbex has updated itself,
-the first start shows a small window with what the new version adds (its notes from
-CHANGELOG.md, in the player's language), once, closed with one click. The notes ship with the app:
-it also works offline. And an update put off with "Later" stays reachable: Settings > About
-shows "New version available" with an Install button until it is installed (today "Later" hides
-the offer until the next start, as Hurbex only checks once at start).
-
 **Steps (one per session)**: 1. Discord login · 2. e-mail login · 3. profile and username ·
 4. friend requests, remove, block · 5. "Playing" presence, with the games hidden from friends ·
 6. Friends hub and friends column ·
 7. chat · 8. invitations · 9. planned games · 10. Discord and Steam friends · 11. wishlist and
-deals · 12. Shelf view · 13. public link · 14. account deletion · 15. "what's new" window after an update, Install button in Settings > About · 16. acceptance.
+deals · 12. Shelf view · 13. public link · 14. account deletion · 15. acceptance. (The
+"what's new" window and the Install button in Settings > About, planned here at first, came in
+1.0.3.)
 
 **Exit criterion**: two players create an account, add each other, see each other play, invite
 each other and see what the other shares; everything local works with the server down.

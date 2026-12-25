@@ -5,7 +5,7 @@
 What changes in each version of Hurbex, for players. Format inspired by
 [Keep a Changelog](https://keepachangelog.com); versions follow [Semantic Versioning](https://semver.org).
 
-## 1.1.0 — unreleased
+## 1.0.3 — 2026-12-25
 
 ### Added
 - The screen shown at the end of a game says "Saves copied" once the automatic copy has succeeded.
