@@ -25,6 +25,7 @@ add_executable(hurbex_tests
     test_interface_size.cpp
     test_calendar_labels.cpp
     test_update.cpp
+    test_whats_new.cpp
     test_library_query.cpp
     test_sqlite_schema.cpp
     test_gog.cpp
@@ -58,6 +59,10 @@ add_executable(hurbex_tests
     test_gamepad.cpp
 )
 target_include_directories(hurbex_tests PRIVATE fakes)
+# The version and the changelogs of the project, for this file only: a new version number then
+# compiles one test file again, not all of them.
+set_source_files_properties(test_whats_new.cpp PROPERTIES COMPILE_DEFINITIONS
+    "HURBEX_VERSION=\"${PROJECT_VERSION}\";HURBEX_ROOT_DIR=\"${PROJECT_SOURCE_DIR}\"")
 target_link_libraries(hurbex_tests PRIVATE
     Catch2::Catch2WithMain
     hurbex_core hurbex_startup hurbex_notifications hurbex_library hurbex_launch hurbex_sessions hurbex_saves

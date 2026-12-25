@@ -62,6 +62,7 @@ Les options CMake sont dans `CMakeLists.txt` : `HURBEX_BUILD_TESTS` (activée),
 | `hurbex.exe --demo` | 50 faux jeux et un an de fausses sessions, dans un `demo.db` séparé : ta vraie bibliothèque n'est jamais touchée. Pour vérifier les écrans |
 | `hurbex.exe --windowed` | S'ouvre dans une fenêtre normale de 1280 × 800 au lieu du plein écran |
 | `hurbex.exe --demo --bench` | Mode benchmark (voir section 5) |
+| `hurbex.exe --demo --preview-update` | La fenêtre des nouveautés, et l'offre d'une version qui n'existe pas (en-tête, Paramètres › À propos) ; Installer échoue, c'est voulu |
 
 Touches de débogage (versions debug) : **F8** recharge les styles (modifie un fichier `.rcss` et
 vois le résultat sans relancer), **F9** affiche le nombre d'images dessinées (vérifie le rendu à
@@ -128,7 +129,9 @@ Les versions sont publiées par GitHub Actions (`.github/workflows/release.yml`)
 2. Change la version dans `CMakeLists.txt` : `project(Hurbex VERSION 1.0.0 ...)`.
 3. Dans `CHANGELOG.md` et `CHANGELOG.fr.md`, renomme le titre « Unreleased » / « Pas encore
    publié » en `## 1.0.0 — 2026-12-05`. Le texte sous ce titre dans `CHANGELOG.md` devient les notes
-   de la version.
+   de la version, et les deux fichiers sont montrés dans Hurbex après la mise à jour (fenêtre des
+   nouveautés) : écris-les pour les joueurs. Un test échoue si une version n'a pas de notes, ou pas
+   le même nombre dans les deux langues.
 4. Commite, puis pousse une étiquette (tag) avec la même version :
 
 ```powershell

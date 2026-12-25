@@ -145,6 +145,10 @@
   "debug": {
     "frames": "Images dessinées"
   },
+  "whatsnew": {
+    "label": "LES NOUVEAUTÉS",
+    "close": "Compris"
+  },
   "visuals": {
     "title": "Modifier les visuels",
     "name": "NOM",
@@ -536,6 +540,8 @@
     "section_about": "À propos",
     "about_tagline": "Launcher de jeux gratuit et open source pour Windows 10 et 11.",
     "about_publisher": "Fait par edyxem, sous licence MIT.",
+    "about_update": "Nouvelle version disponible :",
+    "about_update_help": "Installée seulement si tu cliques ; Hurbex se rouvre ensuite tout seul.",
     "about_documents": "Documents",
     "about_legal": "Mentions légales",
     "about_legal_help": "Éditeur, licence, hébergement, marques, crédits",

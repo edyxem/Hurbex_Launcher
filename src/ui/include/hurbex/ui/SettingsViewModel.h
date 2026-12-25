@@ -77,6 +77,10 @@ public:
     void showSection(const Rml::String& name);
     // The version of this Hurbex ("1.0.0"), shown under the update switch.
     void setVersion(const Rml::String& version) { version_ = version; }
+    // The new version of Hurbex offered in Settings > About (same states as NavViewModel::
+    // setUpdateState). "Later" in the header does not hide it here.
+    void setUpdateInstall(std::function<void()> install) { installUpdate_ = std::move(install); }
+    void setUpdate(const Rml::String& version, const Rml::String& state);
 
 private:
     void onSection(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
@@ -112,7 +116,8 @@ private:
 #endif
     bool sounds_ = true, music_ = false, homeBackdrop_ = true, sleep_ = true, closeLauncher_ = true, savesAuto_ = true, scanOnStart_ = true,
          metadataOnline_ = true, updateCheck_ = true, languageChanged_ = false;
-    Rml::String version_;
+    Rml::String version_, updateVersion_, updateState_;
+    std::function<void()> installUpdate_;
     int volume_ = 50;
     std::vector<Rml::String> folders_;
     std::vector<FolderRowVM> folderRows_; // the same folders, for the screen

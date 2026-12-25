@@ -93,7 +93,7 @@ touches Windows, the disk, the network or a store plugs into it through an inter
 | `notifications/` | `NotificationService` |
 | `startup/` | `LauncherStartupService`: store launchers started with Windows, turned off or on only on request |
 | `export/` | `DataExport`: the player's data as JSON and CSV |
-| `update/` | `UpdateService`: asks GitHub for the latest release, compares versions, downloads the installer and checks its signature before it is run |
+| `update/` | `UpdateService`: asks GitHub for the latest release, compares versions, downloads the installer and checks its signature before it is run; `WhatsNew`: the notes to show once after an update, read from the changelog shipped with the app |
 | `gamepad/` | `GamepadService`: the controllers' buttons become actions (repeat while held, Nintendo layout), copies made by DS4Windows hidden, low battery, only the PS / Guide button when Hurbex is behind |
 | `social/` | `SocialService` (v1.1, optional module) |
 

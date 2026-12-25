@@ -95,7 +95,7 @@ ce qui touche Windows, le disque, le réseau ou une boutique s'y branche par une
 | `notifications/` | `NotificationService` |
 | `startup/` | `LauncherStartupService` : launchers lancés avec Windows, désactivés ou réactivés seulement sur demande |
 | `export/` | `DataExport` : les données du joueur en JSON et CSV |
-| `update/` | `UpdateService` : demande à GitHub la dernière version, compare les versions, télécharge l'installateur et vérifie sa signature avant de le lancer |
+| `update/` | `UpdateService` : demande à GitHub la dernière version, compare les versions, télécharge l'installateur et vérifie sa signature avant de le lancer ; `WhatsNew` : les notes à montrer une fois après une mise à jour, lues dans le journal des changements livré avec l'application |
 | `gamepad/` | `GamepadService` : les boutons des manettes deviennent des actions (répétition quand on maintient, disposition Nintendo), copies de DS4Windows cachées, batterie faible, seulement le bouton PS / Guide quand Hurbex est derrière |
 | `social/` | `SocialService` (v1.1, module optionnel) |
 

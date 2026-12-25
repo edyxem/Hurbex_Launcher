@@ -1,0 +1,42 @@
+/* "What's new" window (screens/whatsnew.rml): a small panel in the middle of the screen, above
+   Home. Sizes in dp, like every screen. */
+
+body#whatsnew-doc { background-color: transparent; z-index: 19; }
+#backdrop {
+    position: absolute;
+    top: 0; right: 0; bottom: 0; left: 0;
+    background-color: #000000aa;
+}
+#panel {
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 560dp;
+    height: 480dp;
+    margin-left: -280dp;
+    margin-top: -240dp;
+    border-radius: 18dp;
+    background-color: #0e0e0e;
+    border: 1dp #ffffff14;
+}
+#top { padding: 26dp 28dp 0 28dp; }
+#top .title { font-size: 26dp; margin-top: 4dp; }
+#content {
+    position: absolute;
+    top: 100dp; bottom: 78dp; left: 0; right: 0;
+    padding: 0 28dp;
+    overflow-y: auto;
+}
+#bottom { position: absolute; bottom: 22dp; right: 28dp; }
+
+.section { margin: 14dp 0 10dp 0; }
+.item { display: flex; margin-bottom: 10dp; }
+.item .dot {
+    display: block;
+    width: 5dp;
+    height: 5dp;
+    margin: 8dp 12dp 0 0;
+    border-radius: 3dp;
+    background-color: #a3a3a3;
+    flex-shrink: 0;
+}
+.item .text { flex: 1; font-size: 14dp; line-height: 21dp; color: #d6d6d6; }

@@ -16,6 +16,7 @@
 #include "hurbex/adapters/WinHttpNetwork.h"
 #include "hurbex/adapters/EcdsaSignatureCheck.h"
 #include "hurbex/update/UpdateService.h"
+#include "hurbex/update/WhatsNew.h"
 #include "hurbex/metadata/GalleryService.h"
 #include "hurbex/metadata/MetadataService.h"
 #include "hurbex/adapters/ShareCardRenderer.h"
@@ -38,6 +39,7 @@
 #include "hurbex/ui/GameSleep.h"
 #include "hurbex/ui/GameViewModel.h"
 #include "hurbex/ui/GamepadNavigation.h"
+#include "hurbex/ui/WhatsNewViewModel.h"
 #include "hurbex/ui/InputMode.h"
 #include "hurbex/ui/HomeViewModel.h"
 #include "hurbex/ui/InterfaceSize.h"
@@ -72,8 +74,10 @@
 #include <condition_variable>
 #include <cstdint>
 #include <filesystem>
+#include <fstream>
 #include <chrono>
 #include <format>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <string_view>
@@ -172,6 +176,17 @@ bool onKeyDown(Rml::Context* context, Rml::Input::KeyIdentifier key, int modifie
 bool windowsAnimationsOff() {
     BOOL on = TRUE;
     return SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &on, 0) != FALSE && on == FALSE;
+}
+
+// The changelog shipped with the app, in the player's language, else in English (empty: not found).
+std::string shippedChangelog(const std::filesystem::path& exeDir, const std::string& language) {
+    for (const std::string& name : {language, std::string("en")}) {
+        std::ifstream in(exeDir / "ui" / "changelog" / (name + ".md"), std::ios::binary);
+        if (in) {
+            return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+        }
+    }
+    return {};
 }
 
 std::string defaultLanguage() {
@@ -1166,39 +1181,83 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
                                   hurbex::paths::dataDir() / "updates");
     settingsPage.setVersion(HURBEX_VERSION);
     auto offeredUpdate = std::make_shared<std::optional<hurbex::Release>>();
-    nav.setUpdateActions(
-        [&app, &nav, &updates, &dispatcher, &running, offeredUpdate] {
+    // The same state in the header and in Settings > About.
+    const auto showUpdateState = [&nav, &settingsPage, offeredUpdate](const char* state) {
+        if (offeredUpdate->has_value()) {
+            nav.setUpdateState(state);
+            settingsPage.setUpdate(hurbex::toString((*offeredUpdate)->version), state);
+        }
+    };
+    const auto installUpdate =
+        [&app, &updates, &dispatcher, &running, offeredUpdate, showUpdateState] {
             if (!offeredUpdate->has_value()) {
                 return;
             }
             if (!app.launch->runningGames().empty()) {
-                nav.setUpdateState("in_game"); // never while a game runs: "Try again" after it
+                showUpdateState("in_game"); // never while a game runs: "Try again" after it
                 return;
             }
-            nav.setUpdateState("downloading");
-            updates.download(**offeredUpdate, [&app, &nav, &dispatcher, &running](std::optional<std::filesystem::path> installer) {
-                dispatcher.post([&app, &nav, &running, installer] {
+            showUpdateState("downloading");
+            updates.download(**offeredUpdate, [&app, &dispatcher, &running, showUpdateState](std::optional<std::filesystem::path> installer) {
+                dispatcher.post([&app, &running, showUpdateState, installer] {
                     // /SILENT: no questions, only a progress window; the installer opens the new
                     // version when it is done (installer/hurbex.iss). Hurbex closes to be replaced.
                     if (installer &&
                         app.system.startProcess(*installer, "/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS", installer->parent_path(), false)) {
                         running = false;
                     } else {
-                        nav.setUpdateState("failed");
+                        showUpdateState("failed");
                     }
                 });
             });
-        },
-        [] {}); // "Later": hidden until the next start
-    if (!bench && !hasArgument(arguments, "--demo") && !hasArgument(arguments, "--showcase")) {
-        updates.check([&dispatcher, &nav, offeredUpdate](std::optional<hurbex::Release> release) {
-            dispatcher.post([&nav, offeredUpdate, release] { // network thread -> UI thread
-                *offeredUpdate = release;
-                if (release) {
-                    nav.showUpdate(hurbex::toString(release->version));
+        };
+    nav.setUpdateActions(installUpdate, [] {}); // "Later": hidden in the header until the next start
+    settingsPage.setUpdateInstall(installUpdate); // still offered in Settings > About
+    const auto offerUpdate = [&nav, offeredUpdate, showUpdateState](const std::optional<hurbex::Release>& release) {
+        *offeredUpdate = release;
+        if (release) {
+            nav.showUpdate(hurbex::toString(release->version));
+            showUpdateState("available");
+        }
+    };
+    if (mode == hurbex::LibraryMode::Real) {
+        updates.check([&dispatcher, offerUpdate](std::optional<hurbex::Release> release) {
+            dispatcher.post([offerUpdate, release] { offerUpdate(release); }); // network thread -> UI thread
+        });
+    }
+
+    // "What's new" window: once, at the first start after an update (services/update/WhatsNew.h).
+    // --preview-update (with --demo): the window and an offer of a version that does not exist, to
+    // look at both screens without an update.
+    const bool previewUpdate = mode == hurbex::LibraryMode::Demo && !bench && hasArgument(arguments, "--preview-update");
+    hurbex::WhatsNewViewModel whatsNew;
+    bool newVersion = previewUpdate;
+    if (previewUpdate) {
+        offerUpdate(hurbex::Release{.version = {9, 9, 9}, .installerUrl = {}, .signatureUrl = {}, .page = {}});
+    } else if (mode == hurbex::LibraryMode::Real) {
+        const std::string lastSeenKey(hurbex::kLastSeenSettingKey);
+        newVersion = hurbex::isNewVersion(app.storage->setting(lastSeenKey), updates.current(),
+                                          !hurbex::WelcomeViewModel::shouldShow(*app.storage));
+        app.storage->setSetting(lastSeenKey, hurbex::toString(updates.current()));
+    }
+    const auto notes = newVersion ? hurbex::notesOf(shippedChangelog(exeDir, lang), updates.current())
+                                  : std::vector<hurbex::NoteLine>{};
+    if (!notes.empty()) { // the window is loaded only when it has something to show
+        whatsNew.bind(*context);
+        if (Rml::ElementDocument* whatsNewDoc = context->LoadDocument(screenFile("whatsnew.rml"))) {
+            whatsNew.setVisibility([&screens, &motion, whatsNewDoc](bool visible) {
+                if (visible) {
+                    whatsNewDoc->Show(Rml::ModalFlag::Modal, Rml::FocusFlag::Document);
+                    motion.enter(*whatsNewDoc, hurbex::Motion::Entrance::Pop);
+                } else {
+                    whatsNewDoc->Hide();
+                    if (Rml::ElementDocument* current = screens.document(screens.current())) {
+                        current->Focus();
+                    }
                 }
             });
-        });
+            whatsNew.open(hurbex::toString(updates.current()), notes);
+        }
     }
 
     // Sleep during a game (GameSleep.h): minimised and memory freed, back when the game ends.

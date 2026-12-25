@@ -210,6 +210,18 @@
                     <div class="muted small">settings.about_tagline</div>
                     <div class="muted small">settings.about_publisher</div>
                 </div>
+                <!-- A new version of Hurbex, also when it was put off with "Later" in the header. -->
+                <div class="box row" data-if="update_state != ''">
+                    <div class="grow">
+                        <div data-if="update_state == 'available'"><span>settings.about_update</span> {{ update_version }}</div>
+                        <div data-if="update_state == 'downloading'">nav.update_downloading</div>
+                        <div data-if="update_state == 'failed'">nav.update_failed</div>
+                        <div data-if="update_state == 'in_game'">nav.update_in_game</div>
+                        <div class="muted small">settings.about_update_help</div>
+                    </div>
+                    <span class="button" data-if="update_state == 'available'" data-event-click="update_install()">nav.update_install</span>
+                    <span class="button" data-if="update_state == 'failed' || update_state == 'in_game'" data-event-click="update_install()">nav.update_retry</span>
+                </div>
                 <div class="label">settings.about_documents</div>
                 <div class="box row link" data-event-click="set_section('legal')">
                     <span class="icon i-note"></span>

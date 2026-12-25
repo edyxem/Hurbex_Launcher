@@ -54,6 +54,13 @@ bool SettingsViewModel::bind(Rml::Context& context) {
     ctor.Bind("metadata_online", &metadataOnline_);
     ctor.Bind("update_check", &updateCheck_);
     ctor.Bind("app_version", &version_);
+    ctor.Bind("update_version", &updateVersion_);
+    ctor.Bind("update_state", &updateState_);
+    ctor.BindEventCallback("update_install", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+        if (installUpdate_) {
+            installUpdate_();
+        }
+    });
     if (auto row = ctor.RegisterStruct<FolderRowVM>()) {
         row.RegisterMember("path", &FolderRowVM::path);
         row.RegisterMember("games", &FolderRowVM::games);
@@ -123,6 +130,15 @@ bool SettingsViewModel::bind(Rml::Context& context) {
     ctor.BindEventCallback("go", &SettingsViewModel::onGo, this);
     model_ = ctor.GetModelHandle();
     return true;
+}
+
+void SettingsViewModel::setUpdate(const Rml::String& version, const Rml::String& state) {
+    updateVersion_ = version;
+    updateState_ = state;
+    if (model_) {
+        model_.DirtyVariable("update_version");
+        model_.DirtyVariable("update_state");
+    }
 }
 
 void SettingsViewModel::refresh() {

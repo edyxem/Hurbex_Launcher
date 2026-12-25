@@ -1,0 +1,27 @@
+<rml>
+<head>
+    <title>app.title</title>
+    <link type="text/rcss" href="../styles/base.rcss"/>
+    <link type="text/rcss" href="../styles/icons.rcss"/>
+    <link type="text/rcss" href="../styles/whatsnew.rcss"/>
+</head>
+<!-- "What's new" window: shown once, at the first start after an update of Hurbex. Data:
+     WhatsNewViewModel ("whatsnew"); the notes come from the changelog shipped with the app. -->
+<body id="whatsnew-doc" data-model="whatsnew" data-event-keydown="key(ev.key_identifier)">
+    <div id="backdrop" data-event-click="close()"></div>
+    <div id="panel">
+        <div id="top">
+            <div class="label">whatsnew.label</div>
+            <div class="title">Hurbex {{ version }}</div>
+        </div>
+        <!-- Only the notes scroll: the title and the button stay in view. -->
+        <div id="content">
+            <div data-for="line : lines">
+                <div class="label section" data-if="line.kind == 'section'">{{ line.text }}</div>
+                <div class="item" data-if="line.kind == 'item'"><span class="dot"></span><div class="text">{{ line.text }}</div></div>
+            </div>
+        </div>
+        <div id="bottom"><button data-event-click="close()">whatsnew.close</button></div>
+    </div>
+</body>
+</rml>

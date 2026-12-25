@@ -25,5 +25,9 @@ hurbex_set_warnings(hurbex)
 add_custom_target(hurbex_ui_files ALL
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/ui" "$<TARGET_FILE_DIR:hurbex>/ui"
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/assets" "$<TARGET_FILE_DIR:hurbex>/assets"
+    # The changelogs, for the "What's new" window after an update (services/update/WhatsNew.h).
+    COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:hurbex>/ui/changelog"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${PROJECT_SOURCE_DIR}/CHANGELOG.md" "$<TARGET_FILE_DIR:hurbex>/ui/changelog/en.md"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${PROJECT_SOURCE_DIR}/CHANGELOG.fr.md" "$<TARGET_FILE_DIR:hurbex>/ui/changelog/fr.md"
     COMMENT "Copie de ui/ et assets/ à côté de hurbex.exe")
 add_dependencies(hurbex hurbex_ui_files)
