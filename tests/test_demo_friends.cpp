@@ -4,6 +4,8 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <set>
+
 using namespace hurbex;
 using namespace std::chrono_literals;
 
@@ -43,6 +45,19 @@ TEST_CASE("Demo friends: a request accepted makes a friend, a declined one goes 
     friends.decline("ines");
     CHECK(friends.state().requests.empty());
     CHECK(changes == 2);
+}
+
+TEST_CASE("Demo friends: many friends, each with an id of their own") {
+    DemoFriends friends = make();
+    friends.fillUpTo(100);
+    REQUIRE(friends.state().friends.size() == 100);
+    std::set<FriendId> ids;
+    for (const auto& f : friends.state().friends) {
+        ids.insert(f.id);
+    }
+    CHECK(ids.size() == 100);
+    friends.fillUpTo(10); // never takes any away
+    CHECK(friends.state().friends.size() == 100);
 }
 
 TEST_CASE("Demo friends: a request sent can be cancelled") {

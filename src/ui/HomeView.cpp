@@ -416,9 +416,9 @@ void HomeView::fitCarousel() {
     const float ratio = document_.GetContext()->GetDensityIndependentPixelRatio();
     float width = stage->GetClientWidth() / ratio;
     if (const Rml::Element* friends = document_.GetElementById("friends-rail"); friends != nullptr && friends->IsVisible()) {
-        // The furthest cards go past the stage (1056 dp from end to end): 20 dp on each side at
-        // most, so that they stay clear of the friends.
-        width = std::min(width, (width + 40.0F) * kCarouselWidth / 1056.0F);
+        // The furthest cards go past the stage (1056 dp from end to end): 3 dp on each side at
+        // most, so that they stay clear of the white rings of the friends (11 dp away).
+        width = std::min(width, (width + 6.0F) * kCarouselWidth / 1056.0F);
     }
     const float scale = carouselScale(width, stage->GetClientHeight() / ratio);
     if (std::abs(scale - cardsScale_) < 0.005F) {

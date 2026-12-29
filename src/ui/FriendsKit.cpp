@@ -2,6 +2,7 @@
 
 #include "hurbex/core/FriendsRules.h"
 #include "hurbex/ui/Format.h"
+#include "hurbex/ui/NewsText.h"
 
 #include <algorithm>
 
@@ -29,6 +30,10 @@ FriendsKit::FriendsKit(LibraryService& library, const Translator& tr) : library_
 
 std::string FriendsKit::text(const char* key, const std::vector<std::pair<std::string, std::string>>& values) const {
     return fillIn(tr_.tr(std::string("friends.") + key), values);
+}
+
+std::string FriendsKit::newsText(NewsKind kind, const std::string& game, const std::string& badge, std::chrono::seconds time) const {
+    return hurbex::newsText(kind, game, badge, time, [this](const std::string& key) { return tr_.tr(key); });
 }
 
 void FriendsKit::readLibrary() { myGames_ = library_.games({.allPlatforms = true}); }

@@ -5,5 +5,6 @@ hurbex_module(hurbex_core
         Types.cpp
         Gamepad.cpp
         FriendsRules.cpp
+        PlayNews.cpp
         PlatformRegistry.cpp
 )

@@ -28,6 +28,7 @@ struct ExportData {
     std::vector<Game> games;
     std::vector<Session> sessions;
     std::map<GameId, std::string> notes;
+    std::map<GameId, Clock::time_point> finished; // "I finished this game"
     std::vector<ExportCollection> collections;
     Clock::time_point exportedAt{};
 };

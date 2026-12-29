@@ -62,6 +62,7 @@ The CMake options are in `CMakeLists.txt`: `HURBEX_BUILD_TESTS` (on), `HURBEX_WI
 | `hurbex.exe --windowed` | Opens a normal window of 1280 × 800 instead of full screen |
 | `hurbex.exe --demo --bench` | Benchmark mode (see section 5) |
 | `hurbex.exe --demo --preview-update` | The "What's new" window with its account page, and the offer of a version that does not exist (header, Settings > About); Install fails on purpose |
+| `hurbex.exe --demo --friends=100` | The demo with that many friends (1000 at most), some with very long names: to check that the friends' screens hold |
 
 Debug keys (debug builds): **F8** reloads the styles (edit an `.rcss` file and see the result
 without restarting), **F9** shows the number of frames drawn (checks render on demand), **F11**

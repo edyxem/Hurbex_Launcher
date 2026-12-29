@@ -1,6 +1,10 @@
 #include "hurbex/ui/ProfileViewModel.h"
 
+#include "hurbex/core/PlayNews.h"
+#include "hurbex/sessions/RecentNews.h"
+#include "hurbex/ui/FriendsFormat.h" // capital
 #include "hurbex/ui/GameColor.h"
+#include "hurbex/ui/NewsText.h"
 
 #include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/DataModelHandle.h>
@@ -244,21 +248,30 @@ void ProfileViewModel::refresh() {
     shareCard_.fontsFolder = fontsFolder_;
     shareStatus_.clear();
 
-    // Recent activity: the last four sessions. A game that closed within the first minute
-    // (failed start) would read "Played 0 min": it is left out.
+    // Recent activity: the four newest lines, the same ones that friends will read (RecentNews.h).
+    std::map<GameId, Clock::time_point> finished; // also games never played with Hurbex
+    const auto readFinished = [&](const GameId& id) {
+        if (const auto when = finishedAt(storage_, id)) {
+            finished[id] = *when;
+        }
+    };
+    for (const auto& g : games) {
+        readFinished(g.id);
+    }
+    for (const auto& [id, time] : perGame) {
+        readFinished(id);
+    }
     activity_.clear();
     const auto now = Clock::now();
-    for (auto it = sessions.rbegin(); it != sessions.rend() && activity_.size() < 4; ++it) {
-        if (it->duration() < std::chrono::minutes(1) || hiddenGames.contains(it->game)) {
-            continue;
-        }
-        const auto game = library_.find(it->game);
-        const int days = daysBetween(it->end, now);
-        activity_.push_back({std::format("{} {} {} {}", tr_.tr("profile.played"), formatDuration(it->duration(), units),
-                                         tr_.tr("profile.on_game"), game ? game->name : it->game),
+    for (const auto& n : recentNews(sessions, finished, 4, localUtcOffset(),
+                                    [&](const GameId& id) { return hiddenGames.contains(id); })) {
+        const auto game = library_.find(n.game);
+        const int days = daysBetween(n.at, now);
+        activity_.push_back({capital(newsText(n.kind, game ? game->name : n.game, n.badge, n.time,
+                                              [this](const std::string& key) { return tr_.tr(key); })),
                              days == 0   ? tr_.tr("game.today")
                              : days == 1 ? tr_.tr("profile.yesterday")
-                                         : formatDateTime(it->end, tr_.tr("app.locale")).substr(0, 10)});
+                                         : formatDateTime(n.at, tr_.tr("app.locale")).substr(0, 10)});
     }
 
     if (selectedBadge_ >= static_cast<int>(badges_.size())) {

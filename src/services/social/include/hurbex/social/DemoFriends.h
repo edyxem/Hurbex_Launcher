@@ -24,6 +24,10 @@ public:
     // Pretends that this friend writes (the demo then shows a notification).
     void receive(const FriendId& from, const std::string& text);
 
+    // More friends, up to `total` (hurbex.exe --demo --friends=100): to see that the screens hold
+    // with many of them, and with the longest names (20 characters).
+    void fillUpTo(std::size_t total);
+
     void ask(const std::string& name) override;
     void accept(const FriendId& request) override;
     void decline(const FriendId& request) override;

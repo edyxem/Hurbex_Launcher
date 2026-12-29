@@ -1,5 +1,6 @@
 #include "hurbex/export/DataExport.h"
 
+#include "hurbex/core/PlayNews.h"
 #include "hurbex/core/Utf8Path.h"
 
 #include <yyjson.h>
@@ -71,6 +72,9 @@ std::string exportJson(const ExportData& data) {
         } else {
             yyjson_mut_obj_add_null(doc, o, "lastPlayed");
         }
+        if (const auto it = data.finished.find(g.id); it != data.finished.end()) {
+            yyjson_mut_obj_add_strcpy(doc, o, "finishedAt", isoTime(it->second).c_str());
+        }
         const auto note = data.notes.find(g.id);
         yyjson_mut_obj_add_strcpy(doc, o, "note", note != data.notes.end() ? note->second.c_str() : "");
     }
@@ -140,6 +144,9 @@ ExportData DataExport::collect() {
         auto note = storage_.note(g.id);
         if (!note.empty()) {
             data.notes.emplace(g.id, std::move(note));
+        }
+        if (const auto when = finishedAt(storage_, g.id)) {
+            data.finished.emplace(g.id, *when);
         }
     }
     for (const auto& c : storage_.collections()) {

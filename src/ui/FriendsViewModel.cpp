@@ -16,6 +16,8 @@
 namespace hurbex {
 namespace {
 
+constexpr std::size_t kLiveFirst = 6, kLiveStep = 12; // cards shown at first, then added by "Show more"
+constexpr std::size_t kAllFirst = 24, kAllStep = 48;
 constexpr std::size_t kNewsShown = 6;       // as in the mockup
 constexpr std::size_t kMaxName = 20;        // a Hurbex name (supabase: profiles.username)
 constexpr float kToastSeconds = 2.6F;
@@ -132,8 +134,20 @@ bool FriendsViewModel::bind(Rml::Context& context) {
     ctor.Bind("name_placeholder", &namePlaceholder_);
     ctor.Bind("adding", &adding_);
     ctor.Bind("groups", &groupCards_);
-    ctor.Bind("live", &live_);
-    ctor.Bind("all", &all_);
+    ctor.Bind("live", &liveShown_);
+    ctor.Bind("all", &allShown_);
+    ctor.Bind("live_count", &liveCount_);
+    ctor.Bind("all_count", &allCount_);
+    ctor.Bind("live_more", &liveMore_);
+    ctor.Bind("all_more", &allMore_);
+    ctor.BindEventCallback("more_live", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+        liveMax_ += kLiveStep;
+        showLists();
+    });
+    ctor.BindEventCallback("more_all", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+        allMax_ += kAllStep;
+        showLists();
+    });
     ctor.Bind("requests", &requests_);
     ctor.Bind("sent", &sent_);
     ctor.Bind("suggested", &suggested_);
@@ -265,6 +279,9 @@ void FriendsViewModel::show() {
 
 void FriendsViewModel::hide() {
     shown_ = false;
+    liveMax_ = kLiveFirst;
+    allMax_ = kAllFirst;
+    showLists();
     ++minuteTicket_;
     adding_ = false;
     newName_.clear();
@@ -304,6 +321,24 @@ void FriendsViewModel::refresh() {
     groups_.refresh();
 }
 
+void FriendsViewModel::showLists() {
+    liveMax_ = std::max(liveMax_, kLiveFirst);
+    allMax_ = std::max(allMax_, kAllFirst);
+    const auto cut = [this](const std::vector<FriendVM>& list, std::size_t max, std::vector<FriendVM>& shown, int& count, Rml::String& more) {
+        const std::size_t n = std::min(list.size(), max);
+        shown.assign(list.begin(), list.begin() + static_cast<std::ptrdiff_t>(n));
+        count = static_cast<int>(list.size());
+        more = n < list.size() ? kit_.text("show_more", {{"n", std::to_string(list.size() - n)}}) : std::string();
+    };
+    cut(live_, liveMax_, liveShown_, liveCount_, liveMore_);
+    cut(all_, allMax_, allShown_, allCount_, allMore_);
+    if (model_) {
+        for (const char* name : {"live", "all", "live_count", "all_count", "live_more", "all_more"}) {
+            model_.DirtyVariable(name);
+        }
+    }
+}
+
 void FriendsViewModel::refreshPage(TimePoint now) {
     const FriendsState& s = friends_.state();
     std::vector<std::string> liveIds, allIds;
@@ -321,7 +356,13 @@ void FriendsViewModel::refreshPage(TimePoint now) {
         return result;
     };
     live_ = rows("live", liveIds);
+    // Those the player never moved: unread messages, playing, online, then the others.
+    std::ranges::stable_sort(allIds, {}, [&](const std::string& id) {
+        const Friend& f = *find(id);
+        return f.unread > 0 ? -1 : friendRank(f.online, !f.playing.empty());
+    });
     all_ = rows("all", allIds);
+    showLists();
 
     const auto count = [](std::size_t n) { return std::to_string(n); };
     subtitle_ = kit_.text(plural(all_.size(), "subtitle_one", "subtitle").c_str(), {{"live", count(live_.size())}, {"n", count(all_.size())}});
@@ -378,12 +419,8 @@ void FriendsViewModel::refreshPage(TimePoint now) {
         if (news_.size() == kNewsShown) {
             break;
         }
-        using Kind = FriendActivity::Kind;
-        const std::string what = a.kind == Kind::Milestone  ? a.detail
-                                 : a.kind == Kind::Finished ? kit_.text("news_finished")
-                                 : a.kind == Kind::Record   ? kit_.text("news_record")
-                                                            : kit_.text("news_started");
-        news_.push_back({friendInitials(a.name), toHex(friendTone(a.name, true)), firstName(a.name), what + " " + a.game,
+        news_.push_back({friendInitials(a.name), toHex(friendTone(a.name, true)), firstName(a.name),
+                         kit_.newsText(a.kind, a.game, a.badge, a.time),
                          capital(agoText(a.at, now, kit_.words()))});
     }
 }

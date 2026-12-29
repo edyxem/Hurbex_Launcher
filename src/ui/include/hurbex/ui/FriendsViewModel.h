@@ -148,6 +148,13 @@ private:
     Rml::String liveWidth_ = "100%", allWidth_ = "100%";
     bool adding_ = false;
     std::vector<FriendVM> live_, all_;
+    // The page draws the first ones only, "Show more" adds some: a card for each of 1000 friends
+    // would freeze Hurbex, and push the groups far below.
+    void showLists();
+    std::vector<FriendVM> liveShown_, allShown_;
+    std::size_t liveMax_ = 0, allMax_ = 0; // set by hide() and at the start
+    int liveCount_ = 0, allCount_ = 0;
+    Rml::String liveMore_, allMore_; // "Show more friends (76)", empty = all of them are shown
     std::vector<FriendCardVM> requests_, sent_, suggested_;
     std::vector<FriendGroupVM> groupCards_;
     std::vector<FriendPlanVM> plans_;

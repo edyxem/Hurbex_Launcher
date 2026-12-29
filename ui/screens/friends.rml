@@ -46,7 +46,7 @@
                     </div>
 
                     <div class="sec" data-if="live.size > 0">
-                        <div class="head"><span class="h">friends.live</span><span class="nb">{{ live.size }}</span></div>
+                        <div class="head"><span class="h">friends.live</span><span class="nb">{{ live_count }}</span></div>
                         <div class="grid lives">
                             <div class="live card" list="live" data-for="f : live" data-attr-friend="f.id"
                                  data-style-width="live_width" data-style-decorator="f.back">
@@ -63,10 +63,11 @@
                                 </div>
                             </div>
                         </div>
+                        <div class="more" data-if="live_more != ''"><div class="bt" data-event-click="more_live()"><span>{{ live_more }}</span></div></div>
                     </div>
 
                     <div class="sec">
-                        <div class="head"><span class="h">friends.all</span><span class="nb">{{ all.size }}</span></div>
+                        <div class="head"><span class="h">friends.all</span><span class="nb">{{ all_count }}</span></div>
                         <div class="note" data-if="all.size == 0">friends.none</div>
                         <div class="grid all" id="all-grid">
                             <div class="fc card" list="all" data-for="f : all" data-attr-friend="f.id"
@@ -76,6 +77,7 @@
                                 <div class="dot" data-if="f.unread > 0"></div>
                             </div>
                         </div>
+                        <div class="more" data-if="all_more != ''"><div class="bt" data-event-click="more_all()"><span>{{ all_more }}</span></div></div>
                     </div>
 
                     <div class="sec">

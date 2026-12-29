@@ -30,6 +30,7 @@ ExportData sample() {
     s.averageFps = 72.4;
     d.sessions.push_back(s);
     d.notes["steam:620"] = "Chapitre 4, salle 12";
+    d.finished["steam:620"] = d.exportedAt;
     d.collections.push_back({"Coop", {"steam:620"}});
     return d;
 }
@@ -51,6 +52,7 @@ TEST_CASE("Export: the JSON has the library, playtime, sessions, notes and colle
     CHECK(yyjson_get_int(yyjson_obj_get(game, "sessions")) == 1);
     CHECK(std::string(yyjson_get_str(yyjson_obj_get(game, "note"))) == "Chapitre 4, salle 12");
     CHECK(yyjson_get_bool(yyjson_obj_get(game, "favorite")));
+    CHECK(std::string(yyjson_get_str(yyjson_obj_get(game, "finishedAt"))) == "2024-10-04T00:00:00Z");
     yyjson_val* session = yyjson_arr_get(yyjson_obj_get(root, "sessions"), 0);
     CHECK(yyjson_get_int(yyjson_obj_get(session, "durationSeconds")) == 5400);
     yyjson_val* coll = yyjson_arr_get(yyjson_obj_get(root, "collections"), 0);

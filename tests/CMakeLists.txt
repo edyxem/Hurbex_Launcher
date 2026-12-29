@@ -44,6 +44,7 @@ add_executable(hurbex_tests
     test_launch_fallback.cpp
     test_startup.cpp
     test_play_stats.cpp
+    test_recent_news.cpp
     test_notifications.cpp
     test_trouble.cpp
     test_game_folders.cpp

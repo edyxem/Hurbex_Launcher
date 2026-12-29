@@ -170,6 +170,7 @@ input.box {
 .grid { display: flex; flex-wrap: wrap; }
 .grid.lives { gap: 12dp; }
 .grid.all { gap: 10dp; }
+.more { display: flex; justify-content: center; margin-top: 14dp; }
 .card { box-sizing: border-box; drag: drag-drop; position: relative; border: 1dp transparent; }
 .card.held { z-index: 60; }
 /* The held card lets the mouse through: the card under it receives the drop, and letting go is

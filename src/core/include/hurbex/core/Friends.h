@@ -5,6 +5,7 @@
 // A game is known by its NAME: two friends may own the same game on two different stores, with
 // two different ids.
 
+#include "hurbex/core/PlayNews.h"
 #include "hurbex/core/Session.h" // Clock
 
 #include <chrono>
@@ -117,18 +118,14 @@ struct PlannedGame {
     Clock::time_point at{};
 };
 
+// What a friend did, told by their own Hurbex (see PlayNews.h for what it can know).
 struct FriendActivity {
-    enum class Kind {
-        Started,
-        Finished,
-        Record,
-        Milestone, // `detail` says what ("a battu le gardien de la faille sur")
-    };
     FriendId who;
     std::string name;
-    Kind kind = Kind::Started;
-    std::string detail;
-    std::string game;
+    NewsKind kind = NewsKind::Played;
+    std::string game;             // empty for a badge
+    std::string badge;            // Badge only: its id
+    std::chrono::seconds time{0}; // Played, Record, Hours
     Clock::time_point at{};
 };
 

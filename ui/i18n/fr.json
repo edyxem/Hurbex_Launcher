@@ -196,6 +196,8 @@
     "enter_key": "ENTRÉE",
     "add_favorite": "Ajouter aux favoris",
     "remove_favorite": "Retirer des favoris",
+    "finish": "J'ai terminé ce jeu",
+    "finished_on": "Terminé le {date}",
     "open_launcher": "Ouvrir le launcher",
     "tab_overview": "Aperçu",
     "tab_sessions": "Sessions",
@@ -255,6 +257,14 @@
     "gigabyte": "Go",
     "megabyte": "Mo"
   },
+  "news": {
+    "started": "a lancé {game} pour la première fois sur Hurbex",
+    "played": "a joué {time} à {game}",
+    "record": "a fait sa plus longue partie sur {game} : {time}",
+    "hours": "a passé {time} sur {game}",
+    "finished": "a terminé {game}",
+    "badge": "a débloqué le badge « {badge} »"
+  },
   "friends": {
     "title": "Amis",
     "add_friend": "Ajouter un ami",
@@ -269,6 +279,7 @@
     "all": "Tous tes amis",
     "suggested": "Tes amis Steam à ajouter",
     "suggested_note": "Trouvés grâce à ton compte Steam lié (profils publics). Hurbex ne contacte personne sans ton clic.",
+    "show_more": "Voir plus d'amis ({n})",
     "none": "Personne ici pour l'instant. Ajoute un ami avec son pseudo Hurbex.",
     "plans": "Parties prévues",
     "no_plan": "Rien de prévu. Ouvre le profil d'un ami pour proposer un créneau.",
@@ -295,9 +306,6 @@
     "asked": "Demande envoyée",
     "invited": "Invitation envoyée",
     "plan_with": "Avec {name}",
-    "news_started": "a commencé",
-    "news_finished": "a terminé",
-    "news_record": "a battu son record sur",
     "common": "JEUX EN COMMUN",
     "no_common": "Aucun jeu en commun installé pour l'instant.",
     "plays_now": "{name} y joue maintenant",
@@ -398,10 +406,7 @@
     "demo_moussa_3": "Dis-moi quand tu as fini !",
     "demo_yann_1": "On refait une partie ?",
     "demo_yann_2": "Oui, samedi après-midi ?",
-    "demo_lea_1": "Merci pour la reco, je l'adore",
-    "demo_boss": "a battu le gardien de la faille sur",
-    "demo_season": "a atteint la saison 4 sur",
-    "demo_chapter": "a fini le chapitre 3 de"
+    "demo_lea_1": "Merci pour la reco, je l'adore"
   },
   "palette": {
     "pad_arrows": "CROIX DIR.",
@@ -517,8 +522,6 @@
     "showcase_2": "TROISIÈME",
     "activity": "ACTIVITÉ RÉCENTE",
     "activity_empty": "Aucune partie pour l'instant.",
-    "played": "A joué",
-    "on_game": "à",
     "yesterday": "hier",
     "badges": "BADGES",
     "unlocked": "DÉBLOQUÉ",

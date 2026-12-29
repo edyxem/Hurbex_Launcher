@@ -161,6 +161,7 @@ La colonne Version dit quand une exigence arrive.
 | F-FI-03 | Onglet Propriétés : exécutable, rendu, résolution, arguments, mode de lancement, administrateur, optimisations plein écran, compatibilité, scripts avant et après, « avant de lancer » (Ne pas déranger, HUD), masquer, vérifier, désinstaller | v1 |
 | F-FI-04 | Onglet Sauvegardes : copie après chaque session, copie manuelle, restauration confirmée avec copie de sécurité préalable, garder 5, 10 ou 20 copies | v1 |
 | F-FI-05 | Modifier la fiche : nom affiché, jaquette, bannière parmi plusieurs propositions ou image importée, genres ; fond de l'accueil du jeu : sa bannière (par défaut), sa jaquette adoucie, une image à lui, ou aucun | v1 |
+| F-FI-06 | « J'ai terminé ce jeu » : c'est le joueur qui le dit (Hurbex ne peut pas le savoir), la date est affichée et exportée, un second clic l'annule | v1.1 |
 
 ### 6.7 Statistiques, profil et badges
 | ID | Exigence | Version |
@@ -191,6 +192,8 @@ La colonne Version dit quand une exigence arrive.
 | F-AM-11 | « Montrer à mes amis à quoi je joue » (Paramètres, activé par défaut, demandé à la première connexion) : désactivé, les amis me voient en ligne sans jeu, et aucun jeu n'est envoyé au serveur | v1.1 |
 | F-AM-12 | Masquer un jeu à mes amis (fiche du jeu, clic droit) : quand j'y joue, les amis me voient en ligne sans jeu ; le jeu n'est jamais envoyé au serveur (filtré sur le PC, pas seulement caché à l'écran) | v1.1 |
 | F-AM-13 | Groupes d'amis (20 personnes au plus), pour discuter ou pour jouer : chat commun, invitation de tout le groupe à un jeu multijoueur, parties prévues ; chaque membre peut partir | v1.1 |
+| F-AM-15 | L'activité des amis dit seulement ce que Hurbex peut savoir sans regarder dans les jeux : premier lancement avec Hurbex, temps joué, plus longue partie, nombre rond d'heures, badge, et « terminé » quand le joueur l'a dit. Le Profil montre au joueur les mêmes lignes | v1.1 |
+| F-AM-16 | Avec beaucoup d'amis (essayé avec 1 000) : la colonne de l'accueil en montre autant que la hauteur le permet, puis « +92 » ; la page Amis montre 6 amis en jeu et 24 amis, puis « Voir plus » | v1.1 |
 
 #### 6.8.1 Ce que veut dire « Rejoindre »
 

@@ -64,6 +64,7 @@ ajouter `-DHURBEX_WITH_SOCIAL=ON` une fois), `HURBEX_ASAN`, `HURBEX_LTO`.
 | `hurbex.exe --windowed` | S'ouvre dans une fenêtre normale de 1280 × 800 au lieu du plein écran |
 | `hurbex.exe --demo --bench` | Mode benchmark (voir section 5) |
 | `hurbex.exe --demo --preview-update` | La fenêtre des nouveautés avec sa page de compte, et l'offre d'une version qui n'existe pas (en-tête, Paramètres › À propos) ; Installer échoue, c'est voulu |
+| `hurbex.exe --demo --friends=100` | La démo avec autant d'amis (1000 au plus), certains avec un nom très long : pour vérifier que les écrans des amis tiennent |
 
 Touches de débogage (versions debug) : **F8** recharge les styles (modifie un fichier `.rcss` et
 vois le résultat sans relancer), **F9** affiche le nombre d'images dessinées (vérifie le rendu à

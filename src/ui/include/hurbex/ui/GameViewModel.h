@@ -116,6 +116,8 @@ private:
     void onChooseExe(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&);
     void onAutoExe(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&);
     void onFavorite(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&);
+    void onFinished(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&);
+    void readFinished();
     void onTab(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
     void onNote(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
     void onCollection(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
@@ -164,6 +166,7 @@ private:
     bool hasLauncher_ = false; // the game's store has a launcher (not a local folder)
     bool infoEnglish_ = false; // the description is IGDB's English one
     bool infoTranslated_ = false; // the description was translated automatically (MyMemory)
+    Rml::String finished_; // "Finished on 29/12/2026", empty = not finished
     Rml::String executable_; // program launched for this game (shown in Properties)
     Rml::String glow_;      // colour gradient of the glow at the top of the page
     Rml::String banner_;    // the banner picture at the top of the page (decorator), empty = none

@@ -3,6 +3,7 @@
 #include "hurbex/core/FriendsRules.h"
 
 #include <algorithm>
+#include <array>
 #include <ctime>
 #include <utility>
 
@@ -95,14 +96,14 @@ DemoFriends::DemoFriends(const std::vector<std::string>& games, const Translate&
                           {.id = "mira", .name = "mira.gg", .onHurbex = true},
                           {.id = "tom", .name = "Tom B."}};
     state_.plans = {{.with = "yann", .withName = "Yann T.", .game = vale, .at = nextSaturday(t)}};
-    using Kind = FriendActivity::Kind;
+    // Only what Hurbex can know about a game: when it was played, and what the player says.
     state_.activity = {
-        {"aya", "Aya K.", Kind::Milestone, text("boss"), rift, t - hours(1)},
-        {"moussa", "Moussa D.", Kind::Finished, {}, harbor, t - hours(3)},
-        {"yann", "Yann T.", Kind::Milestone, text("season"), vale, t - hours(5)},
-        {"aya", "Aya K.", Kind::Record, {}, tide, t - kDay},
-        {"sarah", "Sarah B.", Kind::Started, {}, vale, t - 4 * kDay},
-        {"lea", "Léa N.", Kind::Milestone, text("chapter"), crown, t - 40 * kDay},
+        {"aya", "Aya K.", NewsKind::Record, rift, {}, hours(4) + minutes(12), t - hours(1)},
+        {"moussa", "Moussa D.", NewsKind::Finished, harbor, {}, {}, t - hours(3)},
+        {"lea", "Léa N.", NewsKind::Badge, {}, "night_owl", {}, t - kDay},
+        {"yann", "Yann T.", NewsKind::Hours, vale, {}, hours(100), t - 3 * kDay},
+        {"sarah", "Sarah B.", NewsKind::Played, vale, {}, hours(2) + minutes(10), t - 4 * kDay},
+        {"lea", "Léa N.", NewsKind::Started, crown, {}, {}, t - 40 * kDay},
     };
 }
 
@@ -114,6 +115,23 @@ Friend* DemoFriends::find(const FriendId& id) {
 void DemoFriends::add(Friend& to, FriendMessage message) {
     message.id = nextMessage_++;
     to.messages.push_back(std::move(message));
+}
+
+void DemoFriends::fillUpTo(std::size_t total) {
+    static constexpr std::array kNames{"Nora", "Maximilien-Alexandre", "Karim L.", "WWWWWWWWWWWWWWWWWWWW", "Jo", "Élodie V."};
+    const std::vector<FriendGame> games = state_.friends.front().games;
+    for (std::size_t i = state_.friends.size(); i < total; ++i) {
+        const auto& game = games[i % games.size()].name;
+        Friend f{.id = "more-" + std::to_string(i), .name = kNames[i % kNames.size()], .online = i % 3 != 0,
+                 .lastSeen = now_() - hours(i), .lastGame = game};
+        if (i % 6 == 1) {
+            f.playing = game;
+            f.since = now_() - minutes(i);
+        }
+        f.games = games;
+        state_.friends.push_back(std::move(f));
+    }
+    notify();
 }
 
 void DemoFriends::notify() const {

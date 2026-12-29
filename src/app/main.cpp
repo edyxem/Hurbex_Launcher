@@ -81,6 +81,7 @@
 #include <windows.h>
 #include <objbase.h>
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <map>
@@ -90,6 +91,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <charconv>
 #include <chrono>
 #include <format>
 #include <iterator>
@@ -545,6 +547,11 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
             names.push_back(game.name);
         }
         auto demo = std::make_unique<hurbex::DemoFriends>(names, [&translator](const std::string& key) { return translator.tr(key); });
+        if (const auto count = argumentValue(arguments, "--friends=")) { // many friends, to try the screens
+            std::size_t total = 0;
+            std::from_chars(count->data(), count->data() + count->size(), total);
+            demo->fillUpTo(std::min<std::size_t>(total, 1000));
+        }
         if (!bench) { // the benchmark measures Home with its friends, at rest: nothing must arrive
             fakeNews = [&translator, fake = demo.get()] { fake->receive("aya", translator.tr("friends.demo_aya_3")); };
         }

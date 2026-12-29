@@ -196,6 +196,8 @@
     "enter_key": "ENTER",
     "add_favorite": "Add to favourites",
     "remove_favorite": "Remove from favourites",
+    "finish": "I finished this game",
+    "finished_on": "Finished on {date}",
     "open_launcher": "Open the launcher",
     "tab_overview": "Overview",
     "tab_sessions": "Sessions",
@@ -255,6 +257,14 @@
     "gigabyte": "GB",
     "megabyte": "MB"
   },
+  "news": {
+    "started": "launched {game} for the first time on Hurbex",
+    "played": "played {game} for {time}",
+    "record": "set a new longest session on {game}: {time}",
+    "hours": "has spent {time} on {game}",
+    "finished": "finished {game}",
+    "badge": "unlocked the badge “{badge}”"
+  },
   "friends": {
     "title": "Friends",
     "add_friend": "Add a friend",
@@ -269,6 +279,7 @@
     "all": "All your friends",
     "suggested": "Steam friends to add",
     "suggested_note": "Found through your linked Steam account (public profiles). Hurbex contacts no one without your click.",
+    "show_more": "Show more friends ({n})",
     "none": "No one here yet. Add a friend with their Hurbex name.",
     "plans": "Planned games",
     "no_plan": "Nothing planned. Open a friend's profile to suggest a time.",
@@ -295,9 +306,6 @@
     "asked": "Request sent",
     "invited": "Invitation sent",
     "plan_with": "With {name}",
-    "news_started": "started",
-    "news_finished": "finished",
-    "news_record": "beat their record on",
     "common": "GAMES IN COMMON",
     "no_common": "No game installed in common for now.",
     "plays_now": "{name} is playing it now",
@@ -398,10 +406,7 @@
     "demo_moussa_3": "Tell me when you're done!",
     "demo_yann_1": "Another round?",
     "demo_yann_2": "Yes, Saturday afternoon?",
-    "demo_lea_1": "Thanks for the tip, I love it",
-    "demo_boss": "beat the guardian of the rift in",
-    "demo_season": "reached season 4 in",
-    "demo_chapter": "finished chapter 3 of"
+    "demo_lea_1": "Thanks for the tip, I love it"
   },
   "palette": {
     "pad_arrows": "D-PAD",
@@ -517,8 +522,6 @@
     "showcase_2": "THIRD",
     "activity": "RECENT ACTIVITY",
     "activity_empty": "No session yet.",
-    "played": "Played",
-    "on_game": "of",
     "yesterday": "yesterday",
     "badges": "BADGES",
     "unlocked": "UNLOCKED",

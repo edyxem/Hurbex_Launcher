@@ -1,6 +1,8 @@
 #include "hurbex/ui/GameViewModel.h"
 
+#include "hurbex/core/PlayNews.h"
 #include "hurbex/core/Utf8Path.h"
+#include "hurbex/ui/FriendsFormat.h" // fillIn
 #include "hurbex/ui/GameColor.h"
 #include "hurbex/ui/Trouble.h"
 
@@ -79,6 +81,7 @@ bool GameViewModel::bind(Rml::Context& context) {
     ctor.Bind("tab", &tab_);
     ctor.Bind("status", &status_);
     ctor.Bind("favorite", &favorite_);
+    ctor.Bind("finished", &finished_);
     ctor.Bind("hidden", &hidden_);
     ctor.Bind("needs_update", &needsUpdate_);
     ctor.Bind("has_executable", &hasExecutable_);
@@ -94,6 +97,7 @@ bool GameViewModel::bind(Rml::Context& context) {
     ctor.BindEventCallback("play", &GameViewModel::onPlay, this);
     ctor.BindEventCallback("play_launcher", &GameViewModel::onPlayLauncher, this);
     ctor.BindEventCallback("favorite", &GameViewModel::onFavorite, this);
+    ctor.BindEventCallback("toggle_finished", &GameViewModel::onFinished, this);
     ctor.BindEventCallback("set_tab", &GameViewModel::onTab, this);
     ctor.BindEventCallback("note_changed", &GameViewModel::onNote, this);
     ctor.BindEventCallback("toggle_collection", &GameViewModel::onCollection, this);
@@ -185,6 +189,7 @@ void GameViewModel::refresh() {
         genres_.push_back(PageGenreVM{upperTag(info.genres[i])});
     }
     favorite_ = game_.favorite;
+    readFinished();
     hidden_ = game_.hidden;
     needsUpdate_ = game_.needsUpdate;
     hasExecutable_ = !game_.executable.empty();
@@ -337,6 +342,21 @@ void GameViewModel::onFavorite(Rml::DataModelHandle, Rml::Event&, const Rml::Var
     favorite_ = !favorite_;
     library_.setFavorite(game_.id, favorite_);
     model_.DirtyVariable("favorite");
+}
+
+// "I finished this game" / "Finished on 29/12/2026": only the player can tell.
+void GameViewModel::onFinished(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+    const bool finish = finished_.empty();
+    setFinished(storage_, game_.id, finish ? std::optional(Clock::now()) : std::nullopt);
+    hurbex::play(sound_, finish ? "ui/saved.wav" : "ui/switch.wav");
+    readFinished();
+    model_.DirtyVariable("finished");
+}
+
+void GameViewModel::readFinished() {
+    const auto when = finishedAt(storage_, game_.id);
+    finished_ = when ? fillIn(tr_.tr("game.finished_on"), {{"date", formatDateTime(*when, tr_.tr("app.locale")).substr(0, 10)}})
+                     : std::string();
 }
 
 void GameViewModel::onTab(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {

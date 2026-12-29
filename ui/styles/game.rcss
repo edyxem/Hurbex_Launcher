@@ -74,7 +74,7 @@
 #top .stats { margin-bottom: 20dp; }
 #top .stats .value { font-family: Oxanium; font-weight: 700; font-size: 17dp; margin-right: 6dp; }
 #top .stats .unit { color: #a3a3a3; margin-right: 26dp; }
-#top .actions button, #top .actions .button { margin-right: 10dp; }
+#top .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10dp; } /* two lines in a small window */
 #top .play { padding: 14dp 30dp; font-size: 16dp; }
 #top .play .pad-btn { margin-left: 12dp; }
 #top .play .key {
@@ -85,7 +85,7 @@
     font-size: 10dp;
 }
 .status { margin-top: 12dp; font-size: 13dp; color: #a3a3a3; }
-.button.on { border-color: #f2f2f2; }
+.button.on { background-color: #ffffff33; }
 
 #tabs {
     border-bottom: 1dp #262626;

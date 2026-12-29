@@ -43,6 +43,9 @@
                     <span class="button ghost" data-class-on="favorite" data-event-click="favorite()"><span class="icon i-star"></span>
                         <span data-if="!favorite">game.add_favorite</span><span data-if="favorite">game.remove_favorite</span>
                     </span>
+                    <span class="button ghost" data-class-on="finished != ''" data-event-click="toggle_finished()"><span class="icon i-check"></span>
+                        <span data-if="finished == ''">game.finish</span><span data-if="finished != ''">{{ finished }}</span>
+                    </span>
                     <span class="button ghost" data-if="has_launcher" data-event-click="play_launcher()"><span class="icon i-gamepad"></span>game.open_launcher</span>
                     <span class="button ghost" data-event-click="edit_visuals()"><span class="icon i-edit"></span><span>game.edit_visuals</span></span>
                 </div>
