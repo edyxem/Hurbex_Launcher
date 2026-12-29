@@ -17,6 +17,7 @@ public:
     std::map<std::string, HttpResponse> answers; // by exact address; missing = status 0 (no network)
     std::vector<std::string> asked;
     std::vector<HttpHeaders> headersSent;
+    std::vector<std::string> bodies; // of the POST and PUT requests
 
     // hold = true: requests wait in `waiting` until answerNext() answers them, one at a time and
     // in order, like the real network thread (two quick clicks, a window closed meanwhile).
@@ -44,9 +45,14 @@ public:
         onDone(it != answers.end() ? it->second : HttpResponse{});
         return true;
     }
-    void post(const std::string& url, const HttpHeaders& headers, const std::string&,
+    void post(const std::string& url, const HttpHeaders& headers, const std::string& body,
               std::function<void(HttpResponse)> onDone) override {
+        bodies.push_back(body);
         get(url, headers, std::move(onDone));
+    }
+    void put(const std::string& url, const HttpHeaders& headers, const std::string& body,
+             std::function<void(HttpResponse)> onDone) override {
+        post(url, headers, body, std::move(onDone));
     }
     [[nodiscard]] bool isOnline() const override { return true; }
 };

@@ -44,6 +44,7 @@ OnlineConfig readOnlineConfig(const std::filesystem::path& file) {
         config.metadataEndpoint = base + "/functions/v1/metadata";
         config.visualsEndpoint = base + "/functions/v1/visuals";
         config.anonKey = key;
+        config.baseUrl = base;
     }
     yyjson_doc_free(doc);
     return config;

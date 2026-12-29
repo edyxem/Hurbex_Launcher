@@ -66,6 +66,7 @@ struct OnlineConfig {
     std::string metadataEndpoint;
     std::string visualsEndpoint; // the gallery of the "Edit the visuals" window (GalleryService.h)
     std::string anonKey;
+    std::string baseUrl; // https://<project>.supabase.co, for the account (social/AccountService.h)
 };
 [[nodiscard]] OnlineConfig readOnlineConfig(const std::filesystem::path& file);
 

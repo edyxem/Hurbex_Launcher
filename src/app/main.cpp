@@ -52,6 +52,11 @@
 #include "hurbex/ui/ScreenHost.h"
 #include "hurbex/ui/SettingValues.h"
 #include "hurbex/ui/SettingsViewModel.h"
+#include "hurbex/ui/AccountViewModel.h"
+#ifdef HURBEX_WITH_SOCIAL
+#include "hurbex/adapters/DpapiSecretStore.h"
+#include "hurbex/social/AccountService.h"
+#endif
 #include "hurbex/ui/VisualsViewModel.h"
 #include "hurbex/ui/WelcomeViewModel.h"
 #include "hurbex/ui/WindowBarViewModel.h"
@@ -292,6 +297,36 @@ std::unique_ptr<hurbex::App> openApp(hurbex::UiDispatcher& dispatcher, hurbex::L
     MessageBoxW(nullptr, wide("startup.library_failed").c_str(), wide("app.title").c_str(), MB_OK | MB_ICONERROR);
     return nullptr;
 }
+
+#ifdef HURBEX_WITH_SOCIAL
+// The account as Settings > Account sees it: the answers come from the network thread, the
+// dispatcher brings them back to the UI thread.
+hurbex::AccountActions makeAccountActions(hurbex::AccountService& accounts, hurbex::UiDispatcher& dispatcher) {
+    using Done = hurbex::AccountActions::Done;
+    const auto onUi = [&dispatcher](Done done) {
+        return [&dispatcher, done = std::move(done)](hurbex::AccountError error) {
+            dispatcher.post([done, key = std::string(hurbex::toKey(error))] { done(key); });
+        };
+    };
+    using Text = const std::string&;
+    hurbex::AccountActions actions;
+    actions.offered = true;
+    actions.email = [&accounts] {
+        const auto who = accounts.account();
+        return who ? who->email : std::string();
+    };
+    actions.signUp = [&accounts, onUi](Text email, Text password, Done d) { accounts.signUp(email, password, onUi(std::move(d))); };
+    actions.confirm = [&accounts, onUi](Text email, Text code, Done d) { accounts.confirm(email, code, onUi(std::move(d))); };
+    actions.resendCode = [&accounts, onUi](Text email, Done d) { accounts.resendCode(email, onUi(std::move(d))); };
+    actions.signIn = [&accounts, onUi](Text email, Text password, Done d) { accounts.signIn(email, password, onUi(std::move(d))); };
+    actions.askReset = [&accounts, onUi](Text email, Done d) { accounts.askReset(email, onUi(std::move(d))); };
+    actions.resetPassword = [&accounts, onUi](Text email, Text code, Text password, Done d) {
+        accounts.resetPassword(email, code, password, onUi(std::move(d)));
+    };
+    actions.signOut = [&accounts] { accounts.signOut(); };
+    return actions;
+}
+#endif
 
 } // namespace
 
@@ -1014,11 +1049,31 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     };
     hurbex::SettingsViewModel settingsPage(*app.storage, bench ? nullptr : &startupLaunchers, screens, translator,
                                            settingsActions);
+    // Account (Settings > Account). Its own network thread: signing in never waits behind the covers.
+    // The session waits on the disk, encrypted by Windows ("account.dat", erased with the rest by
+    // "Delete all my data"). Not in the demo, the showcase or the benchmark.
+    hurbex::AccountActions accountActions;
+#ifdef HURBEX_WITH_SOCIAL
+    hurbex::DpapiSecretStore accountStore(hurbex::paths::dataDir() / "account.dat");
+    hurbex::WinHttpNetwork accountNetwork;
+    const bool withAccount = mode == hurbex::LibraryMode::Real;
+    hurbex::AccountService accounts(
+        accountNetwork, accountStore,
+        hurbex::AccountConfig{withAccount ? online.baseUrl : std::string(), online.anonKey, {}});
+    if (withAccount) {
+        accounts.restore();
+    }
+    accountActions = makeAccountActions(accounts, dispatcher);
+#endif
+    settingsPage.setAccountOffered(accountActions.offered);
+    hurbex::AccountViewModel accountPage(translator, accountActions);
     settingsPage.bind(*context);
+    accountPage.bind(*context); // in the model of the Settings screen: after it
     screens.add(hurbex::Screen::Settings, context->LoadDocument(screenFile("settings.rml")));
-    screens.onScreenChanged([&settingsPage](hurbex::Screen s) {
+    screens.onScreenChanged([&settingsPage, &accountPage](hurbex::Screen s) {
         if (s == hurbex::Screen::Settings) {
             settingsPage.refresh();
+            accountPage.refresh();
         }
     });
     home.setOpenShortcuts([&settingsPage, &screens] { // "All shortcuts" under the carousel

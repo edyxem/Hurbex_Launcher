@@ -54,6 +54,7 @@ bool SettingsViewModel::bind(Rml::Context& context) {
     ctor.Bind("metadata_online", &metadataOnline_);
     ctor.Bind("update_check", &updateCheck_);
     ctor.Bind("app_version", &version_);
+    ctor.Bind("account_offered", &accountOffered_);
     ctor.Bind("update_version", &updateVersion_);
     ctor.Bind("update_state", &updateState_);
     ctor.BindEventCallback("update_install", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {

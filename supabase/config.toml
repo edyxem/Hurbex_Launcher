@@ -1,16 +1,29 @@
-# Projet Supabase de Hurbex. Compléter avec `supabase init` puis `supabase link`.
+# Hurbex's Supabase project. Only what is written here is sent by "supabase config push"; the rest
+# of the online settings stays as it is. Always read "supabase config diff" first.
 project_id = "hurbex"
 
 [auth]
 enable_signup = true
-# Retour dans Hurbex après la connexion (lien hurbex:// enregistré par l'installateur).
+minimum_password_length = 8 # the same rule as checkPassword() in src/services/social
+# Back to Hurbex after the login with Discord (next step of v1.1).
 additional_redirect_urls = ["hurbex://auth-callback"]
 
-# Connexion avec Discord uniquement (F-PL-05). Pas de code par e-mail.
+# Account with an e-mail and a password (F-PL-06). The e-mails carry a code typed in Hurbex: it
+# also works when the e-mail is read on a phone.
 [auth.email]
-enable_signup = false
-
-[auth.external.discord]
 enabled = true
-client_id = "env(DISCORD_CLIENT_ID)"
-secret = "env(DISCORD_CLIENT_SECRET)"
+enable_confirmations = true
+
+[auth.email.template.confirmation]
+subject = "Hurbex: your code / ton code"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "Hurbex: new password / nouveau mot de passe"
+content_path = "./supabase/templates/recovery.html"
+
+# Login with Discord (F-PL-05): turned on when the Discord application exists.
+# [auth.external.discord]
+# enabled = true
+# client_id = "env(DISCORD_CLIENT_ID)"
+# secret = "env(DISCORD_CLIENT_SECRET)"

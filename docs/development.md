@@ -51,7 +51,7 @@ build\debug\src\app\hurbex.exe --demo
 | `release` | Optimised build with LTO, no tests: for the benchmark and the installer |
 
 The CMake options are in `CMakeLists.txt`: `HURBEX_BUILD_TESTS` (on), `HURBEX_WITH_SOCIAL`
-(off until v1.1), `HURBEX_ASAN`, `HURBEX_LTO`.
+(on since v1.1; a build folder made before keeps its old value: add `-DHURBEX_WITH_SOCIAL=ON` once), `HURBEX_ASAN`, `HURBEX_LTO`.
 
 ### Running Hurbex
 

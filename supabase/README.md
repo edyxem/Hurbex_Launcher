@@ -13,7 +13,8 @@ the player's PC for everything personal, and Supabase (Postgres, free tier, EU r
 
 | Path | Role |
 |---|---|
-| `config.toml` | Local project configuration (Discord provider for Supabase Auth) |
+| `config.toml` | The login settings of the online project (`supabase config diff`, then `supabase config push`) |
+| `templates/` | The two e-mails of the account: confirmation code, new password code |
 | `migrations/` | SQL schema of the online tables, with Row Level Security on every table |
 | `functions/metadata/` | Name, description, genres, cover and banner of a game (Steam store API, IGDB, SteamGridDB "grids" and "heroes") |
 | `functions/deals/` | Best legal deal of a game (GG.deals, credited with a link) — v1.1 |
@@ -64,13 +65,14 @@ supabase functions deploy metadata
 
 ## Login with an e-mail and a password (v1.1)
 
-1. In Supabase: Authentication > Providers > Email: enabled, with **Confirm email** on.
-2. Authentication > Policies (or Settings): minimum password length 8 or more.
-3. Authentication > URL Configuration: add `hurbex://auth-callback` to the redirect URLs, for the
-   confirmation and "Forgot password" links.
-4. Hurbex sends the e-mail and the password to Supabase Auth over HTTPS with the public anon key;
+1. The settings are in `config.toml`: e-mail confirmation on, 8 characters minimum, and the two
+   e-mails of `templates/`, which carry a **code** typed in Hurbex (no link). `supabase config diff`
+   shows what would change online, `supabase config push` sends it.
+2. **An e-mail service (SMTP) is needed before players use it**: Supabase's own sends 2 e-mails an
+   hour, and only to the addresses of the project's team. Authentication > Emails > SMTP Settings.
+3. Hurbex sends the e-mail and the password to Supabase Auth over HTTPS with the public anon key;
    Supabase keeps only a hash of the password. Hurbex never stores the password.
-5. Later: two-factor authentication and a check against leaked passwords (see docs/roadmap.md).
+4. Later: two-factor authentication and a check against leaked passwords (see docs/roadmap.md).
 
 Docs: https://supabase.com/docs/guides/auth/passwords ·
 https://supabase.com/docs/guides/functions · https://supabase.com/docs/guides/database/postgres/row-level-security ·

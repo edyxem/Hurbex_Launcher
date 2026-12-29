@@ -52,7 +52,8 @@ build\debug\src\app\hurbex.exe --demo
 | `release` | Version optimisée avec LTO, sans tests : pour le benchmark et l'installateur |
 
 Les options CMake sont dans `CMakeLists.txt` : `HURBEX_BUILD_TESTS` (activée),
-`HURBEX_WITH_SOCIAL` (désactivée jusqu'à la v1.1), `HURBEX_ASAN`, `HURBEX_LTO`.
+`HURBEX_WITH_SOCIAL` (activée depuis la v1.1 ; un dossier de compilation plus ancien garde son ancienne valeur :
+ajouter `-DHURBEX_WITH_SOCIAL=ON` une fois), `HURBEX_ASAN`, `HURBEX_LTO`.
 
 ### Lancer Hurbex
 
@@ -126,10 +127,10 @@ Les versions sont publiées par GitHub Actions (`.github/workflows/release.yml`)
    `src/app/UpdateKey.h`. Garde une copie de la clé privée en lieu sûr (un gestionnaire de mots de
    passe) et ne la commite jamais : sans elle, les Hurbex installés ne peuvent plus accepter de
    nouvelle version.
-2. Change la version dans `CMakeLists.txt` : `project(Hurbex VERSION 1.0.0 ...)`.
    Facultatif : un second secret, `DISCORD_WEBHOOK`, avec l'adresse d'un webhook du serveur Discord
    (paramètres du salon → Intégrations → Webhooks). Qui a cette adresse peut écrire dans le salon :
    ne la commite jamais.
+2. Change la version dans `CMakeLists.txt` : `project(Hurbex VERSION 1.0.0 ...)`.
 3. Dans `CHANGELOG.md` et `CHANGELOG.fr.md`, renomme le titre « Unreleased » / « Pas encore
    publié » en `## 1.0.0 — 2026-12-05`. Le texte sous ce titre dans `CHANGELOG.md` devient les notes
    de la version, et les deux fichiers sont montrés dans Hurbex après la mise à jour (fenêtre des

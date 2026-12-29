@@ -9,7 +9,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(HURBEX_BUILD_TESTS "Compiler les tests (Catch2)" ON)
-option(HURBEX_WITH_SOCIAL "Compiler le module social (v1.1 : compte, amis, chat)" OFF)
+option(HURBEX_WITH_SOCIAL "Compiler le module social (v1.1 : compte, amis, chat)" ON)
 option(HURBEX_ASAN "Activer AddressSanitizer" OFF)
 option(HURBEX_LTO "Optimisation globale (LTO)" OFF)
 option(HURBEX_BUILD_TOOLS "Compile the developer tools in tools/ (gamepad_probe)" OFF)

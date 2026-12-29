@@ -111,7 +111,7 @@ bibliothèque et les sessions restent sur le PC, sans synchronisation (F-PL-08).
 seul (F-AM-11, F-AM-12). Un jeu masqué est filtré sur le PC avant tout envoi : le serveur ne le
 connaît jamais, les amis voient seulement « en ligne ».
 
-**Étapes (une par session)** : 1. connexion Discord · 2. connexion e-mail · 3. profil et pseudo ·
+**Étapes (une par session)** : 1. connexion e-mail · 2. connexion Discord · 3. profil et pseudo ·
 4. demandes d'ami, retirer, bloquer · 5. présence « Joue à », avec les jeux masqués aux amis ·
 6. hub Amis et colonne des amis ·
 7. chat · 8. invitations · 9. parties prévues · 10. amis Discord et Steam · 11. wishlist et

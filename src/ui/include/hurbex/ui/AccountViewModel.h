@@ -1,0 +1,67 @@
+#pragma once
+// View-model of Settings > Account (ui/screens/settings.rml, in the data model "settings"): sign up with
+// an e-mail and a password, type the code received, sign in, choose a new password, sign out.
+// It knows nothing of the server: src/app plugs the actions on social/AccountService. Without the
+// social module (HURBEX_WITH_SOCIAL=OFF) `offered` is false and the section does not exist.
+
+#include "hurbex/ui/Translator.h"
+
+#include <RmlUi/Core/DataModelHandle.h>
+#include <RmlUi/Core/Types.h>
+
+#include <functional>
+#include <string>
+
+namespace Rml {
+class Context;
+}
+
+namespace hurbex {
+
+struct AccountActions {
+    // Called on the UI thread, once: "" = done, otherwise the end of a text's key
+    // ("wrong_credentials" -> "account.error_wrong_credentials").
+    using Done = std::function<void(std::string error)>;
+
+    bool offered = false;
+    std::function<std::string()> email; // of the signed-in player, "" when signed out
+    std::function<void(const std::string& email, const std::string& password, Done)> signUp;
+    std::function<void(const std::string& email, const std::string& code, Done)> confirm;
+    std::function<void(const std::string& email, Done)> resendCode;
+    std::function<void(const std::string& email, const std::string& password, Done)> signIn;
+    std::function<void(const std::string& email, Done)> askReset;
+    std::function<void(const std::string& email, const std::string& code, const std::string& password, Done)> resetPassword;
+    std::function<void()> signOut;
+};
+
+class AccountViewModel {
+public:
+    AccountViewModel(const Translator& tr, AccountActions actions);
+
+    // After SettingsViewModel::bind(): RmlUi takes one data model per document.
+    bool bind(Rml::Context& context);
+    // When Settings opens, or the session changed: signed in or not. A code being waited for stays
+    // asked (the player went to read the e-mail); a password typed before is forgotten.
+    void refresh();
+
+private:
+    void go(const Rml::String& step);
+    void submit();
+    void resend();
+    // Runs one request: the buttons wait for its answer, an answer that comes after the player
+    // left that step is ignored.
+    void run(std::function<void(AccountActions::Done)> request, std::function<void()> onSuccess);
+    void changed();
+
+    const Translator& tr_;
+    AccountActions actions_;
+    Rml::DataModelHandle model_;
+
+    // "signin", "signup", "code" (after signup), "forgot", "reset" (code + new password), "in".
+    Rml::String step_ = "signin";
+    Rml::String email_, password_, code_, error_, notice_, signedInAs_;
+    bool busy_ = false;
+    int request_ = 0; // the number of the request waited for
+};
+
+} // namespace hurbex

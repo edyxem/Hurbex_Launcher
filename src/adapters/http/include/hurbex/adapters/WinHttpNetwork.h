@@ -24,6 +24,8 @@ public:
     void get(const std::string& url, const HttpHeaders& headers, std::function<void(HttpResponse)> onDone) override;
     void post(const std::string& url, const HttpHeaders& headers, const std::string& body,
               std::function<void(HttpResponse)> onDone) override;
+    void put(const std::string& url, const HttpHeaders& headers, const std::string& body,
+             std::function<void(HttpResponse)> onDone) override;
     // Always true: a request without network simply answers status 0.
     [[nodiscard]] bool isOnline() const override { return true; }
 

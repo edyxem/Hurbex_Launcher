@@ -26,6 +26,9 @@ public:
     virtual void post(const std::string& url, const HttpHeaders& headers, const std::string& body,
                       std::function<void(HttpResponse)> onDone) = 0;
 
+    virtual void put(const std::string& url, const HttpHeaders& headers, const std::string& body,
+                     std::function<void(HttpResponse)> onDone) = 0;
+
     [[nodiscard]] virtual bool isOnline() const = 0;
 };
 

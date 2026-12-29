@@ -59,6 +59,10 @@ add_executable(hurbex_tests
     test_gamepad.cpp
 )
 target_include_directories(hurbex_tests PRIVATE fakes)
+if(HURBEX_WITH_SOCIAL)
+    target_sources(hurbex_tests PRIVATE test_account.cpp)
+    target_link_libraries(hurbex_tests PRIVATE hurbex_social)
+endif()
 # The version and the changelogs of the project, for this file only: a new version number then
 # compiles one test file again, not all of them.
 set_source_files_properties(test_whats_new.cpp PROPERTIES COMPILE_DEFINITIONS
@@ -73,7 +77,7 @@ target_link_libraries(hurbex_tests PRIVATE
     yyjson::yyjson) # test_export.cpp reads the exported JSON back
 if(WIN32)
     # Windows adapters tested for real (folder watcher on a temporary folder).
-    target_sources(hurbex_tests PRIVATE test_folder_watcher.cpp test_startup_windows.cpp test_sounds_windows.cpp test_elevation_fallback.cpp test_offline_windows.cpp test_update_windows.cpp)
+    target_sources(hurbex_tests PRIVATE test_folder_watcher.cpp test_startup_windows.cpp test_sounds_windows.cpp test_elevation_fallback.cpp test_offline_windows.cpp test_update_windows.cpp test_secret_store_windows.cpp)
     target_link_libraries(hurbex_tests PRIVATE hurbex_adapter_windows hurbex_adapter_audio)
     target_compile_definitions(hurbex_tests PRIVATE HURBEX_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 endif()

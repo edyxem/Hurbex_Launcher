@@ -128,3 +128,15 @@ input[type="range"] sliderarrowdec, input[type="range"] sliderarrowinc { width: 
 .erase-check { display: flex; align-items: center; cursor: pointer; margin: 10dp 0 12dp 0; }
 .erase-check .switch { margin-right: 12dp; }
 .erase-box .button.danger { background-color: #ff6b6b; color: #000; }
+
+/* Account: one narrow column, one thing to fill in per line. */
+.account { max-width: 520dp; }
+.account-title { font-family: Oxanium; font-size: 22dp; font-weight: 600; margin-bottom: 6dp; }
+.account .address { margin-top: 6dp; font-weight: 600; }
+.account .field { margin: 18dp 0 6dp 0; font-size: 13dp; color: #a3a3a3; }
+.account input.text { display: block; width: 420dp; font-size: 16dp; }
+.account input.code { width: 200dp; font-family: Oxanium; font-size: 20dp; }
+.account-error { margin-top: 14dp; color: #ff6b6b; }
+.account-notice { margin-top: 14dp; color: #f2f2f2; }
+.account-actions { margin: 20dp 0 14dp 0; }
+.account button.busy { opacity: 0.6; }

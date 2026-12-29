@@ -97,7 +97,7 @@ ce qui touche Windows, le disque, le réseau ou une boutique s'y branche par une
 | `export/` | `DataExport` : les données du joueur en JSON et CSV |
 | `update/` | `UpdateService` : demande à GitHub la dernière version, compare les versions, télécharge l'installateur et vérifie sa signature avant de le lancer ; `WhatsNew` : les notes à montrer une fois après une mise à jour, lues dans le journal des changements livré avec l'application |
 | `gamepad/` | `GamepadService` : les boutons des manettes deviennent des actions (répétition quand on maintient, disposition Nintendo), copies de DS4Windows cachées, batterie faible, seulement le bouton PS / Guide quand Hurbex est derrière |
-| `social/` | `SocialService` (v1.1, module optionnel) |
+| `social/` | Module optionnel (v1.1). `AccountService` : compte avec un e-mail et un mot de passe (Supabase Auth), session renouvelée toute seule ; `SocialService` : connexion Discord, squelette pour l'instant |
 
 ### `src/platforms` — une boutique par dossier
 
@@ -124,7 +124,7 @@ Toutes ne détectent que les jeux **installés**, à partir des fichiers locaux 
 | Dossier | Contenu |
 |---|---|
 | `sqlite/` | `SqliteStorage` (`IStorage`) : schéma versionné avec migrations, mode WAL |
-| `windows/` | `WindowsSystem` (`ISystem` : processus, registre, liens, lancement en administrateur quand Windows l'exige), `AppPaths`, `SingleInstance`, `ProcessWatcher`, `FolderWatcher`, `StartupEntries`, `TrayIcon`, `FilePicker`, `ProcessStats`, `EcdsaSignatureCheck` (`ISignatureCheck` : signatures des mises à jour, ECDSA P-256 avec CNG) |
+| `windows/` | `WindowsSystem` (`ISystem` : processus, registre, liens, lancement en administrateur quand Windows l'exige), `AppPaths`, `SingleInstance`, `ProcessWatcher`, `FolderWatcher`, `StartupEntries`, `TrayIcon`, `FilePicker`, `ProcessStats`, `EcdsaSignatureCheck` (`ISignatureCheck` : signatures des mises à jour, ECDSA P-256 avec CNG), `DpapiSecretStore` (`ISecretStore` : la session de connexion, chiffrée par Windows) |
 | `http/` | `WinHttpNetwork` (`INetwork`) : HTTPS sur un fil dédié, avec le TLS de Windows |
 | `images/` | `WicImageDecoder` et `WicCoverImages` (jaquettes, WIC), `ShareCardRenderer` (image de partage, Direct2D + DirectWrite) |
 | `audio/` | `SoundPlayer` (miniaudio, sons préchargés) |

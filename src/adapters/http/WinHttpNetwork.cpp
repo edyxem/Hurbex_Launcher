@@ -62,6 +62,11 @@ void WinHttpNetwork::post(const std::string& url, const HttpHeaders& headers, co
     enqueue(Request{L"POST", url, headers, body, std::move(onDone)});
 }
 
+void WinHttpNetwork::put(const std::string& url, const HttpHeaders& headers, const std::string& body,
+                         std::function<void(HttpResponse)> onDone) {
+    enqueue(Request{L"PUT", url, headers, body, std::move(onDone)});
+}
+
 void WinHttpNetwork::enqueue(Request request) {
     {
         std::scoped_lock lock(mutex_);
