@@ -49,6 +49,7 @@ end of their section.
 | 2026-11-29 | **No Windows code outside the adapters and platforms**, from now on: `core`, `services` and `ui/logic` include no Windows header | Prepares the Linux and macOS port (v2.0): replacing adapters, not rewriting Hurbex |
 | 2026-11-29 | Downloads (v1.5) over **WinHTTP**, not libcurl; libtorrent-rasterbar (BitTorrent) and libarchive (archives), both BSD, to be confirmed after measuring their size | No duplicate HTTP library; the installer must stay under 25 MB |
 | 2026-12-10 | **Controllers with SDL3** (zlib licence, about 2.4 MB in the .exe), only its controller part, on its own thread, read by polling; DS4Windows' copies hidden; the controller buttons become the keys Hurbex already knows | SDL3 knows hundreds of controllers (Xbox, PlayStation, Nintendo, others) and their battery; XInput alone misses PlayStation controllers. SDL3 is also what v2.0 uses on Linux and macOS. Polling costs almost nothing where waiting for events cost 4.5 % of a core. A small CPU share is accepted while a controller is connected |
+| 2026-12-29 | Friends of the stores: **official sign-in only**, never read from the files of the installed launchers, even when it is technically possible | Those files hold the data of other people, who agreed to nothing; the terms of the stores ask for the player's request and a privacy policy |
 
 ## Later features
 

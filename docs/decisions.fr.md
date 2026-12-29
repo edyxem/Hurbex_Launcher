@@ -49,6 +49,7 @@ décisions s'ajoutent à la fin de leur section.
 | 2026-11-29 | **Aucun code Windows hors des adaptateurs et des plateformes**, dès maintenant : `core`, `services` et `ui/logic` n'incluent aucun en-tête Windows | Prépare le portage Linux et macOS (v2.0) : remplacer des adaptateurs, pas réécrire Hurbex |
 | 2026-11-29 | Téléchargements (v1.5) par **WinHTTP**, pas libcurl ; libtorrent-rasterbar (BitTorrent) et libarchive (archives), toutes deux BSD, à confirmer après avoir mesuré leur taille | Pas de bibliothèque HTTP en double ; l'installateur doit rester sous 25 Mo |
 | 2026-12-10 | **Manettes avec SDL3** (licence zlib, environ 2,4 Mo dans le .exe), seulement sa partie manettes, sur son propre fil, lue par sondage ; les copies de DS4Windows cachées ; les boutons de la manette deviennent les touches qu'Hurbex connaît déjà | SDL3 connaît des centaines de manettes (Xbox, PlayStation, Nintendo, autres) et leur batterie ; XInput seul ne voit pas les manettes PlayStation. SDL3 est aussi ce que la v2.0 utilise sous Linux et macOS. Le sondage ne coûte presque rien, alors qu'attendre les événements coûtait 4,5 % d'un cœur. Une petite part de CPU est acceptée quand une manette est branchée |
+| 2026-12-29 | Amis des boutiques : **connexion officielle seulement**, jamais lus dans les fichiers des launchers installés, même quand c'est techniquement possible | Ces fichiers contiennent les données d'autres personnes, qui n'ont rien accepté ; les conditions des boutiques demandent l'accord du joueur et une politique de confidentialité |
 
 ## Fonctions à venir
 

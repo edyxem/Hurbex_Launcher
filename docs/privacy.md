@@ -2,7 +2,7 @@
 
 # Privacy policy
 
-*Last updated: 29 November 2026 — Hurbex v1.0.*
+*Last updated: 29 December 2026 — Hurbex v1.1.*
 
 Hurbex is local first: your library, your playtime and your saves stay on your PC. This policy
 says what stays on the PC, what goes online, why, and what your rights are. The same text is in
@@ -24,16 +24,22 @@ the publisher, has access to it.
 | What | Where |
 |---|---|
 | Your library: installed games, favorites, hidden games, collections, card order | `hurbex.db` (SQLite) |
-| Playtime, sessions, FPS, notes ("Where I was"), badges, XP, settings | `hurbex.db` |
+| Playtime, sessions, FPS, notes ("Where I was"), badges, XP, settings, notifications | `hurbex.db` |
 | Covers and banners downloaded or chosen by you | `covers\` |
 | Copies of your game saves | `saves\` |
+| Safety copy of the library, made once a day | `hurbex.db.bak` |
+| Technical journal: what Hurbex did and what failed, without the name of a game, a friend or your e-mail | `hurbex.log` |
 | Downloaded Hurbex updates | `updates\` |
 
 To detect your games, Hurbex **reads** the local files and registry entries of your stores. It
 never changes them, except the Windows start-up entries of a launcher, and only when you ask.
 
-You can export all your data as JSON and CSV (Settings), and delete it by deleting the
-`%LOCALAPPDATA%\Hurbex` folder. Uninstalling Hurbex keeps this folder, so that a reinstall finds
+To count the time of a game you started without Hurbex, it checks, when a window comes to the
+front, whether its program is one of your installed games. Nothing about your other programs is
+kept or sent. It can be turned off (Settings → Game and performance).
+
+You can export all your data as JSON and CSV (Settings), and delete it with "Delete all my
+data" (Settings) or by deleting the `%LOCALAPPDATA%\Hurbex` folder. Uninstalling Hurbex keeps this folder, so that a reinstall finds
 your library again.
 
 ## 3. What goes online, why, and how to stop it
@@ -73,26 +79,44 @@ then installs it. Never during a game.
 
 As with any web request, the servers your PC contacts (Supabase, GitHub, the picture hosts) see
 your IP address. They may keep it for a short time in their technical logs, under their own
-rules; the project does not use it and links it to nothing.
+rules; the project links it to nothing.
 
 The project's server function counts how many new game pages one address asks for in an hour, so
-that nobody can use up its quotas. It keeps only a fingerprint of the address (SHA-256, from which
-the address cannot be read back), deleted after one day, and links it to nothing else.
+that nobody can use up its quotas. It keeps a fingerprint of the address, not the address itself,
+deleted after one day, and links it to nothing else.
 
-## 4. Later: account and friends (v1.1, optional)
+## 4. Account, friends and groups (version 1.1, optional)
 
-None of this exists in v1.0. This policy will be updated before v1.1, and Hurbex will tell you.
-What is planned, only if you sign in:
+Hurbex works without an account. Nothing in this section exists until you create one yourself, and
+your library, your playtime, your notes and your saves stay on your PC even with an account.
 
-- **Discord login** (OAuth2, on Discord's own page in your browser): your Discord identifier, name
-  and avatar, and the list of your Discord servers (to suggest friends). Hurbex never sees your
-  Discord password.
-- **E-mail login**: your e-mail and password go only to Supabase Auth. Supabase keeps your e-mail
-  and a hash of the password, never the password itself.
-- **Online data** (Supabase, in the EU): your profile, friendships, the game you are playing (only
-  if you share it), messages and invitations. A player only reads their own data and what their
-  friends share.
-- You will be able to delete your account and its online data in one click.
+| What | Who can see it |
+|---|---|
+| E-mail sign-in: your e-mail, and a fingerprint (hash) of your password. The password itself is never kept, neither by Hurbex nor by the server | Nobody else |
+| Discord sign-in: what Discord's own page lists before you accept (your identifier, name and avatar). Hurbex never sees your Discord password | Nobody else sees your Discord name |
+| Profile: username, short bio, picture, colour, level | Your friends and the players you have a request with. Anybody else only finds you by typing your exact username |
+| Friendships and requests | The two players |
+| The game you are playing, since when | Your friends, and only while you share it. A game you hide from your friends is never sent |
+| Messages and invitations, planned games | The players they are between; in a group, its members |
+
+- **Where**: at Supabase, in the European Union. The server checks each reading: a player only gets
+  their own data and what their friends share.
+- **Messages** travel encrypted, but they are not end-to-end encrypted: the server keeps them
+  readable, so the publisher could technically reach them. They are used for nothing else than
+  showing them to the players concerned. Do not send a password or a bank card number in them.
+- **How long**: until you delete them or your account. Deleting an account deletes its profile,
+  friendships, messages, invitations and planned games.
+- **Deleting your account**: write to **contact.hurbex@protonmail.com** from its e-mail address.
+- **On your PC**: the sign-in is kept in `account.dat`, encrypted by Windows for your session only.
+  Signing out deletes it.
+
+**Why**: to give you the account and the friends you ask for by signing up. **To stop it**: sign
+out, or delete the account.
+
+### Notifications
+
+They are made on your PC. A notification of Windows shows who wrote or invites you, never the text
+of the message. They can be turned off (Settings → Animations and sounds).
 
 ## 5. What Hurbex never does
 

@@ -82,6 +82,10 @@
                     <span class="button ghost small" data-event-click="export_data()">settings.export_button</span>
                 </div>
                 <div class="switch-row locked">
+                    <div class="grow"><div>settings.journal_title</div><div class="muted small">settings.journal_help</div></div>
+                    <span class="button ghost small" data-event-click="open_journal()">settings.journal_button</span>
+                </div>
+                <div class="switch-row locked">
                     <div class="grow"><div>settings.erase_title</div><div class="muted small">settings.erase_help</div></div>
                     <span class="button ghost small danger" data-if="!erase_confirm" data-event-click="erase_ask()">settings.erase_button</span>
                 </div>
@@ -339,6 +343,7 @@
                 <div class="h">privacy.local_h</div>
                 <div class="p">privacy.local_p</div>
                 <div class="p">privacy.stores_p</div>
+                <div class="p">privacy.journal_p</div>
                 <div class="p">privacy.export_p</div>
                 <div class="h">privacy.meta_h</div>
                 <div class="p">privacy.meta_p</div>
@@ -349,8 +354,11 @@
                 <div class="p">privacy.update_why</div>
                 <div class="h">privacy.ip_h</div>
                 <div class="p">privacy.ip_p</div>
-                <div class="h">privacy.later_h</div>
-                <div class="p">privacy.later_p</div>
+                <div class="h">privacy.account_h</div>
+                <div class="p">privacy.account_p</div>
+                <div class="p">privacy.account_who</div>
+                <div class="p">privacy.account_server</div>
+                <div class="p">privacy.notify_p</div>
                 <div class="h">privacy.never_h</div>
                 <div class="p">privacy.never_p</div>
                 <div class="h">privacy.rights_h</div>

@@ -2,7 +2,7 @@
 
 # Politique de confidentialité
 
-*Dernière mise à jour : 29 novembre 2026 — Hurbex v1.0.*
+*Dernière mise à jour : 29 décembre 2026 — Hurbex v1.1.*
 
 Hurbex est local d'abord : ta bibliothèque, ton temps de jeu et tes sauvegardes restent sur ton
 PC. Cette politique dit ce qui reste sur le PC, ce qui part en ligne, pourquoi, et quels sont tes
@@ -25,17 +25,23 @@ toi, pas même l'éditeur, n'y a accès.
 | Quoi | Où |
 |---|---|
 | Ta bibliothèque : jeux installés, favoris, jeux masqués, collections, ordre des cartes | `hurbex.db` (SQLite) |
-| Temps de jeu, sessions, FPS, notes (« Où j'en étais »), badges, XP, réglages | `hurbex.db` |
+| Temps de jeu, sessions, FPS, notes (« Où j'en étais »), badges, XP, réglages, notifications | `hurbex.db` |
 | Jaquettes et bannières téléchargées ou choisies par toi | `covers\` |
 | Copies des sauvegardes de tes jeux | `saves\` |
+| Copie de secours de la bibliothèque, faite une fois par jour | `hurbex.db.bak` |
+| Journal technique : ce que Hurbex a fait et ce qui a échoué, sans le nom d'un jeu, d'un ami ni ton e-mail | `hurbex.log` |
 | Mises à jour d'Hurbex téléchargées | `updates\` |
 
 Pour détecter tes jeux, Hurbex **lit** les fichiers locaux et les entrées du registre de tes
 boutiques. Il ne les modifie jamais, sauf les entrées de démarrage Windows d'un launcher, et
 seulement quand tu le demandes.
 
-Tu peux exporter toutes tes données en JSON et CSV (Paramètres), et les effacer en supprimant le
-dossier `%LOCALAPPDATA%\Hurbex`. La désinstallation garde ce dossier, pour qu'une réinstallation
+Pour compter le temps d'un jeu lancé sans Hurbex, il regarde, quand une fenêtre passe au premier
+plan, si son programme est l'un de tes jeux installés. Rien sur tes autres programmes n'est gardé ni
+envoyé. Cela se désactive (Paramètres → Jeu et performances).
+
+Tu peux exporter toutes tes données en JSON et CSV (Paramètres), et les effacer avec « Supprimer
+toutes mes données » (Paramètres) ou en supprimant le dossier `%LOCALAPPDATA%\Hurbex`. La désinstallation garde ce dossier, pour qu'une réinstallation
 retrouve ta bibliothèque.
 
 ## 3. Ce qui part en ligne, pourquoi, et comment l'arrêter
@@ -76,27 +82,44 @@ réglage.
 
 Comme pour toute requête web, les serveurs que contacte ton PC (Supabase, GitHub, les hébergeurs
 d'images) voient ton adresse IP. Ils peuvent la garder un court moment dans leurs journaux
-techniques, selon leurs propres règles ; le projet ne s'en sert pas et ne la relie à rien.
+techniques, selon leurs propres règles ; le projet ne la relie à rien.
 
 La fonction serveur du projet compte combien de nouvelles fiches de jeux une même adresse demande
-en une heure, pour que personne ne puisse épuiser ses quotas. Elle ne garde qu'une empreinte de
-l'adresse (SHA-256, d'où l'on ne peut pas retrouver l'adresse), effacée au bout d'un jour, et ne la
-relie à rien d'autre.
+en une heure, pour que personne ne puisse épuiser ses quotas. Elle garde une empreinte de
+l'adresse, pas l'adresse elle-même, effacée au bout d'un jour, et ne la relie à rien d'autre.
 
-## 4. Plus tard : compte et amis (v1.1, facultatif)
+## 4. Compte, amis et groupes (version 1.1, facultatif)
 
-Rien de ceci n'existe en v1.0. Cette politique sera mise à jour avant la v1.1, et Hurbex te le dira.
-Ce qui est prévu, seulement si tu te connectes :
+Hurbex marche sans compte. Rien de cette partie n'existe tant que tu n'en crées pas un toi-même, et
+ta bibliothèque, ton temps de jeu, tes notes et tes sauvegardes restent sur ton PC même avec un compte.
 
-- **Connexion Discord** (OAuth2, sur la page de Discord dans ton navigateur) : ton identifiant, ton
-  pseudo et ton avatar Discord, et la liste de tes serveurs Discord (pour suggérer des amis). Hurbex
-  ne voit jamais ton mot de passe Discord.
-- **Connexion par e-mail** : ton e-mail et ton mot de passe ne partent que vers Supabase Auth.
-  Supabase garde ton e-mail et une empreinte du mot de passe, jamais le mot de passe lui-même.
-- **Données en ligne** (Supabase, dans l'UE) : ton profil, tes amitiés, le jeu auquel tu joues
-  (seulement si tu le partages), tes messages et invitations. Un joueur ne lit que ses données et
-  ce que ses amis partagent.
-- Tu pourras supprimer ton compte et ses données en ligne en un clic.
+| Quoi | Qui peut le voir |
+|---|---|
+| Connexion par e-mail : ton e-mail, et une empreinte de ton mot de passe. Le mot de passe lui-même n'est jamais gardé, ni par Hurbex ni par le serveur | Personne d'autre |
+| Connexion Discord : ce que la page de Discord t'annonce avant que tu acceptes (ton identifiant, ton pseudo, ton avatar). Hurbex ne voit jamais ton mot de passe Discord | Personne d'autre ne voit ton pseudo Discord |
+| Profil : pseudo, courte bio, image, couleur, niveau | Tes amis et les joueurs avec qui une demande est en cours. Les autres ne te trouvent qu'en tapant ton pseudo exact |
+| Amitiés et demandes | Les deux joueurs |
+| Le jeu auquel tu joues, depuis quand | Tes amis, et seulement tant que tu le partages. Un jeu que tu masques à tes amis n'est jamais envoyé |
+| Messages et invitations, parties prévues | Les joueurs concernés ; dans un groupe, ses membres |
+
+- **Où** : chez Supabase, dans l'Union européenne. Le serveur contrôle chaque lecture : un joueur ne
+  reçoit que ses données et ce que ses amis partagent.
+- **Les messages** voyagent chiffrés, mais pas de bout en bout : le serveur les garde lisibles,
+  l'éditeur pourrait donc techniquement y accéder. Ils ne servent à rien d'autre qu'à être montrés
+  aux joueurs concernés. N'y mets ni mot de passe, ni numéro de carte bancaire.
+- **Combien de temps** : jusqu'à ce que tu les supprimes ou que tu supprimes ton compte. Supprimer
+  un compte supprime son profil, ses amitiés, ses messages, ses invitations et ses parties prévues.
+- **Supprimer ton compte** : écris à **contact.hurbex@protonmail.com** depuis son adresse e-mail.
+- **Sur ton PC** : la connexion est gardée dans `account.dat`, chiffré par Windows pour ta session
+  seulement. Te déconnecter l'efface.
+
+**Pourquoi** : te donner le compte et les amis que tu demandes en t'inscrivant. **Pour l'arrêter** :
+déconnecte-toi, ou supprime le compte.
+
+### Notifications
+
+Elles sont faites sur ton PC. Une notification de Windows montre qui t'écrit ou t'invite, jamais le
+texte du message. Elles se désactivent (Paramètres → Animations et sons).
 
 ## 5. Ce qu'Hurbex ne fait jamais
 
