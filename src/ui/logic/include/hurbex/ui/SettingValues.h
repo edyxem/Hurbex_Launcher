@@ -22,6 +22,7 @@ inline constexpr std::string_view kHomeBackdrop = "ui.home_backdrop"; // on / of
 inline constexpr std::string_view kHomeSheet = "ui.home_sheet";       // on / off: Home's info panel shown (I, L3)
 inline constexpr std::string_view kLanguage = "language";             // fr / en
 inline constexpr std::string_view kCloseLauncher = "launch.close_launcher"; // on / off
+inline constexpr std::string_view kOutsideGames = "sessions.outside"; // on / off: count the games started without Hurbex
 inline constexpr std::string_view kNotifyWindows = "notify.windows";   // on / off: when Hurbex is minimised
 inline constexpr std::string_view kSleep = "game.sleep";              // on / off
 inline constexpr std::string_view kLaunchScreen = "launch.screen";    // on / off: the launching screen

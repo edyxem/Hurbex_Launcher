@@ -30,6 +30,10 @@ public:
 
     LaunchResult play(const Game& game, const LaunchOptions& options = {});
 
+    // A game the player started without Hurbex (Steam, the desktop…): its time counts from
+    // `start`, and nothing else is done: its launcher is the player's. False if already followed.
+    bool adopt(const Game& game, Clock::time_point start);
+
     // Appelé par le surveillant de processus quand le jeu se ferme.
     // `end`: when the game really ended (known by the process tracker); default = now.
     void onGameExited(const GameId& id, std::optional<Clock::time_point> end = std::nullopt);
@@ -53,6 +57,7 @@ private:
         Game game;
         Clock::time_point start;
         bool launcherWasOpenBefore = false;
+        bool outside = false; // see adopt()
     };
 
     PlatformRegistry& platforms_;

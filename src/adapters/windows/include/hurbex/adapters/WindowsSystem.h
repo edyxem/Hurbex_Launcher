@@ -25,6 +25,7 @@ public:
     [[nodiscard]] bool isProcessRunning(const std::string& exeName) const override;
     [[nodiscard]] std::optional<std::string> signerOf(const std::filesystem::path& file) const override;
     [[nodiscard]] std::vector<ProcessInfo> runningProcesses() const override;
+    [[nodiscard]] std::optional<ProcessInfo> processInfo(std::uint32_t pid) const override;
     bool requestClose(const std::string& exeName) override;
     [[nodiscard]] std::optional<std::string> registryString(RegistryRoot root, const std::string& key,
                                                             const std::string& value) const override;

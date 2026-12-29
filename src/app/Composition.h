@@ -7,6 +7,7 @@
 
 #include <functional>
 #include "hurbex/adapters/FolderWatcher.h"
+#include "hurbex/adapters/ForegroundWatcher.h"
 #include "hurbex/adapters/ProcessWatcher.h"
 #include "hurbex/adapters/SqliteStorage.h"
 #include "hurbex/adapters/WindowsSystem.h"
@@ -19,6 +20,7 @@
 #include "hurbex/saves/SaveService.h"
 #include "hurbex/sessions/SessionService.h"
 
+#include <atomic>
 #include <condition_variable>
 #include <memory>
 #include <mutex>
@@ -50,6 +52,10 @@ struct App {
     // onDone is called on the UI thread after each rescan.
     void watchLocalFolders(std::function<void()> onDone);
 
+    // Games started without Hurbex (from Steam, the desktop…): noticed when their window comes to
+    // the front, then their time counts like the others. UI thread.
+    void setOutsideGames(bool on);
+
     // Settings > Library: new list of local games folders (saved by the caller), then a rescan.
     void setLocalFolders(const std::vector<std::filesystem::path>& folders);
     // Keys of the stores installed on this PC ("steam", "epic"…). Reads files: call off the UI thread.
@@ -70,6 +76,7 @@ struct App {
     std::unique_ptr<NotificationService> notifications;
     ProcessWatcher watcher;
     FolderWatcher folderWatcher;
+    ForegroundWatcher foreground;
     GameProcessTracker tracker; // games started by their platform (no process id known)
 
 private:
@@ -83,10 +90,12 @@ private:
     void startTrackerThread();
     void wakeTracker();
     void handle(const GameProcessTracker::Update& update);
+    void lookForOutsideGames(const std::vector<std::uint32_t>& processIds); // tracker thread
     void watchTracked(const GameId& id, std::uint32_t pid);
     std::mutex trackerMutex_;
     std::condition_variable_any trackerWake_;
     bool trackerWakeRequested_ = false;
+    std::vector<std::uint32_t> cameToFront_; // process ids to look at; under trackerMutex_
 
     std::jthread worker_;
     std::jthread trackerThread_; // last member: stopped and joined first

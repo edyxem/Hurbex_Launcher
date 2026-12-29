@@ -163,6 +163,10 @@
                     <div class="grow"><div>settings.sleep</div><div class="muted small">settings.sleep_help</div></div>
                     <span class="switch" data-class-on="sleep"><span class="knob"></span></span>
                 </div>
+                <div class="switch-row" data-event-click="toggle('outside_games')">
+                    <div class="grow"><div>settings.outside_games</div><div class="muted small">settings.outside_games_help</div></div>
+                    <span class="switch" data-class-on="outside_games"><span class="knob"></span></span>
+                </div>
             </div>
 
             <!-- Launchers started with Windows: changed only when the player clicks a switch. -->

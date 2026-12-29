@@ -49,6 +49,14 @@ public:
         return it == signers.end() ? std::nullopt : std::optional<std::string>(it->second);
     }
     [[nodiscard]] std::vector<ProcessInfo> runningProcesses() const override { return processes; }
+    [[nodiscard]] std::optional<ProcessInfo> processInfo(std::uint32_t pid) const override {
+        for (const auto& p : processes) {
+            if (p.pid == pid) {
+                return p;
+            }
+        }
+        return std::nullopt;
+    }
     bool requestClose(const std::string& exe) override {
         closeRequests.push_back(exe);
         return running.erase(exe) > 0;

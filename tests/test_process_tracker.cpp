@@ -2,6 +2,7 @@
 #include "FakePlatform.h"
 #include "FakeSystem.h"
 #include "MemoryStorage.h"
+#include "hurbex/core/Events.h"
 #include "hurbex/launch/GameProcessTracker.h"
 #include "hurbex/launch/LaunchService.h"
 #include "hurbex/sessions/SessionService.h"
@@ -118,4 +119,69 @@ TEST_CASE("Launch service: playtime exact to the minute with the tracker's times
     launch.abandon(game.id); // never started: no session
     CHECK_FALSE(launch.isRunning(game.id));
     CHECK(storage.sessions.size() == 1);
+}
+
+TEST_CASE("Outside games: a program belongs to the game whose folder holds it") {
+    const Clock::time_point t0(1000h);
+    Game inner = test::FakePlatform::game(PlatformId::Local, "x", "Inner");
+    inner.installDir = "C:/Steam/steamapps/common/The Witcher 3/Mods/Inner";
+    Game drive = test::FakePlatform::game(PlatformId::Local, "y", "Drive");
+    drive.installDir = "C:/";
+    Game noFolder = test::FakePlatform::game(PlatformId::Local, "z", "None");
+    const std::vector<Game> games = {drive, noFolder, witcher(), inner};
+    const auto gameOf = [&](const char* exe) {
+        const Game* g = GameProcessTracker::gameOf(process(1, exe, t0), games);
+        return g != nullptr ? g->name : std::string();
+    };
+    CHECK(gameOf("c:/steam/steamapps/common/the witcher 3/bin/witcher3.exe") == "The Witcher 3");
+    CHECK(gameOf("C:/Steam/steamapps/common/The Witcher 3/Mods/Inner/inner.exe") == "Inner");
+    CHECK(gameOf("C:/Steam/steamapps/common/The Witcher 3/CrashReporter.exe").empty());
+    CHECK(gameOf("C:/Steam/steam.exe").empty());
+    CHECK(gameOf("C:/Windows/explorer.exe").empty());
+}
+
+TEST_CASE("Outside games: the time counts, the player's launcher is left alone") {
+    PlatformRegistry reg;
+    reg.add(std::make_unique<test::FakePlatform>(PlatformId::Steam));
+    test::FakeSystem sys;
+    test::MemoryStorage storage;
+    EventBus bus;
+    LaunchService launch(reg, sys, bus);
+    SessionService sessions(storage, bus);
+    int started = 0;
+    int ended = 0;
+    int launchersClosed = 0;
+    bus.subscribe<events::PartieCommencee>([&](const auto& e) { started += e.outside ? 1 : 0; });
+    bus.subscribe<events::PartieTerminee>([&](const auto& e) { ended += e.outside ? 1 : 0; });
+    bus.subscribe<events::LauncherFerme>([&](const auto&) { ++launchersClosed; });
+
+    const Game game = witcher();
+    const Clock::time_point start(1000h);
+    CHECK(launch.adopt(game, start));
+    CHECK_FALSE(launch.adopt(game, start + 1min)); // its window came to the front again
+    CHECK(launch.isRunning(game.id));
+    launch.onGameExited(game.id, start + 90min);
+    CHECK(started == 1);
+    CHECK(ended == 1);
+    CHECK(launchersClosed == 0);
+    CHECK(sessions.totalPlaytime(game.id) == 90min);
+    CHECK_FALSE(launch.isRunning(game.id));
+}
+
+TEST_CASE("Launch service: a game that never came is told, once; not one started outside") {
+    PlatformRegistry reg;
+    reg.add(std::make_unique<test::FakePlatform>(PlatformId::Steam));
+    test::FakeSystem sys;
+    EventBus bus;
+    LaunchService launch(reg, sys, bus);
+    int abandoned = 0;
+    bus.subscribe<events::PartieAbandonnee>([&](const auto&) { ++abandoned; });
+    const Game game = witcher();
+    REQUIRE(launch.play(game).ok);
+    launch.abandon(game.id);
+    launch.abandon(game.id);
+    CHECK(abandoned == 1);
+    launch.adopt(game, Clock::time_point(1000h));
+    launch.abandon(game.id);
+    CHECK(abandoned == 1);
 }

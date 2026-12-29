@@ -30,6 +30,7 @@ struct SettingsActions {
     std::function<void(bool on)> applyMusic;
     std::function<void(bool on)> applyHomeBackdrop;
     std::function<void(bool on)> applySleep;
+    std::function<void(bool on)> applyOutsideGames;
     std::function<void(bool on)> applyCloseLauncher;
     std::function<void(const std::vector<std::string>&)> applyFolders; // UTF-8 paths
     std::function<void()> rescan;
@@ -110,7 +111,7 @@ private:
 
     Rml::String section_ = "library", animations_ = "full", size_ = "auto", language_ = "fr", platforms_, status_;
     bool launchScreen_ = true;
-    bool accountOffered_ = false, friendsOffered_ = false, notifyWindows_ = true;
+    bool accountOffered_ = false, friendsOffered_ = false, notifyWindows_ = true, outsideGames_ = true;
     bool eraseConfirm_ = false, eraseCopies_ = false; // the confirmation box of "Delete all my data"
     // "See the welcome screen again" is a test tool: only in the debug build.
 #ifdef NDEBUG

@@ -659,6 +659,8 @@
     "close_launcher_help": "Seulement si Hurbex l'a ouvert, jamais pendant un jeu.",
     "sleep": "Mettre Hurbex en veille pendant la partie",
     "sleep_help": "Fenêtre réduite, mémoire libérée, retour automatique à la fin.",
+    "outside_games": "Compter les parties lancées sans Hurbex",
+    "outside_games_help": "Depuis Steam ou le bureau par exemple. Hurbex regarde seulement si le programme à l'écran est un de tes jeux.",
     "startup_help": "Ces launchers démarrent avec Windows. Hurbex ne change rien sans que tu le demandes, et peut tout remettre.",
     "startup_none": "Aucun launcher ne démarre avec Windows.",
     "startup_admin": "pour tous les utilisateurs (lecture seule)",

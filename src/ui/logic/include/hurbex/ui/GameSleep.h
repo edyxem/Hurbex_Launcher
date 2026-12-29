@@ -16,6 +16,8 @@ public:
     Action gameStarted();
     // A game ended. Wake up only when no game runs any more.
     Action gameEnded();
+    // The game never came (cancelled in its store): it does not count any more.
+    void launchAbandoned() { running_ = running_ > 0 ? running_ - 1 : 0; }
     // The player opened Hurbex by hand (taskbar) during the game: it is awake again.
     void wokenByPlayer() { sleeping_ = false; }
     // Settings > Game: "sleep during a game".

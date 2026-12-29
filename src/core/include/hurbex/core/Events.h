@@ -29,10 +29,16 @@ struct PartieCommencee {
     GameId game;
     Clock::time_point at{};
     std::uint32_t processId = 0; // 0 si inconnu (lancement via la plateforme)
+    bool outside = false; // started by the player without Hurbex: it only counts the time
 };
 
 struct PartieTerminee {
     Session session;
+    bool outside = false; // see PartieCommencee
+};
+
+struct PartieAbandonnee {  // asked to its store, but the game never came: no session
+    GameId game;
 };
 
 struct SauvegardeCopiee {

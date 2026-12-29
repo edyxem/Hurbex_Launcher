@@ -75,6 +75,7 @@ std::filesystem::path App::databaseFile(LibraryMode mode) {
 }
 
 App::~App() {
+    foreground.stop();
     folderWatcher.stop(); // before the library it calls goes away
 }
 
@@ -144,6 +145,34 @@ void App::watchLocalFolders(std::function<void()> onDone) {
     });
 }
 
+void App::setOutsideGames(bool on) {
+    if (!on) {
+        foreground.stop();
+        return;
+    }
+    foreground.start([this](std::uint32_t processId) {
+        {
+            std::scoped_lock lock(trackerMutex_);
+            cameToFront_.push_back(processId);
+        }
+        wakeTracker(); // reading the path of a program is not for the UI thread
+    });
+}
+
+void App::lookForOutsideGames(const std::vector<std::uint32_t>& processIds) {
+    std::vector<Game> games = library->games({.showHidden = false});
+    for (auto& hidden : library->games({.showHidden = true})) { // hidden from the screens, still played
+        games.push_back(std::move(hidden));
+    }
+    for (const auto pid : processIds) {
+        const auto process = system.processInfo(pid);
+        const Game* game = process ? GameProcessTracker::gameOf(*process, games) : nullptr;
+        if (game != nullptr && !launch->isRunning(game->id) && !tracker.isTracking(game->id)) {
+            dispatcher.post([this, found = *game, start = process->started] { launch->adopt(found, start); });
+        }
+    }
+}
+
 void App::wakeTracker() {
     {
         std::scoped_lock lock(trackerMutex_);
@@ -155,12 +184,17 @@ void App::wakeTracker() {
 void App::startTrackerThread() {
     trackerThread_ = std::jthread([this](std::stop_token stop) {
         while (!stop.stop_requested()) {
+            std::vector<std::uint32_t> front;
             {
                 std::unique_lock lock(trackerMutex_);
                 // Poll every 2 s while searching; otherwise sleep until a launch or an exit wakes us.
                 const auto wait = tracker.needsPolling() ? std::chrono::seconds(2) : std::chrono::hours(1);
                 trackerWake_.wait_for(lock, stop, wait, [this] { return trackerWakeRequested_; });
                 trackerWakeRequested_ = false;
+                front.swap(cameToFront_);
+            }
+            if (!front.empty() && !stop.stop_requested()) {
+                lookForOutsideGames(front);
             }
             if (stop.stop_requested() || !tracker.needsPolling()) {
                 continue;

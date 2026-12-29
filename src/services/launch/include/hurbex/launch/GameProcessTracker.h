@@ -72,6 +72,10 @@ public:
                                                                     const Game& game,
                                                                     const std::vector<std::uint32_t>& exclude = {});
 
+    // The other way round: the game this process belongs to (inside its install folder, not a
+    // crash reporter or helper). With one folder inside another, the closest one wins.
+    [[nodiscard]] static const Game* gameOf(const ProcessInfo& process, const std::vector<Game>& games);
+
 private:
     enum class State { Searching, Running, Relaunching };
     struct Tracked {

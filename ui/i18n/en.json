@@ -659,6 +659,8 @@
     "close_launcher_help": "Only if Hurbex opened it, never during a game.",
     "sleep": "Put Hurbex to sleep during the game",
     "sleep_help": "Minimised window, memory freed, back at the end.",
+    "outside_games": "Count the games started without Hurbex",
+    "outside_games_help": "From Steam or the desktop for example. Hurbex only checks whether the program on screen is one of your games.",
     "startup_help": "These launchers start with Windows. Hurbex changes nothing unless you ask, and can put everything back.",
     "startup_none": "No launcher starts with Windows.",
     "startup_admin": "for all users (read only)",

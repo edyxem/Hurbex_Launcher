@@ -57,6 +57,7 @@ bool SettingsViewModel::bind(Rml::Context& context) {
     ctor.Bind("account_offered", &accountOffered_);
     ctor.Bind("friends_offered", &friendsOffered_);
     ctor.Bind("notify_windows", &notifyWindows_);
+    ctor.Bind("outside_games", &outsideGames_);
     ctor.Bind("update_version", &updateVersion_);
     ctor.Bind("update_state", &updateState_);
     ctor.BindEventCallback("update_install", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
@@ -153,6 +154,7 @@ void SettingsViewModel::refresh() {
     homeBackdrop_ = readSwitch(storage_.setting(key(kHomeBackdrop)), true);
     volume_ = readVolume(storage_.setting(key(kVolume)));
     language_ = readLanguage(storage_.setting(key(kLanguage)), tr_.tr("app.locale"));
+    outsideGames_ = readSwitch(storage_.setting(key(kOutsideGames)), true);
     notifyWindows_ = readSwitch(storage_.setting(key(kNotifyWindows)), true);
     sleep_ = readSwitch(storage_.setting(key(kSleep)), true);
     closeLauncher_ = readSwitch(storage_.setting(key(kCloseLauncher)), true);
@@ -247,6 +249,11 @@ void SettingsViewModel::onSwitch(Rml::DataModelHandle, Rml::Event&, const Rml::V
         flip(homeBackdrop_, kHomeBackdrop);
         if (actions_.applyHomeBackdrop) {
             actions_.applyHomeBackdrop(homeBackdrop_);
+        }
+    } else if (name == "outside_games") {
+        flip(outsideGames_, kOutsideGames);
+        if (actions_.applyOutsideGames) {
+            actions_.applyOutsideGames(outsideGames_);
         }
     } else if (name == "notify_windows") {
         flip(notifyWindows_, kNotifyWindows); // read at each notification by src/app

@@ -85,8 +85,19 @@ LaunchResult LaunchService::play(const Game& detected, const LaunchOptions& opti
         std::scoped_lock lock(mutex_);
         running_[game.id] = Running{game, start, launcherOpen};
     }
-    bus_.publish(events::PartieCommencee{game.id, start, result.processId.value_or(0)});
+    bus_.publish(events::PartieCommencee{.game = game.id, .at = start, .processId = result.processId.value_or(0)});
     return result;
+}
+
+bool LaunchService::adopt(const Game& game, Clock::time_point start) {
+    {
+        std::scoped_lock lock(mutex_);
+        if (!running_.try_emplace(game.id, Running{.game = game, .start = start, .launcherWasOpenBefore = true, .outside = true}).second) {
+            return false;
+        }
+    }
+    bus_.publish(events::PartieCommencee{.game = game.id, .at = start, .processId = 0, .outside = true});
+    return true;
 }
 
 void LaunchService::setActualStart(const GameId& id, Clock::time_point start) {
@@ -97,8 +108,19 @@ void LaunchService::setActualStart(const GameId& id, Clock::time_point start) {
 }
 
 void LaunchService::abandon(const GameId& id) {
-    std::scoped_lock lock(mutex_);
-    running_.erase(id);
+    bool outside = false;
+    {
+        std::scoped_lock lock(mutex_);
+        const auto it = running_.find(id);
+        if (it == running_.end()) {
+            return;
+        }
+        outside = it->second.outside;
+        running_.erase(it);
+    }
+    if (!outside) {
+        bus_.publish(events::PartieAbandonnee{id});
+    }
 }
 
 void LaunchService::onGameExited(const GameId& id, std::optional<Clock::time_point> end) {
@@ -132,7 +154,7 @@ void LaunchService::onGameExited(const GameId& id, std::optional<Clock::time_poi
         }
     }
 
-    bus_.publish(events::PartieTerminee{session});
+    bus_.publish(events::PartieTerminee{session, run.outside});
 }
 
 std::vector<GameId> LaunchService::runningGames() const {

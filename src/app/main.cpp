@@ -1116,6 +1116,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         }
     };
     settingsActions.applyHomeBackdrop = [&home](bool on) { home.setBackdropEnabled(on); };
+    settingsActions.applyOutsideGames = [&app](bool on) { app.setOutsideGames(on); };
     settingsActions.applySleep = [&sleepPolicy](bool on) { sleepPolicy.setEnabled(on); };
     settingsActions.applyCloseLauncher = [&app](bool on) { app.launch->setSettings({.closeLauncherAfterGame = on}); };
     settingsActions.applyFolders = [&app](const std::vector<std::string>& folders) {
@@ -1752,6 +1753,9 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     // Both events are published on the UI thread (play() from a click, the end through UiDispatcher).
     if (!bench) {
         app.bus.subscribe<hurbex::events::PartieCommencee>([&](const hurbex::events::PartieCommencee& e) {
+            if (e.outside) {
+                return; // started without Hurbex: it only counts the time, its window does not move
+            }
             sounds.stopMusic(); // no menu music over a game, even when "sleep during a game" is off
             if (sleepPolicy.gameStarted() != hurbex::GameSleepPolicy::Action::Sleep) {
                 return; // a second game at the same time: already asleep
@@ -1790,6 +1794,16 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
             });
         });
         app.bus.subscribe<hurbex::events::PartieTerminee>([&](const hurbex::events::PartieTerminee& e) {
+            const auto newBadges = [&] {
+                for (const auto& badge : profilePage.lastSessionNewBadges()) {
+                    sounds.play("notify/badge.wav");
+                    app.notifications->add({.kind = hurbex::NotificationKind::BadgeUnlocked, .detail = badge});
+                }
+            };
+            if (e.outside) {
+                newBadges(); // no recap in front of a player who did not come from Hurbex
+                return;
+            }
             if (sleepPolicy.gameEnded() == hurbex::GameSleepPolicy::Action::Wake) {
                 startGamepads();
                 windowSleep.wake();
@@ -1804,11 +1818,13 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
             sessionScreen.gameEnded(e.session);
             const auto xp = profilePage.lastSessionXpText();
             sessionScreen.setRecapExtra(xp);
-            for (const auto& badge : profilePage.lastSessionNewBadges()) {
-                sounds.play("notify/badge.wav");
-                app.notifications->add({.kind = hurbex::NotificationKind::BadgeUnlocked, .detail = badge});
-            }
+            newBadges();
         });
+        app.bus.subscribe<hurbex::events::PartieAbandonnee>(
+            [&sleepPolicy](const hurbex::events::PartieAbandonnee&) { sleepPolicy.launchAbandoned(); });
+        if (mode == hurbex::LibraryMode::Real) { // after the subscriptions: a game may run already
+            app.setOutsideGames(hurbex::settings::readSwitch(settingOf(hurbex::settings::kOutsideGames), true));
+        }
         // The automatic copy ends after the recap is shown: its line is added then (never if it failed).
         app.bus.subscribe<hurbex::events::SauvegardeCopiee>([&](const hurbex::events::SauvegardeCopiee& e) {
             if (e.copy.automatic) { // published on the queue's thread

@@ -251,6 +251,38 @@ std::optional<std::string> WindowsSystem::signerOf(const std::filesystem::path& 
     return signer;
 }
 
+std::optional<ProcessInfo> WindowsSystem::processInfo(std::uint32_t pid) const {
+    // PROCESS_QUERY_LIMITED_INFORMATION: the smallest right (path and times only).
+    // Protected processes (anti-cheat, system) refuse it: they are simply skipped.
+    HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (process == nullptr) {
+        return std::nullopt;
+    }
+    std::optional<ProcessInfo> info;
+    std::wstring path(MAX_PATH * 4, L'\0');
+    auto size = static_cast<DWORD>(path.size());
+    FILETIME created{};
+    FILETIME exited{};
+    FILETIME kernel{};
+    FILETIME user{};
+    if (QueryFullProcessImageNameW(process, 0, path.data(), &size) != FALSE &&
+        GetProcessTimes(process, &created, &exited, &kernel, &user) != FALSE) {
+        path.resize(size);
+        ULARGE_INTEGER t;
+        t.LowPart = created.dwLowDateTime;
+        t.HighPart = created.dwHighDateTime;
+        // FILETIME counts 100 ns steps since 1601; system_clock counts since 1970.
+        constexpr std::uint64_t k1601To1970 = 116444736000000000ULL;
+        const auto since1970 = std::chrono::duration<std::int64_t, std::ratio<1, 10'000'000>>(
+            static_cast<std::int64_t>(t.QuadPart - k1601To1970));
+        info = ProcessInfo{pid, std::filesystem::path(path),
+                           std::chrono::system_clock::time_point(
+                               std::chrono::duration_cast<std::chrono::system_clock::duration>(since1970))};
+    }
+    CloseHandle(process);
+    return info;
+}
+
 std::vector<ProcessInfo> WindowsSystem::runningProcesses() const {
     std::vector<ProcessInfo> processes;
     HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
@@ -260,34 +292,9 @@ std::vector<ProcessInfo> WindowsSystem::runningProcesses() const {
     PROCESSENTRY32W entry{};
     entry.dwSize = sizeof(entry);
     for (BOOL ok = Process32FirstW(snap, &entry); ok; ok = Process32NextW(snap, &entry)) {
-        // PROCESS_QUERY_LIMITED_INFORMATION: the smallest right (path and times only).
-        // Protected processes (anti-cheat, system) refuse it: they are simply skipped.
-        HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, entry.th32ProcessID);
-        if (process == nullptr) {
-            continue;
+        if (auto info = processInfo(entry.th32ProcessID)) {
+            processes.push_back(std::move(*info));
         }
-        std::wstring path(MAX_PATH * 4, L'\0');
-        auto size = static_cast<DWORD>(path.size());
-        FILETIME created{};
-        FILETIME exited{};
-        FILETIME kernel{};
-        FILETIME user{};
-        if (QueryFullProcessImageNameW(process, 0, path.data(), &size) != FALSE &&
-            GetProcessTimes(process, &created, &exited, &kernel, &user) != FALSE) {
-            path.resize(size);
-            ULARGE_INTEGER t;
-            t.LowPart = created.dwLowDateTime;
-            t.HighPart = created.dwHighDateTime;
-            // FILETIME counts 100 ns steps since 1601; system_clock counts since 1970.
-            constexpr std::uint64_t k1601To1970 = 116444736000000000ULL;
-            const auto since1970 = std::chrono::duration<std::int64_t, std::ratio<1, 10'000'000>>(
-                static_cast<std::int64_t>(t.QuadPart - k1601To1970));
-            processes.push_back(ProcessInfo{
-                entry.th32ProcessID, std::filesystem::path(path),
-                std::chrono::system_clock::time_point(
-                    std::chrono::duration_cast<std::chrono::system_clock::duration>(since1970))});
-        }
-        CloseHandle(process);
     }
     CloseHandle(snap);
     return processes;

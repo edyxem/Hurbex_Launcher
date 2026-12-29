@@ -61,6 +61,25 @@ std::optional<ProcessInfo> GameProcessTracker::findGameProcess(const std::vector
     return best;
 }
 
+const Game* GameProcessTracker::gameOf(const ProcessInfo& process, const std::vector<Game>& games) {
+    if (isHelper(process.exe)) {
+        return nullptr;
+    }
+    const Game* best = nullptr;
+    std::size_t depth = 0;
+    for (const auto& game : games) {
+        // A whole drive given as the folder of a game would claim every program of it.
+        if (!game.installDir.has_relative_path() || !isInside(process.exe, game.installDir)) {
+            continue;
+        }
+        if (const auto length = normalised(game.installDir).size(); length > depth) {
+            best = &game;
+            depth = length;
+        }
+    }
+    return best;
+}
+
 bool GameProcessTracker::track(const Game& game, Clock::time_point launchedAt) {
     if (game.installDir.empty()) {
         return false;

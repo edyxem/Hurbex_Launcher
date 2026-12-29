@@ -47,6 +47,9 @@ public:
     // Every process Hurbex is allowed to look at (read only: name, path, start time).
     [[nodiscard]] virtual std::vector<ProcessInfo> runningProcesses() const = 0;
 
+    // The same for one process; nothing when it is gone or refuses.
+    [[nodiscard]] virtual std::optional<ProcessInfo> processInfo(std::uint32_t pid) const = 0;
+
     // Demande poliment à un programme de se fermer (WM_CLOSE), sans le tuer.
     virtual bool requestClose(const std::string& exeName) = 0;
 
