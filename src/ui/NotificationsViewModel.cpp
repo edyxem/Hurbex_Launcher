@@ -89,6 +89,12 @@ std::string NotificationsViewModel::textOf(const Notification& n) const {
 
 void NotificationsViewModel::refresh() {
     items_ = service_.latest(50);
+    // Told before the player hid the game: its name is no longer shown (back if it is shown again).
+    std::erase_if(items_, [this](const Notification& n) {
+        const bool namesGame = (n.kind == NotificationKind::GameAdded && n.count <= 1) ||
+                               n.kind == NotificationKind::GameRemoved || n.kind == NotificationKind::UpdateNeeded;
+        return namesGame && library_.isHidden(n.game);
+    });
     rows_.clear();
     unread_ = 0;
     const auto now = Clock::now();
