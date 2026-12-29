@@ -104,6 +104,7 @@ La colonne Version dit quand une exigence arrive.
 | F-PL-06 | Compte e-mail et mot de passe : inscription avec un e-mail et un mot de passe (8 caractères minimum), confirmation de l'e-mail et « Mot de passe oublié » par un code envoyé par e-mail et tapé dans Hurbex, puis le même @username et la même bio qu'en F-PL-05. Le mot de passe ne part que vers Supabase Auth (HTTPS), qui n'en garde qu'une empreinte ; Hurbex ne le garde jamais. Les amis Discord demandent une connexion Discord | v1.1 |
 | F-PL-07 | La session de connexion est gardée de façon sûre sur le PC (jeton chiffré par Windows, DPAPI), renouvelée toute seule ; « Se déconnecter » l'efface | v1.1 |
 | F-PL-08 | Ce qui va en ligne : seulement le profil, la présence « Joue à » et ce que le joueur choisit de partager (badges, wishlist, temps de jeu). La bibliothèque et les sessions restent sur le PC : pas de synchronisation, donc pas de conflit à gérer | v1.1 |
+| F-PL-09 | Après la mise à jour qui apporte les comptes, un joueur qui utilisait déjà Hurbex se voit proposer d'en créer un (Discord ou e-mail), une seule fois, sur une deuxième page de la fenêtre des nouveautés. « Plus tard » la ferme pour de bon ; le compte reste dans Paramètres › Compte. Pas affichée à un joueur connecté, ni à la première installation (F-PL-01 le propose alors) | v1.1 |
 
 ### 6.2 Bibliothèque (accueil)
 | ID | Exigence | Version |

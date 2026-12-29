@@ -104,6 +104,7 @@ The Version column says when a requirement arrives.
 | F-PL-06 | E-mail and password account: sign up with an e-mail and a password (8 characters minimum), e-mail confirmation and "Forgot password" through a code sent by e-mail and typed in Hurbex, then the same @username and bio as F-PL-05. The password only goes to Supabase Auth (HTTPS), which keeps a hash of it; Hurbex never stores it. Discord friends need a Discord login | v1.1 |
 | F-PL-07 | The login session is kept safely on the PC (token encrypted by Windows, DPAPI), renewed by itself; "Sign out" erases it | v1.1 |
 | F-PL-08 | What goes online: only the profile, the "Playing" presence and what the player chooses to share (badges, wishlist, playtime). The library and the sessions stay on the PC: no sync, so no conflict to handle | v1.1 |
+| F-PL-09 | After the update that brings the accounts, a player who already used Hurbex is offered to create one (Discord or e-mail), once, on a second page of the "What's new" window. "Later" closes it for good; the account stays in Settings > Account. Not shown to a signed-in player, nor on a first installation (F-PL-01 offers it there) | v1.1 |
 
 ### 6.2 Library (home screen)
 | ID | Requirement | Version |

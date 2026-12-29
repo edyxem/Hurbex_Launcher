@@ -26,6 +26,7 @@ add_executable(hurbex_tests
     test_calendar_labels.cpp
     test_update.cpp
     test_whats_new.cpp
+    test_account_offer.cpp
     test_library_query.cpp
     test_sqlite_schema.cpp
     test_gog.cpp

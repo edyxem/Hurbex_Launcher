@@ -61,7 +61,7 @@ The CMake options are in `CMakeLists.txt`: `HURBEX_BUILD_TESTS` (on), `HURBEX_WI
 | `hurbex.exe --demo` | 50 fake games and a year of fake sessions, in a separate `demo.db`: your real library is never touched. Use it to check screens |
 | `hurbex.exe --windowed` | Opens a normal window of 1280 × 800 instead of full screen |
 | `hurbex.exe --demo --bench` | Benchmark mode (see section 5) |
-| `hurbex.exe --demo --preview-update` | The "What's new" window, and the offer of a version that does not exist (header, Settings > About); Install fails on purpose |
+| `hurbex.exe --demo --preview-update` | The "What's new" window with its account page, and the offer of a version that does not exist (header, Settings > About); Install fails on purpose |
 
 Debug keys (debug builds): **F8** reloads the styles (edit an `.rcss` file and see the result
 without restarting), **F9** shows the number of frames drawn (checks render on demand), **F11**

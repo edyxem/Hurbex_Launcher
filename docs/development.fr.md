@@ -63,7 +63,7 @@ ajouter `-DHURBEX_WITH_SOCIAL=ON` une fois), `HURBEX_ASAN`, `HURBEX_LTO`.
 | `hurbex.exe --demo` | 50 faux jeux et un an de fausses sessions, dans un `demo.db` séparé : ta vraie bibliothèque n'est jamais touchée. Pour vérifier les écrans |
 | `hurbex.exe --windowed` | S'ouvre dans une fenêtre normale de 1280 × 800 au lieu du plein écran |
 | `hurbex.exe --demo --bench` | Mode benchmark (voir section 5) |
-| `hurbex.exe --demo --preview-update` | La fenêtre des nouveautés, et l'offre d'une version qui n'existe pas (en-tête, Paramètres › À propos) ; Installer échoue, c'est voulu |
+| `hurbex.exe --demo --preview-update` | La fenêtre des nouveautés avec sa page de compte, et l'offre d'une version qui n'existe pas (en-tête, Paramètres › À propos) ; Installer échoue, c'est voulu |
 
 Touches de débogage (versions debug) : **F8** recharge les styles (modifie un fichier `.rcss` et
 vois le résultat sans relancer), **F9** affiche le nombre d'images dessinées (vérifie le rendu à

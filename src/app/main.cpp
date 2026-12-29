@@ -52,6 +52,7 @@
 #include "hurbex/ui/ScreenHost.h"
 #include "hurbex/ui/SettingValues.h"
 #include "hurbex/ui/SettingsViewModel.h"
+#include "hurbex/ui/AccountOffer.h"
 #include "hurbex/ui/AccountViewModel.h"
 #ifdef HURBEX_WITH_SOCIAL
 #include "hurbex/adapters/DpapiSecretStore.h"
@@ -1283,21 +1284,49 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
 
     // "What's new" window: once, at the first start after an update (services/update/WhatsNew.h).
     // --preview-update (with --demo): the window and an offer of a version that does not exist, to
-    // look at both screens without an update.
+    // look at both screens without an update (the account page shows its Discord button there).
     const bool previewUpdate = mode == hurbex::LibraryMode::Demo && !bench && hasArgument(arguments, "--preview-update");
     hurbex::WhatsNewViewModel whatsNew;
+    // Its second page offers an account, once, to those who already used Hurbex (AccountOffer.h).
+    const auto openAccount = [&settingsPage, &accountPage, &screens](bool newAccount) {
+        return [&settingsPage, &accountPage, &screens, newAccount] {
+            settingsPage.showSection("account");
+            screens.show(hurbex::Screen::Settings);
+            accountPage.showForm(newAccount);
+        };
+    };
+    hurbex::AccountOfferActions offer{.shown = {}, .signUp = openAccount(true), .signIn = openAccount(false), .discord = {}};
+    bool offerAccount = previewUpdate && accountActions.offered;
     bool newVersion = previewUpdate;
     if (previewUpdate) {
+        offer.discord = openAccount(true);
         offerUpdate(hurbex::Release{.version = {9, 9, 9}, .installerUrl = {}, .signatureUrl = {}, .page = {}});
     } else if (mode == hurbex::LibraryMode::Real) {
         const std::string lastSeenKey(hurbex::kLastSeenSettingKey);
-        newVersion = hurbex::isNewVersion(app.storage->setting(lastSeenKey), updates.current(),
-                                          !hurbex::WelcomeViewModel::shouldShow(*app.storage));
+        const bool knownPlayer = !hurbex::WelcomeViewModel::shouldShow(*app.storage);
+        newVersion = hurbex::isNewVersion(app.storage->setting(lastSeenKey), updates.current(), knownPlayer);
         app.storage->setSetting(lastSeenKey, hurbex::toString(updates.current()));
+
+        const auto neverAgain = [&app] {
+            app.storage->setSetting(std::string(hurbex::kAccountOfferedSettingKey), "1");
+        };
+        const auto decision = hurbex::accountOffer(
+            {.available = accountActions.offered && !online.baseUrl.empty(),
+             .alreadyOffered = app.storage->setting(std::string(hurbex::kAccountOfferedSettingKey)).has_value(),
+             .knownPlayer = knownPlayer,
+             .signedIn = accountActions.email && !accountActions.email().empty()});
+        offerAccount = decision == hurbex::AccountOffer::Show;
+        offer.shown = neverAgain; // when the page is on screen, not before: Hurbex may close on the notes
+        if (decision == hurbex::AccountOffer::NotNeeded) {
+            neverAgain();
+        }
     }
     const auto notes = newVersion ? hurbex::notesOf(shippedChangelog(exeDir, lang), updates.current())
                                   : std::vector<hurbex::NoteLine>{};
-    if (!notes.empty()) { // the window is loaded only when it has something to show
+    if (offerAccount) {
+        whatsNew.setAccountOffer(offer);
+    }
+    if (!notes.empty() || offerAccount) { // the window is loaded only when it has something to show
         whatsNew.bind(*context);
         if (Rml::ElementDocument* whatsNewDoc = context->LoadDocument(screenFile("whatsnew.rml"))) {
             whatsNew.setVisibility([&screens, &motion, whatsNewDoc](bool visible) {

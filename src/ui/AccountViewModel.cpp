@@ -72,6 +72,12 @@ void AccountViewModel::refresh() {
     changed();
 }
 
+void AccountViewModel::showForm(bool newAccount) {
+    if (step_ != "in" && !busy_) {
+        go(newAccount ? "signup" : "signin");
+    }
+}
+
 void AccountViewModel::go(const Rml::String& step) {
     step_ = step;
     password_.clear();

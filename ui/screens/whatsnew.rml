@@ -6,10 +6,13 @@
     <link type="text/rcss" href="../styles/whatsnew.rcss"/>
 </head>
 <!-- "What's new" window: shown once, at the first start after an update of Hurbex. Data:
-     WhatsNewViewModel ("whatsnew"); the notes come from the changelog shipped with the app. -->
+     WhatsNewViewModel ("whatsnew"); the notes come from the changelog shipped with the app.
+     Second page, once: an account is offered to the players who already used Hurbex. -->
 <body id="whatsnew-doc" data-model="whatsnew" data-event-keydown="key(ev.key_identifier)">
-    <div id="backdrop" data-event-click="close()"></div>
-    <div id="panel">
+    <!-- A click outside only leaves the notes: a double click must not skip the account page. -->
+    <div id="backdrop" data-if="page == 'notes'" data-event-click="next()"></div>
+    <div id="backdrop" data-if="page == 'account'"></div>
+    <div id="panel" data-if="page == 'notes'">
         <div id="top">
             <div class="label">whatsnew.label</div>
             <div class="title">Hurbex {{ version }}</div>
@@ -21,7 +24,18 @@
                 <div class="item" data-if="line.kind == 'item'"><span class="dot"></span><div class="text">{{ line.text }}</div></div>
             </div>
         </div>
-        <div id="bottom"><button data-event-click="close()">whatsnew.close</button></div>
+        <div id="bottom"><button data-event-click="next()">whatsnew.close</button></div>
+    </div>
+    <div id="account" data-if="page == 'account'">
+        <div class="label">account_offer.label</div>
+        <div class="title">account_offer.title</div>
+        <div class="text">account_offer.text</div>
+        <button class="wide" data-if="discord" data-event-click="account('discord')">account_offer.discord</button>
+        <button class="wide" data-class-ghost="discord" data-event-click="account('signup')">account_offer.email</button>
+        <div class="others">
+            <span class="button ghost" data-event-click="account('signin')">account.to_signin</span>
+            <span class="button ghost" data-event-click="close()">account_offer.later</span>
+        </div>
     </div>
 </body>
 </rml>

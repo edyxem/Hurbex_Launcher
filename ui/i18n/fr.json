@@ -588,6 +588,14 @@
     "see_platforms": "Voir les plateformes détectées",
     "choose_folder": "Choisir un dossier de jeux"
   },
+  "account_offer": {
+    "label": "NOUVEAU DANS HURBEX",
+    "title": "Retrouve tes amis",
+    "text": "Crée un compte pour voir à quoi tes amis jouent et les inviter. C'est facultatif : Hurbex marche sans compte.",
+    "discord": "Continuer avec Discord",
+    "email": "Continuer avec un e-mail",
+    "later": "Plus tard"
+  },
   "account": {
     "title": "Compte Hurbex",
     "intro": "Facultatif : Hurbex marche sans compte. Il servira à retrouver tes amis et à voir à quoi ils jouent.",
