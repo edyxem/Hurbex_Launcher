@@ -74,7 +74,7 @@ Deno.serve(async (req) => {
   const key = await sha256Hex(`visuals|${request.kind}|${request.page}|${cacheText(request)}`);
   const kept = await cachedAnswer(key).catch(() => null);
   if (kept) return json(kept);
-  if (!(await allowNewAnswer(await sha256Hex(callerAddress(req.headers))).catch(() => true))) {
+  if (!(await allowNewAnswer(callerAddress(req.headers)).catch(() => true))) {
     return new Response("too many requests", { status: 429, headers: { "Retry-After": "3600" } });
   }
   const answer = await build(request);

@@ -9,7 +9,7 @@
 //   game asked by a thousand players = one search at Steam, SteamGridDB and IGDB);
 // - metadata_allow(): at most 1000 NEW answers per hour for one caller (answers from the cache
 //   do not count), so that the public key cannot empty the quotas of the API keys. The caller is
-//   kept as a SHA-256 of its address only, for one day.
+//   kept as a fingerprint of its address (callerFingerprint), for one day.
 
 type Service = { base: string; headers: Record<string, string> };
 
@@ -30,6 +30,17 @@ export function service(): Service | null {
 
 export async function sha256Hex(text: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// The fingerprint of an address for one day. Keyed with the function's secret: a plain SHA-256 of
+// an IPv4 address is found back in minutes by trying them all. The day is part of it: the same
+// address has another fingerprint the next day.
+export async function callerFingerprint(address: string, secret: string, now = new Date()): Promise<string> {
+  const text = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", text.encode(secret || "no secret"), { name: "HMAC", hash: "SHA-256" },
+    false, ["sign"]);
+  const digest = await crypto.subtle.sign("HMAC", key, text.encode(`${now.toISOString().slice(0, 10)}|${address}`));
   return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
@@ -59,13 +70,14 @@ export async function keepAnswer(key: string, answer: unknown): Promise<void> {
 }
 
 // May this caller get one more new answer this hour? True without database (nothing to count with).
-export async function allowNewAnswer(callerHash: string): Promise<boolean> {
+export async function allowNewAnswer(address: string): Promise<boolean> {
   const db = service();
   if (!db) return true;
+  const caller = await callerFingerprint(address, db.headers.apikey);
   const r = await fetch(`${db.base}/rest/v1/rpc/metadata_allow`, {
     method: "POST",
     headers: db.headers,
-    body: JSON.stringify({ caller: callerHash, max_per_hour: MAX_NEW_PER_HOUR }),
+    body: JSON.stringify({ caller, max_per_hour: MAX_NEW_PER_HOUR }),
   });
   if (!r.ok) return true; // the counter is down: the function keeps working
   return (await r.json()) !== false;

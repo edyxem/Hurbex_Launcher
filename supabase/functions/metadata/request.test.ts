@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { callerFingerprint } from "./db.ts";
 import { cacheText, callerAddress, igdbText, readRequest } from "./request.ts";
 
 const ask = (query: string) => readRequest(new URLSearchParams(query));
@@ -35,4 +36,14 @@ test("cacheText: the same game in another language or store is another answer", 
 test("callerAddress: the first address of x-forwarded-for", () => {
   assert.equal(callerAddress(new Headers({ "x-forwarded-for": "203.0.113.7, 10.0.0.1" })), "203.0.113.7");
   assert.equal(callerAddress(new Headers()), "unknown");
+});
+
+test("callerFingerprint: needs the secret, changes every day, never shows the address", async () => {
+  const day = new Date("2026-12-29T10:00:00Z");
+  const one = await callerFingerprint("203.0.113.7", "secret", day);
+  assert.match(one, /^[0-9a-f]{64}$/);
+  assert.equal(await callerFingerprint("203.0.113.7", "secret", new Date("2026-12-29T23:00:00Z")), one);
+  assert.notEqual(await callerFingerprint("203.0.113.7", "secret", new Date("2026-12-30T10:00:00Z")), one);
+  assert.notEqual(await callerFingerprint("203.0.113.7", "other", day), one);
+  assert.notEqual(await callerFingerprint("203.0.113.8", "secret", day), one);
 });
