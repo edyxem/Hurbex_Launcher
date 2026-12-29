@@ -50,6 +50,10 @@ their reflections and the selected game's banner behind Home.
 | Working set, idle | 89.6 MiB | 152.1 MiB | ≤ 140 MiB (90 aimed) | ✅ demo, ❌ showcase (still open) |
 | Private bytes, idle | 68.3 MiB | 131.1 MiB | ≤ 140 MiB | ✅ |
 
+The table is a build without the social module. With it (`-DHURBEX_WITH_SOCIAL=ON`), the demo shows
+the friends' column of Home (2026-12-29): first frame 1070 ms (1715 ms cold), 59.5 fps (28 dropped),
+CPU while moving 20.6 %, 0 frame while idle, 96.2 MiB of working set.
+
 The rate is the screen's: 60 fps on a 60 Hz screen (vsync, `Present(1)` in the RmlUi backend).
 
 Before, 2026-11-24 (maximized window, demo): 59.8 fps (5 dropped), CPU 11.1 %, 95.8 MiB idle.

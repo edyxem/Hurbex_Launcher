@@ -539,13 +539,15 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     std::unique_ptr<hurbex::IFriends> friends;
     std::function<void()> fakeNews; // --demo: something a friend does, a moment after the start
 #ifdef HURBEX_WITH_SOCIAL
-    if (mode == hurbex::LibraryMode::Demo && !bench) {
+    if (mode == hurbex::LibraryMode::Demo) {
         std::vector<std::string> names;
         for (const auto& game : hurbex::DemoPlatform{}.detect()) {
             names.push_back(game.name);
         }
         auto demo = std::make_unique<hurbex::DemoFriends>(names, [&translator](const std::string& key) { return translator.tr(key); });
-        fakeNews = [&translator, fake = demo.get()] { fake->receive("aya", translator.tr("friends.demo_aya_3")); };
+        if (!bench) { // the benchmark measures Home with its friends, at rest: nothing must arrive
+            fakeNews = [&translator, fake = demo.get()] { fake->receive("aya", translator.tr("friends.demo_aya_3")); };
+        }
         friends = std::move(demo);
     }
 #endif
@@ -1600,8 +1602,10 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         });
         friends->onChanged([&friendsNotifier] { friendsNotifier->check(); }); // after the page: a chat on screen is read first
         friendsNotifier->check();
-        demoAlarm = std::make_unique<hurbex::Alarm>(dispatcher, fakeNews);
-        demoAlarm->set(hurbex::Clock::now() + std::chrono::seconds(20));
+        if (fakeNews) {
+            demoAlarm = std::make_unique<hurbex::Alarm>(dispatcher, fakeNews);
+            demoAlarm->set(hurbex::Clock::now() + std::chrono::seconds(20));
+        }
     }
 
     // Controllers (services/gamepad + adapters/gamepad_sdl). The buttons become the keys Hurbex
