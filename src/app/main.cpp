@@ -30,6 +30,8 @@
 #include "hurbex/export/DataErase.h"
 #include "hurbex/export/DataExport.h"
 #include "hurbex/gamepad/GamepadService.h"
+#include "hurbex/journal/Journal.h"
+#include "hurbex/journal/JournalEvents.h"
 #include "hurbex/library/CoverService.h"
 #include "hurbex/ui/Format.h"
 #include "hurbex/library/GameSettings.h"
@@ -290,14 +292,28 @@ bool moveLibraryAside(const std::filesystem::path& database) {
     return moved;
 }
 
+// Once a day, a safety copy of the library file (years of playtime are in it).
+void makeDailyCopy(const std::filesystem::path& database, hurbex::Journal& journal) {
+    const auto copy = hurbex::SqliteStorage::safetyCopyOf(database);
+    std::error_code ec;
+    const auto made = std::filesystem::last_write_time(copy, ec);
+    if (!ec && std::filesystem::file_time_type::clock::now() - made < std::chrono::hours(24)) {
+        return;
+    }
+    journal.write(hurbex::SqliteStorage::safetyCopy(database, copy) ? "library.copied" : "library.copy_failed");
+}
+
+constexpr std::string_view kStopped = "hurbex.stopped"; // last line of the journal after a clean stop
+
 // The modules, with the library file. When SQLite cannot open it (in use by another program,
 // damaged, or made by a newer Hurbex), the player is asked instead of a crash at every start:
 // keep the file aside and start with an empty library, or close Hurbex. Empty = close.
 std::unique_ptr<hurbex::App> openApp(hurbex::UiDispatcher& dispatcher, hurbex::LibraryMode mode,
-                                    const std::filesystem::path& exeDir) {
+                                    const std::filesystem::path& exeDir, hurbex::Journal& journal) {
     try {
         return std::make_unique<hurbex::App>(dispatcher, mode);
     } catch (const std::exception&) {
+        journal.write("library.not_opened");
     }
     hurbex::Translator tr; // the language setting is in the file that cannot be read: Windows' language
     tr.load(exeDir / "ui" / "i18n" / (defaultLanguage() + ".json"));
@@ -308,6 +324,21 @@ std::unique_ptr<hurbex::App> openApp(hurbex::UiDispatcher& dispatcher, hurbex::L
         return nullptr;
     }
     if (moveLibraryAside(database)) {
+        // First the safety copy of the day (makeDailyCopy), then an empty library.
+        std::error_code ec;
+        if (std::filesystem::copy_file(hurbex::SqliteStorage::safetyCopyOf(database), database, ec)) {
+            try {
+                auto app = std::make_unique<hurbex::App>(dispatcher, mode);
+                journal.write("library.restored", "from=safety_copy");
+                return app;
+            } catch (const std::exception&) {
+                for (const wchar_t* suffix : {L"", L"-wal", L"-shm"}) { // only the copy just made
+                    auto file = database;
+                    std::filesystem::remove(file += suffix, ec);
+                }
+            }
+        }
+        journal.write("library.restarted_empty");
         try {
             return std::make_unique<hurbex::App>(dispatcher, mode);
         } catch (const std::exception&) {
@@ -320,10 +351,14 @@ std::unique_ptr<hurbex::App> openApp(hurbex::UiDispatcher& dispatcher, hurbex::L
 #ifdef HURBEX_WITH_SOCIAL
 // The account as Settings > Account sees it: the answers come from the network thread, the
 // dispatcher brings them back to the UI thread.
-hurbex::AccountActions makeAccountActions(hurbex::AccountService& accounts, hurbex::UiDispatcher& dispatcher) {
+hurbex::AccountActions makeAccountActions(hurbex::AccountService& accounts, hurbex::UiDispatcher& dispatcher,
+                                          hurbex::Journal& journal) {
     using Done = hurbex::AccountActions::Done;
-    const auto onUi = [&dispatcher](Done done) {
-        return [&dispatcher, done = std::move(done)](hurbex::AccountError error) {
+    const auto onUi = [&dispatcher, &journal](const char* what, Done done) {
+        return [&dispatcher, &journal, what, done = std::move(done)](hurbex::AccountError error) {
+            // Never the e-mail: only what was asked and how it ended.
+            const auto result = error == hurbex::AccountError::None ? std::string("ok") : std::string(hurbex::toKey(error));
+            journal.write(std::string("account.") + what, "result=" + result);
             dispatcher.post([done, key = std::string(hurbex::toKey(error))] { done(key); });
         };
     };
@@ -334,13 +369,13 @@ hurbex::AccountActions makeAccountActions(hurbex::AccountService& accounts, hurb
         const auto who = accounts.account();
         return who ? who->email : std::string();
     };
-    actions.signUp = [&accounts, onUi](Text email, Text password, Done d) { accounts.signUp(email, password, onUi(std::move(d))); };
-    actions.confirm = [&accounts, onUi](Text email, Text code, Done d) { accounts.confirm(email, code, onUi(std::move(d))); };
-    actions.resendCode = [&accounts, onUi](Text email, Done d) { accounts.resendCode(email, onUi(std::move(d))); };
-    actions.signIn = [&accounts, onUi](Text email, Text password, Done d) { accounts.signIn(email, password, onUi(std::move(d))); };
-    actions.askReset = [&accounts, onUi](Text email, Done d) { accounts.askReset(email, onUi(std::move(d))); };
+    actions.signUp = [&accounts, onUi](Text email, Text password, Done d) { accounts.signUp(email, password, onUi("sign_up", std::move(d))); };
+    actions.confirm = [&accounts, onUi](Text email, Text code, Done d) { accounts.confirm(email, code, onUi("confirm", std::move(d))); };
+    actions.resendCode = [&accounts, onUi](Text email, Done d) { accounts.resendCode(email, onUi("resend_code", std::move(d))); };
+    actions.signIn = [&accounts, onUi](Text email, Text password, Done d) { accounts.signIn(email, password, onUi("sign_in", std::move(d))); };
+    actions.askReset = [&accounts, onUi](Text email, Done d) { accounts.askReset(email, onUi("ask_reset", std::move(d))); };
     actions.resetPassword = [&accounts, onUi](Text email, Text code, Text password, Done d) {
-        accounts.resetPassword(email, code, password, onUi(std::move(d)));
+        accounts.resetPassword(email, code, password, onUi("reset_password", std::move(d)));
     };
     actions.signOut = [&accounts] { accounts.signOut(); };
     return actions;
@@ -370,11 +405,22 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     // "Delete all my data" was asked last time: done now, before the database opens (DataErase.h).
     hurbex::eraseIfAsked(hurbex::paths::dataDir());
     hurbex::UiDispatcher dispatcher;
-    const auto appHolder = openApp(dispatcher, mode, exeDir);
+    // The technical journal (services/journal): hurbex.log, demo.log… beside the database.
+    const auto databaseFile = hurbex::App::databaseFile(mode);
+    auto journalFile = databaseFile;
+    journalFile.replace_extension(".log");
+    const auto lastThing = hurbex::Journal::lastThing(journalFile);
+    hurbex::Journal journal(journalFile);
+    if (!lastThing.empty() && lastThing != kStopped) {
+        journal.write("hurbex.previous_stop", "clean=no"); // a crash, killed, or the PC turned off
+    }
+    journal.write("hurbex.started", "version=" HURBEX_VERSION);
+    const auto appHolder = openApp(dispatcher, mode, exeDir, journal);
     if (!appHolder) {
         return 1;
     }
     hurbex::App& app = *appHolder;
+    const hurbex::JournalEvents journalEvents(journal, app.bus);
 
     hurbex::Translator translator;
     const std::string lang = app.storage->setting("language").value_or(defaultLanguage());
@@ -511,6 +557,9 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
 
     // Game page. Disk work (folder size, save copies) runs on the background queue.
     hurbex::BackgroundQueue background(dispatcher);
+    if (mode == hurbex::LibraryMode::Real) {
+        background.run([databaseFile, &journal] { makeDailyCopy(databaseFile, journal); }, [] {});
+    }
     hurbex::GameSettings gameSettings(*app.storage);
     home.setNavigator(&screens);
     home.setGameSettings(&gameSettings);
@@ -728,13 +777,16 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         background.run([&app, id, folder, ok] { *ok = app.saves->backup(id, folder, false).has_value(); },
                        [ok, done] { done(*ok); });
     };
-    gameActions.restore = [&app, &background](const hurbex::SaveCopy& copy, const std::filesystem::path& folder,
+    gameActions.restore = [&app, &background, &journal](const hurbex::SaveCopy& copy, const std::filesystem::path& folder,
                                               std::function<void(bool)> done) {
         // The game's own folder is never a saves folder (a restore would replace the game).
         const auto game = app.library->find(copy.game);
         const auto gameFolder = game ? game->installDir : std::filesystem::path();
         auto ok = std::make_shared<bool>(false);
-        background.run([&app, copy, folder, gameFolder, ok] { *ok = app.saves->restore(copy, folder, gameFolder); },
+        background.run([&app, copy, folder, gameFolder, ok, &journal] {
+            *ok = app.saves->restore(copy, folder, gameFolder);
+            journal.write(*ok ? "saves.restored" : "saves.restore_failed");
+        },
                        [ok, done] { done(*ok); });
     };
     gameActions.saveFolderAllowed = [&app](const std::filesystem::path& folder, const std::filesystem::path& gameFolder) {
@@ -1092,6 +1144,11 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     hurbex::LauncherStartupService startupLaunchers(startupEntries, *app.storage);
     hurbex::SettingsActions settingsActions;
     bool closeAfterErase = false; // set by "Delete all my data"; the main loop ends on it
+    settingsActions.openJournal = [&app, journalFile] {
+        if (!app.system.openUri(hurbex::pathToUtf8(journalFile))) { // no program for .log files on this PC
+            app.system.openFolder(journalFile.parent_path());
+        }
+    };
     settingsActions.eraseAllData = [&closeAfterErase](bool withSaveCopies) {
         if (!hurbex::askErase(hurbex::paths::dataDir(), withSaveCopies)) {
             return false;
@@ -1196,7 +1253,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     if (withAccount) {
         accounts.restore();
     }
-    accountActions = makeAccountActions(accounts, dispatcher);
+    accountActions = makeAccountActions(accounts, dispatcher, journal);
 #endif
     settingsPage.setAccountOffered(accountActions.offered);
     settingsPage.setFriendsOffered(friends != nullptr);
@@ -1379,7 +1436,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         }
     };
     const auto installUpdate =
-        [&app, &updates, &dispatcher, &running, offeredUpdate, showUpdateState] {
+        [&app, &updates, &dispatcher, &running, &journal, offeredUpdate, showUpdateState] {
             if (!offeredUpdate->has_value()) {
                 return;
             }
@@ -1388,7 +1445,9 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
                 return;
             }
             showUpdateState("downloading");
-            updates.download(**offeredUpdate, [&app, &dispatcher, &running, showUpdateState](std::optional<std::filesystem::path> installer) {
+            updates.download(**offeredUpdate, [&app, &dispatcher, &running, &journal, showUpdateState](std::optional<std::filesystem::path> installer) {
+                // Refused: not downloaded whole, or not signed by the project (UpdateService).
+                journal.write(installer ? "update.verified" : "update.refused");
                 dispatcher.post([&app, &running, showUpdateState, installer] {
                     // /SILENT: no questions, only a progress window; the installer opens the new
                     // version when it is done (installer/hurbex.iss). Hurbex closes to be replaced.
@@ -1403,9 +1462,10 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         };
     nav.setUpdateActions(installUpdate, [] {}); // "Later": hidden in the header until the next start
     settingsPage.setUpdateInstall(installUpdate); // still offered in Settings > About
-    const auto offerUpdate = [&nav, offeredUpdate, showUpdateState](const std::optional<hurbex::Release>& release) {
+    const auto offerUpdate = [&nav, &journal, offeredUpdate, showUpdateState](const std::optional<hurbex::Release>& release) {
         *offeredUpdate = release;
         if (release) {
+            journal.write("update.available", "version=" + hurbex::toString(release->version));
             nav.showUpdate(hurbex::toString(release->version));
             showUpdateState("available");
         }
@@ -1930,5 +1990,6 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     if (SUCCEEDED(comReady)) {
         CoUninitialize();
     }
+    journal.write(kStopped);
     return 0;
 }

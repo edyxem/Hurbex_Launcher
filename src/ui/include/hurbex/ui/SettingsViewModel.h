@@ -44,6 +44,8 @@ struct SettingsActions {
     // Exports the player's data: asks where ("Save as"), writes the files, then done(picked, ok,
     // file) on the UI thread (picked = false when the player cancelled).
     std::function<void(std::function<void(bool, bool, std::string)>)> exportData;
+    // Opens the technical journal (services/journal) in the player's text editor.
+    std::function<void()> openJournal;
     // Asks for games folders (the Windows "Choose a folder" window, several at once when
     // `several`), right after the click; done(UTF-8 paths) on the UI thread, empty if cancelled.
     std::function<void(bool several, std::function<void(std::vector<std::string>)>)> pickFolders;

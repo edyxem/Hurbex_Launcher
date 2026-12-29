@@ -42,6 +42,9 @@ std::string folderStamp(std::chrono::system_clock::time_point when) {
                        local.tm_hour, local.tm_min, local.tm_sec);
 }
 
+// Do the two folders hold the same files (names and sizes)? False when one cannot be read.
+bool sameFiles(const fs::path& a, const fs::path& b);
+
 std::uint64_t folderSize(const fs::path& dir) {
     std::uint64_t total = 0;
     std::error_code ec;
@@ -74,6 +77,14 @@ std::optional<FileList> listFiles(const fs::path& dir) {
         return std::nullopt;
     }
     return files;
+}
+
+bool sameFiles(const fs::path& a, const fs::path& b) {
+    const auto left = listFiles(a);
+    const auto right = listFiles(b);
+    return left && right && std::ranges::equal(*left, *right, [](const auto& x, const auto& y) {
+               return x.first == y.first && x.second.first == y.second.first; // the dates may differ (network drives)
+           });
 }
 
 // One spelling per folder: "C:\Games\X\\" and "c:/games/x" are the same folder on Windows.
@@ -146,11 +157,13 @@ std::optional<SaveCopy> SaveService::backup(const GameId& game, const fs::path& 
     }
     fs::create_directories(target, ec);
     if (ec) {
+        bus_.publish(events::SauvegardeRatee{game});
         return std::nullopt;
     }
     fs::copy(saveDir, target, fs::copy_options::recursive, ec);
     if (ec) {
         fs::remove_all(target, ec);
+        bus_.publish(events::SauvegardeRatee{game});
         return std::nullopt;
     }
 
@@ -183,11 +196,18 @@ bool SaveService::restore(const SaveCopy& copy, const fs::path& saveDir, const f
     if (check(saveDir, gameFolder) != SaveFolderProblem::None || !fs::is_directory(copy.location, ec)) {
         return false;
     }
+    // 0. A copy that lost files since it was made (deleted by hand, damaged disk) is not put back.
+    if (folderSize(copy.location) != copy.sizeBytes) {
+        return false;
+    }
     // 1. Copie de sécurité de l'état actuel (obligatoire).
+    fs::path safety;
     if (fs::exists(saveDir, ec) && !fs::is_empty(saveDir, ec)) {
-        if (!backup(copy.game, saveDir, /*automatic=*/false)) {
+        const auto made = backup(copy.game, saveDir, /*automatic=*/false);
+        if (!made) {
             return false; // pas de copie de sécurité = pas de restauration
         }
+        safety = made->location;
     }
     // 2. The current saves are moved aside in one step: nothing is deleted yet. Windows refuses
     //    it while a file inside is open (the game is running): then nothing changed at all.
@@ -209,7 +229,7 @@ bool SaveService::restore(const SaveCopy& copy, const fs::path& saveDir, const f
     if (!ec) {
         fs::copy(copy.location, saveDir, fs::copy_options::recursive, ec);
     }
-    if (ec) {
+    if (ec || !sameFiles(copy.location, saveDir)) {
         std::error_code ignored;
         fs::remove_all(saveDir, ignored);
         if (!aside.empty()) {
@@ -217,8 +237,9 @@ bool SaveService::restore(const SaveCopy& copy, const fs::path& saveDir, const f
         }
         return false;
     }
-    // 4. Only now the old saves are deleted: they are in the safety copy of step 1.
-    if (!aside.empty()) {
+    // 4. Only now the old saves are deleted: they are in the safety copy of step 1. If it does not
+    //    hold every file, they stay beside ("….hurbex-old"): too much is better than a lost save.
+    if (!aside.empty() && (safety.empty() || sameFiles(aside, safety))) {
         fs::remove_all(aside, ec);
     }
     return true;

@@ -284,3 +284,49 @@ TEST_CASE("Saves: old automatic copies leave the disk and the list, manual ones 
         CHECK(std::filesystem::is_directory(copy.location));
     }
 }
+
+TEST_CASE("Saves: a copy that lost a file is refused, and the saves are not touched") {
+    test::TempDir game;
+    test::TempDir backups;
+    test::MemoryStorage storage;
+    EventBus bus;
+    SaveService saves(storage, bus, backups.path());
+    game.write("save/slot1.sav", "niveau 3");
+    game.write("save/slot2.sav", "niveau 1");
+    const auto copy = saves.backup("steam:1", game.path() / "save", true);
+    REQUIRE(copy);
+    game.write("save/slot1.sav", "niveau 9");
+    std::filesystem::remove(copy->location / "slot2.sav");
+    CHECK_FALSE(saves.restore(*copy, game.path() / "save"));
+    CHECK(read(game.path() / "save" / "slot1.sav") == "niveau 9");
+    CHECK(read(game.path() / "save" / "slot2.sav") == "niveau 1");
+}
+
+TEST_CASE("Saves: a restore leaves no folder behind once everything is in the safety copy") {
+    test::TempDir game;
+    test::TempDir backups;
+    test::MemoryStorage storage;
+    EventBus bus;
+    SaveService saves(storage, bus, backups.path());
+    game.write("save/deep/slot1.sav", "niveau 3");
+    const auto copy = saves.backup("steam:1", game.path() / "save", true);
+    REQUIRE(copy);
+    game.write("save/deep/slot1.sav", "niveau 9");
+    REQUIRE(saves.restore(*copy, game.path() / "save"));
+    CHECK(read(game.path() / "save" / "deep" / "slot1.sav") == "niveau 3");
+    CHECK_FALSE(std::filesystem::exists(game.path() / "save.hurbex-old"));
+}
+
+TEST_CASE("Saves: a copy that cannot be made is announced") {
+    test::TempDir game;
+    test::TempDir backups;
+    test::MemoryStorage storage;
+    EventBus bus;
+    game.write("save/slot1.sav", "niveau 3");
+    backups.write("root", "a file where the folder of the copies should be");
+    SaveService saves(storage, bus, backups.path() / "root");
+    int failed = 0;
+    bus.subscribe<events::SauvegardeRatee>([&failed](const events::SauvegardeRatee&) { ++failed; });
+    CHECK_FALSE(saves.backup("steam:1", game.path() / "save", true));
+    CHECK(failed == 1);
+}

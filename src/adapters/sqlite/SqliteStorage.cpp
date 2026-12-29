@@ -168,11 +168,51 @@ int SqliteStorage::readVersion() {
     return static_cast<int>(v.integer(0));
 }
 
+std::filesystem::path SqliteStorage::safetyCopyOf(std::filesystem::path file) { return file += ".bak"; }
+
+bool SqliteStorage::safetyCopy(const std::filesystem::path& file, const std::filesystem::path& target) {
+    auto beside = target;
+    beside += ".tmp";
+    std::error_code ec;
+    std::filesystem::remove(beside, ec); // left by a power cut: VACUUM INTO refuses an existing file
+    try {
+        sqlite3* raw = nullptr;
+        const auto u8 = file.u8string();
+        const int rc = sqlite3_open_v2(std::string(u8.begin(), u8.end()).c_str(), &raw, SQLITE_OPEN_READWRITE, nullptr);
+        const std::unique_ptr<sqlite3, Closer> db(raw);
+        if (rc != SQLITE_OK) {
+            return false;
+        }
+        sqlite3_busy_timeout(db.get(), 3000);
+        { // closed before VACUUM, which refuses to run beside another statement
+            Statement check(db.get(), "PRAGMA quick_check(1)");
+            if (!check.step() || check.text(0) != "ok") {
+                return false; // damaged: a good older copy must not be replaced by a bad one
+            }
+        }
+        const auto to = beside.u8string();
+        Statement copy(db.get(), "VACUUM INTO ?1");
+        copy.bind(1, std::string(to.begin(), to.end())).step();
+    } catch (const std::exception&) {
+        std::filesystem::remove(beside, ec);
+        return false;
+    }
+    std::filesystem::rename(beside, target, ec);
+    return !ec;
+}
+
 void SqliteStorage::migrate() {
     const int current = readVersion();
     if (current > latestSchemaVersion()) {
         // Made by a newer Hurbex: do not touch it (an older version could damage it).
         throw std::runtime_error("SQLite: database made by a newer version of Hurbex");
+    }
+    if (current > 0 && current < latestSchemaVersion()) {
+        // A new version of Hurbex is about to change the tables: the file as it was is kept.
+        if (const char* path = sqlite3_db_filename(db_.get(), "main"); path != nullptr && *path != '\0') {
+            const auto file = pathFromUtf8(path);
+            safetyCopy(file, safetyCopyOf(file)); // not made (full disk): the change is still all or nothing
+        }
     }
     exec("CREATE TABLE IF NOT EXISTS schema_version (version INTEGER PRIMARY KEY, applied_ms INTEGER NOT NULL);");
     const auto now = toMs(Clock::now());

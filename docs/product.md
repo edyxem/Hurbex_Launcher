@@ -150,6 +150,7 @@ The Version column says when a requirement arrives.
 | F-SE-03 | Playtime and sessions recorded automatically | v1 |
 | F-SE-04 | End recap: duration, weekly streak, FPS, XP, badge earned, save copied, launcher closed and memory saved, "Where are you?" | v1 |
 | F-SE-05 | FPS measured without injection (PresentMon); HUD over the game, position adjustable, Shift+F1 | v1 |
+| F-SE-06 | Games started without Hurbex: their time counts too, once their window comes to the front (Windows tells Hurbex: nothing injected, no polling); Hurbex neither sleeps nor closes a launcher for them. Can be turned off | v1.1 |
 
 ### 6.6 Game page
 | ID | Requirement | Version |
@@ -177,7 +178,7 @@ The Version column says when a requirement arrives.
 |---|---|---|
 | F-AM-01 | Hub: friend requests, "Playing now" (game, since when, "Invites you", Message, Profile; Join in v1.2), all friends, planned games, friends' activity | v1.1 |
 | F-AM-02 | Add a friend by name; accept or decline a request | v1.1 |
-| F-AM-03 | Discord friends imported automatically if Discord grants Social SDK access (`relationships.read`); otherwise suggestions of Hurbex players who share a Discord server (`guilds`). Steam friends through the linked Steam account. "Add" if they use Hurbex, otherwise "Invite to Hurbex" | v1.1 |
+| F-AM-03 | Friends of the stores, only through official ways, after a sign-in on the store's own page, never a password. **Steam**: "Sign in through Steam" then Steam's Web API from the server function (the Steam friends list must be public). **Discord**: if Discord grants Social SDK access (`relationships.read`); otherwise suggestions of Hurbex players who share a Discord server (`guilds`). **Epic**: only the friends who also accepted Hurbex, to be confirmed. GOG, Ubisoft, EA, Xbox, Battle.net, Riot: no official way found, not offered. "Add" if they use Hurbex, otherwise "Invite to Hurbex" | v1.1 |
 | F-AM-04 | Friend panel, Profile tab: store names, installed games in common with Invite, plan a game (reminder 15 min before for both), compared playtime (Join in v1.2) | v1.1 |
 | F-AM-05 | Friend panel, Messages tab: chat and invitations (Launch the game, Later); the chat only opens on request | v1.1 |
 | F-AM-06 | Join a friend in game, as far as the game and its store allow it (section 6.8.1) | v1.2 |
@@ -187,6 +188,7 @@ The Version column says when a requirement arrives.
 | F-AM-10 | Block a player: they can no longer find me, write to me or invite me | v1.1 |
 | F-AM-11 | "Show my friends what I play" (Settings, on by default, asked at the first sign-in): off, friends see me online without a game, and no game is sent to the server | v1.1 |
 | F-AM-12 | Hide one game from my friends (game page, right click): while I play it, friends see me online without a game; the game is never sent to the server (filtered on the PC, not only hidden on screen) | v1.1 |
+| F-AM-13 | Groups of friends (20 people at most), to talk or to play: common chat, invitation of the whole group to a multiplayer game, planned games; any member may leave | v1.1 |
 
 #### 6.8.1 What "Join" means
 
@@ -212,7 +214,7 @@ the game cannot keep.
 | F-NO-01 | Notifications panel with filters (All, Invitations, Friends, System), "Mark all as read", direct actions | v1 (social v1.1) |
 | F-NO-02 | The close button minimizes Hurbex to the tray (setting: Minimize or Quit), with a notification the first time | v1 |
 | F-NO-03 | Tray icon: click opens; right click shows profile, 3 last games, "launchers open for nothing" when needed, Friends, Notifications, Offline, Settings, Quit | v1 |
-| F-NO-04 | Windows notifications for invitations and deals when Hurbex is minimized | v1.1 |
+| F-NO-04 | Windows notifications when Hurbex is minimized: friend requests, messages, invitations, planned games (15 min before), deals. They show who, never the text of a message; none during a game; can be turned off | v1.1 |
 | F-NO-05 | One instance only; hurbex:// links to launch a game; desktop shortcuts | v1 |
 | F-NO-06 | Discord status "Playing X · via Hurbex", can be turned off | v1 |
 
@@ -251,7 +253,7 @@ and cloud saves (F-SC-01 to 05), and those of v1.4, v1.5 and v2.0, are in
 ### 6.13 Reports and help
 | ID | Requirement | Version |
 |---|---|---|
-| F-RA-01 | Local log (`%LOCALAPPDATA%\Hurbex\logs`, a few rotating files, no personal data) | v1.0.x |
+| F-RA-01 | Local technical journal (`%LOCALAPPDATA%\Hurbex\hurbex.log`, two files of 256 KB at most, no name of a game, a friend, a path or an e-mail), opened from Settings > Library | v1.1 |
 | F-RA-02 | "Report a problem" (Settings and tray menu): opens a pre-filled GitHub issue (version, Windows, GPU, end of the log) that the player reads before sending | v1.0.x |
 | F-RA-03 | Crash report (minidump + log) prepared at the next start, sent **only if the player agrees** (NF-VP-02) | v1.0.x |
 | F-RA-04 | Player guide: first steps, FAQ (game not found, launcher left open, antivirus), on the website and in the repository | v1.0.x |
@@ -276,7 +278,7 @@ A version that exceeds a performance budget is not released.
 | NF-SE-03 | Security | No injection into a game; no bypassing of anti-cheat, login or protection |
 | NF-VP-01 | Privacy | GDPR: privacy policy, account deletion in one click, hosting in the EU, minimal data |
 | NF-VP-02 | Privacy | Crash reports sent only after the player agrees |
-| NF-FI-01 | Reliability | No game save overwritten without a safety copy; local database in WAL mode |
+| NF-FI-01 | Reliability | No game save overwritten without a safety copy; a damaged copy is never restored; local database in WAL mode, with a safety copy every day and before each change of its tables |
 | NF-FI-02 | Reliability | Offline, everything local stays usable; social features come back by themselves |
 | NF-MA-01 | Maintainability | MIT open source code; automatic tests, CI, warnings treated as errors |
 | NF-LE-01 | Legal | Licences of libraries, fonts (OFL) and sounds listed; API terms respected (GG.deals credited with a link) |

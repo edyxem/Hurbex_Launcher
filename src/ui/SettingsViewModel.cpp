@@ -72,6 +72,11 @@ bool SettingsViewModel::bind(Rml::Context& context) {
     ctor.RegisterArray<std::vector<FolderRowVM>>();
     ctor.Bind("folders", &folderRows_);
     ctor.Bind("hidden_count", &hiddenCount_);
+    ctor.BindEventCallback("open_journal", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+        if (actions_.openJournal) {
+            actions_.openJournal();
+        }
+    });
     ctor.BindEventCallback("export_data", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
         if (!actions_.exportData) {
             return;

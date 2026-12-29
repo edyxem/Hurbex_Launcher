@@ -150,6 +150,7 @@ La colonne Version dit quand une exigence arrive.
 | F-SE-03 | Temps de jeu et sessions enregistrés automatiquement | v1 |
 | F-SE-04 | Récap de fin : durée, série de la semaine, FPS, XP, badge gagné, sauvegarde copiée, launcher fermé et mémoire libérée, « Où en es-tu ? » | v1 |
 | F-SE-05 | FPS mesurés sans injection (PresentMon) ; HUD par-dessus le jeu, position réglable, Maj+F1 | v1 |
+| F-SE-06 | Jeux lancés sans Hurbex : leur temps compte aussi, dès que leur fenêtre passe au premier plan (Windows prévient Hurbex : aucune injection, aucune surveillance en boucle) ; Hurbex ne se met pas en veille et ne ferme aucun launcher pour eux. Désactivable | v1.1 |
 
 ### 6.6 Fiche d'un jeu
 | ID | Exigence | Version |
@@ -177,7 +178,7 @@ La colonne Version dit quand une exigence arrive.
 |---|---|---|
 | F-AM-01 | Hub : demandes d'ami, « En jeu maintenant » (jeu, depuis quand, « T'invite », Message, Profil ; Rejoindre en v1.2), tous les amis, parties prévues, activité des amis | v1.1 |
 | F-AM-02 | Ajouter un ami par pseudo ; accepter ou refuser une demande | v1.1 |
-| F-AM-03 | Amis Discord importés automatiquement si Discord accorde l'accès Social SDK (`relationships.read`) ; sinon, suggestions des joueurs Hurbex qui partagent un serveur Discord (`guilds`). Amis Steam via le compte Steam lié. « Ajouter » s'ils utilisent Hurbex, sinon « Inviter sur Hurbex » | v1.1 |
+| F-AM-03 | Amis des boutiques, seulement par des voies officielles, après une connexion sur la page de la boutique, jamais un mot de passe. **Steam** : « Se connecter via Steam » puis l'API Web de Steam depuis la fonction serveur (la liste d'amis Steam doit être publique). **Discord** : si Discord accorde l'accès Social SDK (`relationships.read`) ; sinon, suggestions des joueurs Hurbex qui partagent un serveur Discord (`guilds`). **Epic** : seulement les amis qui ont aussi accepté Hurbex, à confirmer. GOG, Ubisoft, EA, Xbox, Battle.net, Riot : aucune voie officielle trouvée, pas proposé. « Ajouter » s'ils utilisent Hurbex, sinon « Inviter sur Hurbex » | v1.1 |
 | F-AM-04 | Panneau d'ami, onglet Profil : pseudos de boutique, jeux installés en commun avec Inviter, prévoir une partie (rappel 15 min avant pour les deux), temps comparé (Rejoindre en v1.2) | v1.1 |
 | F-AM-05 | Panneau d'ami, onglet Messages : chat et invitations (Lancer le jeu, Plus tard) ; le chat ne s'ouvre que sur demande | v1.1 |
 | F-AM-06 | Rejoindre un ami en jeu, autant que le jeu et sa boutique le permettent (section 6.8.1) | v1.2 |
@@ -187,6 +188,7 @@ La colonne Version dit quand une exigence arrive.
 | F-AM-10 | Bloquer un joueur : il ne peut plus me trouver, m'écrire ni m'inviter | v1.1 |
 | F-AM-11 | « Montrer à mes amis à quoi je joue » (Paramètres, activé par défaut, demandé à la première connexion) : désactivé, les amis me voient en ligne sans jeu, et aucun jeu n'est envoyé au serveur | v1.1 |
 | F-AM-12 | Masquer un jeu à mes amis (fiche du jeu, clic droit) : quand j'y joue, les amis me voient en ligne sans jeu ; le jeu n'est jamais envoyé au serveur (filtré sur le PC, pas seulement caché à l'écran) | v1.1 |
+| F-AM-13 | Groupes d'amis (20 personnes au plus), pour discuter ou pour jouer : chat commun, invitation de tout le groupe à un jeu multijoueur, parties prévues ; chaque membre peut partir | v1.1 |
 
 #### 6.8.1 Ce que veut dire « Rejoindre »
 
@@ -212,7 +214,7 @@ jamais une promesse que le jeu ne peut pas tenir.
 | F-NO-01 | Panneau de notifications filtrable (Tout, Invitations, Amis, Système), « Tout marquer comme lu », actions directes | v1 (sociales en v1.1) |
 | F-NO-02 | La croix réduit Hurbex dans la barre des tâches (réglable : Réduire ou Quitter), avec une notification la première fois | v1 |
 | F-NO-03 | Icône : clic pour ouvrir ; clic droit pour profil, 3 derniers jeux, « launchers ouverts pour rien » si besoin, Amis, Notifications, Hors ligne, Paramètres, Quitter | v1 |
-| F-NO-04 | Notifications Windows pour les invitations et les promos quand Hurbex est réduit | v1.1 |
+| F-NO-04 | Notifications Windows quand Hurbex est réduit : demandes d'ami, messages, invitations, parties prévues (15 min avant), promos. Elles montrent qui, jamais le texte d'un message ; aucune pendant une partie ; désactivables | v1.1 |
 | F-NO-05 | Une seule instance ; liens hurbex:// pour lancer un jeu ; raccourcis bureau | v1 |
 | F-NO-06 | Statut Discord « Joue à X · via Hurbex », désactivable | v1 |
 
@@ -251,7 +253,7 @@ et des sauvegardes cloud (F-SC-01 à 05), ainsi que celles des v1.4, v1.5 et v2.
 ### 6.13 Rapports et aide
 | ID | Exigence | Version |
 |---|---|---|
-| F-RA-01 | Journal local (`%LOCALAPPDATA%\Hurbex\logs`, quelques fichiers tournants, aucune donnée personnelle) | v1.0.x |
+| F-RA-01 | Journal technique local (`%LOCALAPPDATA%\Hurbex\hurbex.log`, deux fichiers de 256 Ko au plus, sans nom de jeu, d'ami, de chemin ni d'e-mail), ouvert depuis Paramètres > Bibliothèque | v1.1 |
 | F-RA-02 | « Signaler un problème » (Paramètres et menu de la barre des tâches) : ouvre une issue GitHub pré-remplie (version, Windows, GPU, fin du journal) que le joueur relit avant d'envoyer | v1.0.x |
 | F-RA-03 | Rapport de plantage (minidump + journal) préparé au démarrage suivant, envoyé **seulement si le joueur accepte** (NF-VP-02) | v1.0.x |
 | F-RA-04 | Guide du joueur : premiers pas, FAQ (jeu non trouvé, launcher resté ouvert, antivirus), sur le site et dans le dépôt | v1.0.x |
@@ -276,7 +278,7 @@ Une version qui dépasse un budget de performance ne sort pas.
 | NF-SE-03 | Sécurité | Aucune injection dans un jeu ; aucun contournement d'anti-triche, de connexion ou de protection |
 | NF-VP-01 | Vie privée | RGPD : politique de confidentialité, suppression du compte en un clic, hébergement dans l'UE, données minimales |
 | NF-VP-02 | Vie privée | Rapports de plantage envoyés seulement après accord du joueur |
-| NF-FI-01 | Fiabilité | Aucune sauvegarde de jeu écrasée sans copie de sécurité ; base locale en mode WAL |
+| NF-FI-01 | Fiabilité | Aucune sauvegarde de jeu écrasée sans copie de sécurité ; une copie abîmée n'est jamais restaurée ; base locale en mode WAL, avec une copie de secours chaque jour et avant chaque changement de ses tables |
 | NF-FI-02 | Fiabilité | Hors ligne, tout le local reste utilisable ; le social revient tout seul |
 | NF-MA-01 | Maintenabilité | Code open source MIT ; tests automatiques, CI, avertissements traités comme des erreurs |
 | NF-LE-01 | Légal | Licences des bibliothèques, polices (OFL) et sons listées ; conditions des API respectées (GG.deals cité avec un lien) |

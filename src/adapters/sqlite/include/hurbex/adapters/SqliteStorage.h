@@ -56,6 +56,13 @@ public:
     [[nodiscard]] int schemaVersion();
     [[nodiscard]] static int latestSchemaVersion();
 
+    // Safety copy of a database file into `target` (replaced only once the new copy is complete).
+    // False, and the older copy stays, when the database is damaged or the copy fails. Opens the
+    // file on its own: may run on any thread while Hurbex uses the database.
+    static bool safetyCopy(const std::filesystem::path& file, const std::filesystem::path& target);
+    // Where the safety copy of this database goes: "hurbex.db" -> "hurbex.db.bak".
+    [[nodiscard]] static std::filesystem::path safetyCopyOf(std::filesystem::path file);
+
 private:
     void exec(const char* sql);
     void migrate();

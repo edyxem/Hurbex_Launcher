@@ -51,6 +51,10 @@ supabase functions deploy metadata
    every answer is kept 30 days for all players, and one caller gets at most 1000 new answers an
    hour (HTTP 429 beyond: Hurbex asks again at the next scan). Without the migration the
    function still works, without cache nor limit.
+7. Who reads which profile (migration `20261229000000_profile_privacy.sql`, before v1.1): only
+   friends and players with a request see a profile, nobody else sees the Discord name, and other
+   players are found by their exact username only. Deploy the functions `metadata` and `visuals`
+   again: the fingerprint of an address is now made with the function's secret.
 
 ## Login with Discord (v1.1)
 

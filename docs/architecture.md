@@ -90,7 +90,8 @@ touches Windows, the disk, the network or a store plugs into it through an inter
 | `sessions/` | `SessionService` (each session, total playtime), `PlayStats` (statistics), `Progress` (XP, levels, badges) |
 | `saves/` | `SaveService`: copy, restore with a mandatory safety copy, keep 5/10/20 copies; `AutoSaveCopy`: the copy after each session (setting on, saves folder known, saves changed), on the background queue |
 | `metadata/` | `MetadataService`: name, description, genres, cover and banner through the Supabase function, cached locally (works offline once fetched) |
-| `notifications/` | `NotificationService` |
+| `notifications/` | `NotificationService` (the list, kept in the database); `FriendsNotifier`: what the friends and groups do becomes notifications, told once, gone once dealt with |
+| `journal/` | `Journal`: the technical journal, written by its own thread; `JournalEvents`: writes the events of the bus in it, without anything personal |
 | `startup/` | `LauncherStartupService`: store launchers started with Windows, turned off or on only on request |
 | `export/` | `DataExport`: the player's data as JSON and CSV |
 | `update/` | `UpdateService`: asks GitHub for the latest release, compares versions, downloads the installer and checks its signature before it is run; `WhatsNew`: the notes to show once after an update, read from the changelog shipped with the app |
@@ -122,7 +123,7 @@ All detect **installed** games only, from the store's own local files.
 | Folder | Content |
 |---|---|
 | `sqlite/` | `SqliteStorage` (`IStorage`): versioned schema with migrations, WAL mode |
-| `windows/` | `WindowsSystem` (`ISystem`: processes, registry, URIs, start as administrator when Windows requires it), `AppPaths`, `SingleInstance`, `ProcessWatcher`, `FolderWatcher`, `StartupEntries`, `TrayIcon`, `FilePicker`, `ProcessStats`, `EcdsaSignatureCheck` (`ISignatureCheck`: update signatures, ECDSA P-256 with CNG), `DpapiSecretStore` (`ISecretStore`: the login session, encrypted by Windows) |
+| `windows/` | `WindowsSystem` (`ISystem`: processes, registry, URIs, start as administrator when Windows requires it), `AppPaths`, `SingleInstance`, `ProcessWatcher`, `FolderWatcher`, `ForegroundWatcher`, `StartupEntries`, `TrayIcon`, `FilePicker`, `ProcessStats`, `EcdsaSignatureCheck` (`ISignatureCheck`: update signatures, ECDSA P-256 with CNG), `DpapiSecretStore` (`ISecretStore`: the login session, encrypted by Windows) |
 | `http/` | `WinHttpNetwork` (`INetwork`): HTTPS on a dedicated thread, with Windows' own TLS |
 | `images/` | `WicImageDecoder` and `WicCoverImages` (covers, WIC), `ShareCardRenderer` (share card, Direct2D + DirectWrite) |
 | `audio/` | `SoundPlayer` (miniaudio, preloaded sounds) |
@@ -138,7 +139,7 @@ All detect **installed** games only, from the store's own local files.
 | `src/ui/logic/` | Pure rules, unit-tested: colours, animation level, interface size, filters, card drag, menus, difficult cases… |
 | `src/app/main.cpp` | Opens the window, loads fonts and translations, runs the render-on-demand loop |
 | `src/app/Composition.cpp` | Creates every module and registers the stores |
-| `src/app/UiDispatcher`, `BackgroundQueue`, `FrameScheduler`, `WindowSleep`, `Bench` | Results back to the UI thread, background work, when to draw a frame, sleep during a game, benchmark mode |
+| `src/app/UiDispatcher`, `BackgroundQueue`, `FrameScheduler`, `WindowSleep`, `Alarm`, `Bench` | Results back to the UI thread, background work, when to draw a frame, sleep during a game, reminders that also work while minimized, benchmark mode |
 
 ## 3. Data
 

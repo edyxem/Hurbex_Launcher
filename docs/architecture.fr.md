@@ -92,7 +92,8 @@ ce qui touche Windows, le disque, le réseau ou une boutique s'y branche par une
 | `sessions/` | `SessionService` (chaque session, temps total), `PlayStats` (statistiques), `Progress` (XP, niveaux, badges) |
 | `saves/` | `SaveService` : copie, restauration avec copie de sécurité obligatoire, garder 5/10/20 copies ; `AutoSaveCopy` : la copie après chaque session (réglage activé, dossier de sauvegardes connu, sauvegardes modifiées), sur la file d'arrière-plan |
 | `metadata/` | `MetadataService` : nom, description, genres, jaquette et bannière par la fonction Supabase, en cache local (marche hors ligne une fois récupéré) |
-| `notifications/` | `NotificationService` |
+| `notifications/` | `NotificationService` (la liste, gardée dans la base) ; `FriendsNotifier` : ce que font les amis et les groupes devient des notifications, dites une fois, retirées une fois traitées |
+| `journal/` | `Journal` : le journal technique, écrit par son propre fil ; `JournalEvents` : y note les événements du bus, sans rien de personnel |
 | `startup/` | `LauncherStartupService` : launchers lancés avec Windows, désactivés ou réactivés seulement sur demande |
 | `export/` | `DataExport` : les données du joueur en JSON et CSV |
 | `update/` | `UpdateService` : demande à GitHub la dernière version, compare les versions, télécharge l'installateur et vérifie sa signature avant de le lancer ; `WhatsNew` : les notes à montrer une fois après une mise à jour, lues dans le journal des changements livré avec l'application |
@@ -124,7 +125,7 @@ Toutes ne détectent que les jeux **installés**, à partir des fichiers locaux 
 | Dossier | Contenu |
 |---|---|
 | `sqlite/` | `SqliteStorage` (`IStorage`) : schéma versionné avec migrations, mode WAL |
-| `windows/` | `WindowsSystem` (`ISystem` : processus, registre, liens, lancement en administrateur quand Windows l'exige), `AppPaths`, `SingleInstance`, `ProcessWatcher`, `FolderWatcher`, `StartupEntries`, `TrayIcon`, `FilePicker`, `ProcessStats`, `EcdsaSignatureCheck` (`ISignatureCheck` : signatures des mises à jour, ECDSA P-256 avec CNG), `DpapiSecretStore` (`ISecretStore` : la session de connexion, chiffrée par Windows) |
+| `windows/` | `WindowsSystem` (`ISystem` : processus, registre, liens, lancement en administrateur quand Windows l'exige), `AppPaths`, `SingleInstance`, `ProcessWatcher`, `FolderWatcher`, `ForegroundWatcher`, `StartupEntries`, `TrayIcon`, `FilePicker`, `ProcessStats`, `EcdsaSignatureCheck` (`ISignatureCheck` : signatures des mises à jour, ECDSA P-256 avec CNG), `DpapiSecretStore` (`ISecretStore` : la session de connexion, chiffrée par Windows) |
 | `http/` | `WinHttpNetwork` (`INetwork`) : HTTPS sur un fil dédié, avec le TLS de Windows |
 | `images/` | `WicImageDecoder` et `WicCoverImages` (jaquettes, WIC), `ShareCardRenderer` (image de partage, Direct2D + DirectWrite) |
 | `audio/` | `SoundPlayer` (miniaudio, sons préchargés) |
@@ -140,7 +141,7 @@ Toutes ne détectent que les jeux **installés**, à partir des fichiers locaux 
 | `src/ui/logic/` | Règles pures, testées : couleurs, niveau d'animation, taille de l'interface, filtres, déplacement des cartes, menus, cas difficiles… |
 | `src/app/main.cpp` | Ouvre la fenêtre, charge les polices et les traductions, fait tourner la boucle de rendu à la demande |
 | `src/app/Composition.cpp` | Crée chaque module et inscrit les boutiques |
-| `src/app/UiDispatcher`, `BackgroundQueue`, `FrameScheduler`, `WindowSleep`, `Bench` | Résultats ramenés au fil de l'interface, travail en arrière-plan, quand dessiner une image, veille pendant un jeu, mode benchmark |
+| `src/app/UiDispatcher`, `BackgroundQueue`, `FrameScheduler`, `WindowSleep`, `Alarm`, `Bench` | Résultats ramenés au fil de l'interface, travail en arrière-plan, quand dessiner une image, veille pendant un jeu, rappels qui marchent aussi fenêtre réduite, mode benchmark |
 
 ## 3. Les données
 

@@ -126,3 +126,55 @@ TEST_CASE("SQLite: notes and collections round-trip") {
     CHECK(lists[0].name == "To finish");
     CHECK(db.gamesInCollection(coop.id).empty());
 }
+
+TEST_CASE("Safety copy: the whole library, while it is in use") {
+    const TempDir dir;
+    const auto file = dir.path() / "hurbex.db";
+    const auto copy = SqliteStorage::safetyCopyOf(file);
+    CHECK(copy.filename() == "hurbex.db.bak");
+    SqliteStorage db(file);
+    db.setSetting("language", "fr");
+    REQUIRE(SqliteStorage::safetyCopy(file, copy));
+    db.setSetting("language", "en");
+    {
+        SqliteStorage old(copy); // a complete database of its own
+        CHECK(old.setting("language") == "fr");
+    }
+    REQUIRE(SqliteStorage::safetyCopy(file, copy)); // replaces the one of the day before
+    CHECK(SqliteStorage(copy).setting("language") == "en");
+    CHECK_FALSE(std::filesystem::exists(dir.path() / "hurbex.db.bak.tmp"));
+}
+
+TEST_CASE("Safety copy: a damaged or missing library never replaces a good copy") {
+    const TempDir dir;
+    const auto file = dir.path() / "hurbex.db";
+    const auto copy = SqliteStorage::safetyCopyOf(file);
+    {
+        SqliteStorage db(file);
+        db.setSetting("language", "fr");
+        REQUIRE(SqliteStorage::safetyCopy(file, copy));
+    }
+    dir.write("hurbex.db", "this is not a database any more, whatever its name says");
+    CHECK_FALSE(SqliteStorage::safetyCopy(file, copy));
+    std::filesystem::remove(file);
+    CHECK_FALSE(SqliteStorage::safetyCopy(file, copy));
+    CHECK_FALSE(std::filesystem::exists(file)); // and no empty library is made on the way
+    CHECK(SqliteStorage(copy).setting("language") == "fr");
+}
+
+TEST_CASE("Safety copy: made before a new version changes the tables") {
+    const TempDir dir;
+    const auto file = dir.path() / "hurbex.db";
+    rawExec(file, kVersion1);
+    { const SqliteStorage db(file); }
+    REQUIRE(std::filesystem::exists(SqliteStorage::safetyCopyOf(file)));
+    // Still the old tables: "PRAGMA user_version" is copied too.
+    sqlite3* raw = nullptr;
+    REQUIRE(sqlite3_open(SqliteStorage::safetyCopyOf(file).string().c_str(), &raw) == SQLITE_OK);
+    sqlite3_stmt* s = nullptr;
+    REQUIRE(sqlite3_prepare_v2(raw, "PRAGMA user_version", -1, &s, nullptr) == SQLITE_OK);
+    REQUIRE(sqlite3_step(s) == SQLITE_ROW);
+    CHECK(sqlite3_column_int(s, 0) == 1);
+    sqlite3_finalize(s);
+    sqlite3_close(raw);
+}

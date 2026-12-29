@@ -45,6 +45,10 @@ struct SauvegardeCopiee {
     SaveCopy copy;
 };
 
+struct SauvegardeRatee {   // the saves are there, but their copy could not be made (full disk…)
+    GameId game;
+};
+
 struct LauncherFerme {     // Hurbex a refermé un launcher après la partie
     PlatformId platform = PlatformId::Local;
     std::uint64_t freedRamBytes = 0;
