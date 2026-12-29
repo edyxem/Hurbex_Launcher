@@ -18,13 +18,7 @@ namespace {
 
 constexpr std::size_t kNewsShown = 6;       // as in the mockup
 constexpr std::size_t kMaxName = 20;        // a Hurbex name (supabase: profiles.username)
-constexpr std::size_t kMaxMessage = 2000;   // supabase: messages.body
 constexpr float kToastSeconds = 2.6F;
-
-std::string trimmed(const std::string& text) {
-    const auto from = text.find_first_not_of(" \t\r\n");
-    return from == std::string::npos ? std::string() : text.substr(from, text.find_last_not_of(" \t\r\n") - from + 1);
-}
 
 Rml::String argument(const Rml::VariantList& args, std::size_t i = 0) {
     return i < args.size() ? args[i].Get<Rml::String>() : Rml::String();
@@ -38,25 +32,10 @@ bool waitingInvite(const FriendMessage& m) {
 
 } // namespace
 
-FriendsViewModel::FriendsViewModel(IFriends& friends, LibraryService& library, IStorage& storage, const Translator& tr)
-    : friends_(friends), library_(library), storage_(storage), tr_(tr) {
-    words_.french = isFrench(tr_.tr("app.locale"));
-    words_.hour = tr_.tr("units.hour");
-    words_.minute = tr_.tr("units.minute");
-    words_.now = tr_.tr("friends.now");
-    words_.today = tr_.tr("friends.today");
-    words_.tonight = tr_.tr("friends.tonight");
-    words_.tomorrow = tr_.tr("friends.tomorrow");
-    words_.yesterday = tr_.tr("friends.yesterday");
-    words_.minutesAgo = tr_.tr("friends.minutes_ago");
-    words_.hoursAgo = tr_.tr("friends.hours_ago");
-    words_.daysAgo = tr_.tr("friends.days_ago");
-    for (std::size_t i = 0; i < words_.weekdays.size(); ++i) {
-        words_.weekdays[i] = tr_.tr("stats.weekday_" + std::to_string(i));
-    }
-    for (std::size_t i = 0; i < words_.months.size(); ++i) {
-        words_.months[i] = tr_.tr("friends.month_" + std::to_string(i + 1));
-    }
+FriendsViewModel::FriendsViewModel(IFriends& friends, FriendsKit& kit, IStorage& storage, GroupsViewModel& groups)
+    : friends_(friends), kit_(kit), storage_(storage), groups_(groups) {
+    groups_.setPlay([this](const std::string& game) { playGame(game); });
+    groups_.setSay([this](const std::string& message) { toast(message); });
 }
 
 bool FriendsViewModel::bind(Rml::Context& context) {
@@ -126,6 +105,15 @@ bool FriendsViewModel::bind(Rml::Context& context) {
         s.RegisterMember("waiting", &FriendLineVM::waiting);
         s.RegisterMember("id", &FriendLineVM::id);
     }
+    if (auto s = ctor.RegisterStruct<FriendGroupVM>()) {
+        s.RegisterMember("id", &FriendGroupVM::id);
+        s.RegisterMember("name", &FriendGroupVM::name);
+        s.RegisterMember("ini", &FriendGroupVM::ini);
+        s.RegisterMember("tone", &FriendGroupVM::tone);
+        s.RegisterMember("sub", &FriendGroupVM::sub);
+        s.RegisterMember("news", &FriendGroupVM::news);
+    }
+    ctor.RegisterArray<std::vector<FriendGroupVM>>();
     ctor.RegisterArray<std::vector<FriendVM>>();
     ctor.RegisterArray<std::vector<FriendCardVM>>();
     ctor.RegisterArray<std::vector<FriendPlanVM>>();
@@ -143,9 +131,11 @@ bool FriendsViewModel::bind(Rml::Context& context) {
     ctor.Bind("all_width", &allWidth_);
     ctor.Bind("toast", &toast_);
     ctor.Bind("new_name", &newName_);
-    namePlaceholder_ = text("name_placeholder");
+    namePlaceholder_ = kit_.text("name_placeholder");
     ctor.Bind("name_placeholder", &namePlaceholder_);
     ctor.Bind("adding", &adding_);
+    ctor.Bind("groups_label", &groupsLabel_);
+    ctor.Bind("groups", &groupCards_);
     ctor.Bind("live", &live_);
     ctor.Bind("all", &all_);
     ctor.Bind("requests", &requests_);
@@ -206,7 +196,7 @@ bool FriendsViewModel::bind(Rml::Context& context) {
         const FriendId id = argument(args);
         for (const auto& r : friends_.state().requests) {
             if (r.id == id) {
-                const std::string done = text("accepted", {{"name", r.name}});
+                const std::string done = kit_.text("accepted", {{"name", r.name}});
                 friends_.accept(id); // `r` is gone after this
                 toast(done);
                 return;
@@ -219,7 +209,7 @@ bool FriendsViewModel::bind(Rml::Context& context) {
         const FriendId id = argument(args);
         for (const auto& s : friends_.state().suggestions) {
             if (s.id == id && !s.asked) {
-                const std::string done = text(s.onHurbex ? "asked_toast" : "invited_toast", {{"name", s.name}});
+                const std::string done = kit_.text(s.onHurbex ? "asked_toast" : "invited_toast", {{"name", s.name}});
                 friends_.askSuggested(id);
                 toast(done);
                 return;
@@ -234,6 +224,8 @@ bool FriendsViewModel::bind(Rml::Context& context) {
             closePanel();
         }
     });
+    on("open_group", [this](const Rml::VariantList& args) { groups_.open(argument(args)); });
+    on("new_group", [this](const Rml::VariantList&) { groups_.startNew(); });
     on("join", [this](const Rml::VariantList& args) { join(argument(args)); });
     on("answer", [this](const Rml::VariantList& args) {
         if (args.size() > 1) {
@@ -263,6 +255,7 @@ void FriendsViewModel::hide() {
     adding_ = false;
     newName_.clear();
     closePanel();
+    groups_.close();
 }
 
 void FriendsViewModel::everyMinute(int ticket) {
@@ -279,7 +272,7 @@ void FriendsViewModel::everyMinute(int ticket) {
 
 void FriendsViewModel::refresh() {
     const auto now = Clock::now();
-    myGames_ = library_.games({.allPlatforms = true}); // the hidden ones stay out
+    kit_.readLibrary();
     if (panelOpen() && find(openId_) == nullptr) {
         closePanel(); // this friend is gone
     }
@@ -293,6 +286,7 @@ void FriendsViewModel::refresh() {
     if (model_) {
         model_.DirtyAllVariables();
     }
+    groups_.refresh();
 }
 
 void FriendsViewModel::refreshPage(TimePoint now) {
@@ -315,13 +309,13 @@ void FriendsViewModel::refreshPage(TimePoint now) {
     all_ = rows("all", allIds);
 
     const auto count = [](std::size_t n) { return std::to_string(n); };
-    subtitle_ = text(plural(all_.size(), "subtitle_one", "subtitle").c_str(), {{"live", count(live_.size())}, {"n", count(all_.size())}});
+    subtitle_ = kit_.text(plural(all_.size(), "subtitle_one", "subtitle").c_str(), {{"live", count(live_.size())}, {"n", count(all_.size())}});
     if (!s.requests.empty()) {
-        subtitle_ += " · " + text(plural(s.requests.size(), "requests_one", "requests_many").c_str(), {{"n", count(s.requests.size())}});
+        subtitle_ += " · " + kit_.text(plural(s.requests.size(), "requests_one", "requests_many").c_str(), {{"n", count(s.requests.size())}});
     }
-    liveLabel_ = text("live") + " · " + count(live_.size());
-    allLabel_ = text("all") + " · " + count(all_.size());
-    suggestedLabel_ = text("suggested") + " · " + count(s.suggestions.size());
+    liveLabel_ = kit_.text("live") + " · " + count(live_.size());
+    allLabel_ = kit_.text("all") + " · " + count(all_.size());
+    suggestedLabel_ = kit_.text("suggested") + " · " + count(s.suggestions.size());
 
     const auto card = [](const std::string& id, const std::string& name, std::string sub) {
         return FriendCardVM{id, name, friendInitials(name), toHex(friendTone(name, false)), std::move(sub), {}, false};
@@ -329,30 +323,44 @@ void FriendsViewModel::refreshPage(TimePoint now) {
     requests_.clear();
     for (const auto& r : s.requests) {
         requests_.push_back(card(r.id, r.name,
-                                 !r.playing.empty()      ? text("plays", {{"game", r.playing}})
-                                 : r.mutualFriends == 0 ? text("wants_to_be_friend")
-                                                        : text(plural(static_cast<std::size_t>(r.mutualFriends), "mutual_one", "mutual_many").c_str(),
+                                 !r.playing.empty()      ? kit_.text("plays", {{"game", r.playing}})
+                                 : r.mutualFriends == 0 ? kit_.text("wants_to_be_friend")
+                                                        : kit_.text(plural(static_cast<std::size_t>(r.mutualFriends), "mutual_one", "mutual_many").c_str(),
                                                                {{"n", std::to_string(r.mutualFriends)}})));
     }
     sent_.clear();
     for (const auto& r : s.sent) {
-        sent_.push_back(card(r.id, r.name, text("sent")));
+        sent_.push_back(card(r.id, r.name, kit_.text("sent")));
     }
     suggested_.clear();
     for (const auto& f : s.suggestions) {
-        FriendCardVM c = card(f.id, f.name, text(f.onHurbex ? "on_hurbex" : "not_on_hurbex"));
+        FriendCardVM c = card(f.id, f.name, kit_.text(f.onHurbex ? "on_hurbex" : "not_on_hurbex"));
         c.done = f.asked;
-        c.label = text(f.asked ? (f.onHurbex ? "asked" : "invited") : (f.onHurbex ? "add" : "invite_hurbex"));
+        c.label = kit_.text(f.asked ? (f.onHurbex ? "asked" : "invited") : (f.onHurbex ? "add" : "invite_hurbex"));
         suggested_.push_back(std::move(c));
     }
+
+    groupCards_.clear();
+    for (const auto& g : s.groups) {
+        const bool invited = std::ranges::any_of(g.messages, [](const GroupMessage& m) {
+            return !m.from.empty() && !m.inviteGame.empty() && m.answer == GroupMessage::Answer::Waiting;
+        });
+        std::string names;
+        for (const auto& m : g.members) {
+            names += (names.empty() ? "" : ", ") + firstName(m.name);
+        }
+        groupCards_.push_back({g.id, g.name, friendInitials(g.name), toHex(friendTone(g.name, true)), g.game.empty() ? names : g.game + " · " + names,
+                               invited || g.unread > 0});
+    }
+    groupsLabel_ = kit_.text("groups") + " · " + count(groupCards_.size());
 
     plans_.clear();
     for (const auto& p : s.plans) {
         if (p.at < now) {
             continue; // already played
         }
-        const auto [day, hour] = planText(p.at, now, words_);
-        plans_.push_back({capital(day), hour, p.game, text("plan_with", {{"name", p.withName}}), artOf(p.game)});
+        const auto [day, hour] = planText(p.at, now, kit_.words());
+        plans_.push_back({capital(day), hour, p.game, kit_.text("plan_with", {{"name", p.withName}}), kit_.artOf(p.game)});
     }
     news_.clear();
     for (const auto& a : s.activity) {
@@ -361,11 +369,11 @@ void FriendsViewModel::refreshPage(TimePoint now) {
         }
         using Kind = FriendActivity::Kind;
         const std::string what = a.kind == Kind::Milestone  ? a.detail
-                                 : a.kind == Kind::Finished ? text("news_finished")
-                                 : a.kind == Kind::Record   ? text("news_record")
-                                                            : text("news_started");
+                                 : a.kind == Kind::Finished ? kit_.text("news_finished")
+                                 : a.kind == Kind::Record   ? kit_.text("news_record")
+                                                            : kit_.text("news_started");
         news_.push_back({friendInitials(a.name), toHex(friendTone(a.name, true)), firstName(a.name), what + " " + a.game,
-                         capital(agoText(a.at, now, words_))});
+                         capital(agoText(a.at, now, kit_.words()))});
     }
 }
 
@@ -380,18 +388,18 @@ FriendVM FriendsViewModel::row(const Friend& f, TimePoint now) const {
     vm.unread = f.unread;
     vm.invited = std::ranges::any_of(f.messages, waitingInvite);
     if (vm.live) {
-        const auto mine = myGame(f.playing);
-        vm.status = text("plays", {{"game", f.playing}});
-        vm.playing = f.playing + " · " + text("since", {{"time", elapsedText(std::chrono::duration_cast<std::chrono::seconds>(now - f.since), words_)}});
-        vm.art = artOf(f.playing);
+        const auto mine = kit_.myGame(f.playing);
+        vm.status = kit_.text("plays", {{"game", f.playing}});
+        vm.playing = f.playing + " · " + kit_.text("since", {{"time", elapsedText(std::chrono::duration_cast<std::chrono::seconds>(now - f.since), kit_.words())}});
+        vm.art = kit_.artOf(f.playing);
         vm.back = liveCardDecorator(colorsFor(mine ? mine->id : f.playing, mine && tintOf_ ? tintOf_(mine->id) : std::nullopt));
         vm.joinable = mine.has_value() && canPlayTogether(f, f.playing);
     } else if (f.online) {
-        vm.status = text("online");
+        vm.status = kit_.text("online");
     } else {
-        vm.status = text("offline");
+        vm.status = kit_.text("offline");
         if (f.lastSeen != TimePoint{}) {
-            vm.status += " · " + agoText(f.lastSeen, now, words_);
+            vm.status += " · " + agoText(f.lastSeen, now, kit_.words());
         }
         if (!f.lastGame.empty()) {
             vm.status += " · " + f.lastGame;
@@ -409,8 +417,8 @@ void FriendsViewModel::refreshPanel(TimePoint now) {
     }
     current_ = row(*f, now);
     first_ = firstName(f->name);
-    joinLabel_ = text("join_on", {{"game", f->playing}});
-    placeholder_ = text("write_to", {{"name", first_}});
+    joinLabel_ = kit_.text("join_on", {{"game", f->playing}});
+    placeholder_ = kit_.text("write_to", {{"name", first_}});
 
     stores_.clear();
     for (const auto& s : f->stores) {
@@ -418,15 +426,15 @@ void FriendsViewModel::refreshPanel(TimePoint now) {
     }
     common_.clear();
     for (const auto& g : f->games) {
-        if (!myGame(g.name)) {
+        if (!kit_.myGame(g.name)) {
             continue;
         }
         const bool together = canPlayTogether(*f, g.name);
-        const std::string sub = f->online && sameGame(f->playing, g.name) ? text("plays_now", {{"name", first_}})
-                                                                          : text("both_installed");
-        common_.push_back({g.name, together ? sub : sub + " · " + text("solo"), artOf(g.name), together});
+        const std::string sub = f->online && sameGame(f->playing, g.name) ? kit_.text("plays_now", {{"name", first_}})
+                                                                          : kit_.text("both_installed");
+        common_.push_back({g.name, together ? sub : sub + " · " + kit_.text("solo"), kit_.artOf(g.name), together});
     }
-    commonLabel_ = text("common") + " · " + std::to_string(common_.size());
+    commonLabel_ = kit_.text("common") + " · " + std::to_string(common_.size());
 
     // Plan: the slots, for the first game in common that is not a solo one.
     const auto planned = std::ranges::find_if(friends_.state().plans, [&](const PlannedGame& p) { return p.with == f->id && p.at >= now; });
@@ -435,18 +443,18 @@ void FriendsViewModel::refreshPanel(TimePoint now) {
     slotTimes_ = planSlots(now);
     slots_.clear();
     for (const auto at : slotTimes_) {
-        const auto [day, hour] = planText(at, now, words_);
+        const auto [day, hour] = planText(at, now, kit_.words());
         slots_.push_back({capital(day) + " " + hour, hasPlan && planned->at == at});
     }
     planned_.clear();
     if (hasPlan) {
-        const auto [day, hour] = planText(planned->at, now, words_);
-        planned_ = text("planned", {{"when", day + " " + hour}, {"game", planned->game}});
+        const auto [day, hour] = planText(planned->at, now, kit_.words());
+        planned_ = kit_.text("planned", {{"when", day + " " + hour}, {"game", planned->game}});
     }
 
     // Time on the same game: the player's (every session) and the friend's.
     const std::string game = mainGame(*f);
-    const auto mine = myGame(game);
+    const auto mine = kit_.myGame(game);
     hasCompare_ = mine.has_value();
     if (hasCompare_) {
         std::chrono::seconds mySeconds{0};
@@ -457,9 +465,9 @@ void FriendsViewModel::refreshPanel(TimePoint now) {
         const std::chrono::seconds theirSeconds = theirs != f->games.end() ? theirs->playtime : std::chrono::seconds{0};
         const double most = static_cast<double>(std::max<long long>({mySeconds.count(), theirSeconds.count(), 1}));
         const auto width = [most](std::chrono::seconds s) { return std::format("{:.0f}%", 100.0 * static_cast<double>(s.count()) / most); };
-        timeLabel_ = text("time_on") + " " + upperTag(game);
-        myHours_ = formatHours(mySeconds) + " " + words_.hour;
-        theirHours_ = formatHours(theirSeconds) + " " + words_.hour;
+        timeLabel_ = kit_.text("time_on") + " " + upperTag(game);
+        myHours_ = formatHours(mySeconds) + " " + kit_.words().hour;
+        theirHours_ = formatHours(theirSeconds) + " " + kit_.words().hour;
         myWidth_ = width(mySeconds);
         theirWidth_ = width(theirSeconds);
     }
@@ -470,7 +478,7 @@ void FriendsViewModel::refreshPanel(TimePoint now) {
         if (before == nullptr || chatTimeShown(before->at, m.at)) {
             FriendLineVM time;
             time.kind = "time";
-            time.text = chatTimeText(m.at, now, words_);
+            time.text = chatTimeText(m.at, now, kit_.words());
             lines_.push_back(std::move(time));
         }
         before = &m;
@@ -481,11 +489,11 @@ void FriendsViewModel::refreshPanel(TimePoint now) {
         line.text = m.text;
         if (!m.inviteGame.empty()) {
             using Answer = FriendMessage::Answer;
-            line.text = text(m.mine ? "you_invited" : "invites_you", {{"name", first_}});
+            line.text = kit_.text(m.mine ? "you_invited" : "invites_you", {{"name", first_}});
             line.game = m.inviteGame;
-            line.art = artOf(m.inviteGame);
+            line.art = kit_.artOf(m.inviteGame);
             line.waiting = waitingInvite(m);
-            line.result = text(m.answer == Answer::Accepted ? (m.mine ? "invite_accepted" : "you_joined")
+            line.result = kit_.text(m.answer == Answer::Accepted ? (m.mine ? "invite_accepted" : "you_joined")
                                : m.answer == Answer::Declined ? "invite_declined"
                                                               : "invite_waiting");
         }
@@ -531,31 +539,31 @@ void FriendsViewModel::ask() {
     if (name.empty()) {
         return;
     }
-    if (name.size() > kMaxName) {
-        toast(text("name_too_long"));
+    if (letterCount(name) > kMaxName) {
+        toast(kit_.text("name_too_long"));
         return;
     }
     const FriendsState& s = friends_.state();
     const auto same = [&name](const auto& other) { return upperTag(other.name) == upperTag(name); };
     if (const auto known = std::ranges::find_if(s.friends, same); known != s.friends.end()) {
-        toast(text("already_friend", {{"name", known->name}})); // written as the friend writes it
+        toast(kit_.text("already_friend", {{"name", known->name}})); // written as the friend writes it
         return;
     }
     if (std::ranges::any_of(s.sent, same)) {
-        toast(text("already_asked", {{"name", name}}));
+        toast(kit_.text("already_asked", {{"name", name}}));
         return;
     }
     adding_ = false;
     newName_.clear();
     // This player has already asked: the answer is simply yes.
     if (const auto request = std::ranges::find_if(s.requests, same); request != s.requests.end()) {
-        const std::string done = text("accepted", {{"name", request->name}});
+        const std::string done = kit_.text("accepted", {{"name", request->name}});
         friends_.accept(FriendId(request->id));
         toast(done);
         return;
     }
     friends_.ask(name);
-    toast(text("asked_toast", {{"name", name}}));
+    toast(kit_.text("asked_toast", {{"name", name}}));
 }
 
 void FriendsViewModel::sendDraft() {
@@ -563,8 +571,8 @@ void FriendsViewModel::sendDraft() {
     if (message.empty() || !panelOpen()) {
         return;
     }
-    if (message.size() > kMaxMessage) {
-        toast(text("message_too_long"));
+    if (letterCount(message) > kMessageMax) {
+        toast(kit_.text("message_too_long"));
         return;
     }
     draft_.clear();
@@ -603,8 +611,8 @@ void FriendsViewModel::answer(int message, bool accept) {
         return;
     }
     const std::string game = it->inviteGame;
-    if (accept && !myGame(game)) {
-        toast(text("not_installed", {{"game", game}})); // the invitation keeps waiting
+    if (accept && !kit_.myGame(game)) {
+        toast(kit_.text("not_installed", {{"game", game}})); // the invitation keeps waiting
         return;
     }
     friends_.answerInvite(openId_, message, accept);
@@ -619,18 +627,18 @@ void FriendsViewModel::invite(int index) {
     }
     const FriendGameVM game = common_[static_cast<std::size_t>(index)];
     if (!game.together) {
-        toast(text("solo_toast", {{"game", game.name}}));
+        toast(kit_.text("solo_toast", {{"game", game.name}}));
         return;
     }
     const Friend* f = find(openId_);
     if (f != nullptr && std::ranges::any_of(f->messages, [&](const FriendMessage& m) {
             return m.mine && m.answer == FriendMessage::Answer::Waiting && sameGame(m.inviteGame, game.name);
         })) {
-        toast(text("already_invited", {{"name", first_}, {"game", game.name}}));
+        toast(kit_.text("already_invited", {{"name", first_}, {"game", game.name}}));
         return;
     }
     friends_.invite(openId_, game.name);
-    toast(text("invite_sent", {{"name", first_}, {"game", game.name}}));
+    toast(kit_.text("invite_sent", {{"name", first_}, {"game", game.name}}));
 }
 
 void FriendsViewModel::planWith(int slot) {
@@ -658,21 +666,22 @@ void FriendsViewModel::planWith(int slot) {
     if (game.empty()) {
         return;
     }
-    const auto [day, hour] = planText(at, Clock::now(), words_);
+    const auto [day, hour] = planText(at, Clock::now(), kit_.words());
     const std::string when = day + " " + hour;
     const FriendId id = openId_;
     friends_.plan(id, game, at);
-    friends_.send(id, text("plan_message", {{"when", when}, {"game", game}}));
-    toast(text("plan_sent", {{"name", first_}, {"when", when}}));
+    friends_.send(id, kit_.text("plan_message", {{"when", when}, {"game", game}}));
+    toast(kit_.text("plan_sent", {{"name", first_}, {"when", when}}));
 }
 
 void FriendsViewModel::playGame(const std::string& name) {
-    const auto game = myGame(name);
+    const auto game = kit_.myGame(name);
     if (!game) {
-        toast(text("not_installed", {{"game", name}}));
+        toast(kit_.text("not_installed", {{"game", name}}));
         return;
     }
     closePanel();
+    groups_.close();
     if (const std::string said = play_ ? play_(game->id) : std::string(); !said.empty()) {
         toast(said);
     }
@@ -732,26 +741,12 @@ const Friend* FriendsViewModel::find(const FriendId& id) const {
     return id.empty() || it == all.end() ? nullptr : &*it;
 }
 
-std::optional<Game> FriendsViewModel::myGame(std::string_view name) const {
-    const auto it = std::ranges::find_if(myGames_, [&](const Game& g) { return sameGame(g.name, name); });
-    return it == myGames_.end() ? std::nullopt : std::optional(*it);
-}
-
-std::string FriendsViewModel::artOf(const std::string& game) const {
-    const auto mine = myGame(game);
-    return cardDecorator(mine ? mine->id : game, mine && coverOf_ ? coverOf_(mine->id) : std::string());
-}
-
 std::string FriendsViewModel::mainGame(const Friend& f) const {
-    if (f.online && myGame(f.playing)) {
+    if (f.online && kit_.myGame(f.playing)) {
         return f.playing;
     }
-    const auto it = std::ranges::find_if(f.games, [this](const FriendGame& g) { return myGame(g.name).has_value(); });
+    const auto it = std::ranges::find_if(f.games, [this](const FriendGame& g) { return kit_.myGame(g.name).has_value(); });
     return it == f.games.end() ? std::string() : it->name;
-}
-
-std::string FriendsViewModel::text(const char* key, const std::vector<std::pair<std::string, std::string>>& values) const {
-    return fillIn(tr_.tr(std::string("friends.") + key), values);
 }
 
 std::vector<std::string> FriendsViewModel::savedOrder(const std::string& list) const {

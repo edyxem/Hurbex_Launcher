@@ -81,9 +81,37 @@ struct FriendSuggestion {
     bool asked = false;    // the player already clicked
 };
 
-// A game planned with a friend.
+// A group of friends: to talk, or to play a game together (then `game` is not empty).
+struct GroupMember {
+    FriendId id;
+    std::string name; // a member can be a friend of a friend: known by their name only
+};
+
+struct GroupMessage {
+    using Answer = FriendMessage::Answer;
+
+    std::int64_t id = 0;
+    FriendId from; // empty: written by the player
+    std::string fromName;
+    std::string text;
+    std::string inviteGame;          // an invitation of the whole group to play
+    Answer answer = Answer::Waiting; // the player's answer to it
+    int accepted = 0;                // how many members said yes to the player's own invitation
+    Clock::time_point at{};
+};
+
+struct FriendGroup {
+    std::string id;
+    std::string name;
+    std::string game;                 // the game of the group; empty = a group to talk
+    std::vector<GroupMember> members; // the others: the player is always in
+    std::vector<GroupMessage> messages; // oldest first
+    int unread = 0;
+};
+
+// A game planned with a friend, or with a group (`with` is then the id of the group).
 struct PlannedGame {
-    FriendId with;
+    std::string with;
     std::string withName;
     std::string game;
     Clock::time_point at{};
@@ -109,6 +137,7 @@ struct FriendsState {
     std::vector<FriendRequest> requests;
     std::vector<SentRequest> sent;
     std::vector<FriendSuggestion> suggestions;
+    std::vector<FriendGroup> groups;
     std::vector<PlannedGame> plans;
     std::vector<FriendActivity> activity; // newest first
 };

@@ -33,8 +33,21 @@ public:
     void answerInvite(const FriendId& from, std::int64_t message, bool accept) override;
     void plan(const FriendId& with, const std::string& game, Clock::time_point at) override;
 
+    void createGroup(const std::string& name, const std::vector<FriendId>& members, const std::string& game) override;
+    void addToGroup(const std::string& group, const FriendId& who) override;
+    void leaveGroup(const std::string& group) override;
+    void sendToGroup(const std::string& group, const std::string& text) override;
+    void markGroupRead(const std::string& group) override;
+    void inviteGroup(const std::string& group, const std::string& game) override;
+    void answerGroupInvite(const std::string& group, std::int64_t message, bool accept) override;
+    void planWithGroup(const std::string& group, const std::string& game, Clock::time_point at) override;
+
 private:
     [[nodiscard]] Friend* find(const FriendId& id);
+    [[nodiscard]] FriendGroup* findGroup(const std::string& id);
+    void add(FriendGroup& to, GroupMessage message);
+    // Replaces the game already planned with this friend or group.
+    void setPlan(PlannedGame plan);
     void add(Friend& to, FriendMessage message); // gives it its id
     void notify() const;
 

@@ -35,9 +35,9 @@ Rml::Vector2f mouseOf(const Rml::Event& event) {
 
 } // namespace
 
-FriendsView::FriendsView(Rml::ElementDocument& page, Rml::ElementDocument& panel, FriendsViewModel& model,
+FriendsView::FriendsView(Rml::ElementDocument& page, Rml::ElementDocument& panel, Rml::ElementDocument& groupPanel, FriendsViewModel& model,
                          std::function<void(float, std::function<void()>)> later)
-    : page_(page), panel_(panel), model_(model), later_(std::move(later)) {
+    : page_(page), chat_{panel}, groupChat_{groupPanel}, model_(model), later_(std::move(later)) {
     for (const auto id : kEvents) {
         page_.AddEventListener(id, this);
     }
@@ -58,9 +58,24 @@ void FriendsView::detach() {
     }
 }
 
-void FriendsView::showLastMessage(bool focusBox) {
-    scrollChat_ = true;
-    focusChat_ = focusChat_ || focusBox;
+void FriendsView::Chat::ask(bool focusBox) {
+    scroll = true;
+    focus = focus || focusBox;
+}
+
+void FriendsView::Chat::afterUpdate() {
+    if (!scroll || !panel.IsVisible()) {
+        return;
+    }
+    scroll = false;
+    if (Rml::Element* chat = panel.GetElementById("chat")) {
+        chat->SetScrollTop(chat->GetScrollHeight());
+    }
+    if (std::exchange(focus, false)) {
+        if (Rml::Element* box = panel.GetElementById("message")) {
+            box->Focus();
+        }
+    }
 }
 
 void FriendsView::afterUpdate() {
@@ -79,17 +94,14 @@ void FriendsView::afterUpdate() {
             box->Focus();
         }
     }
-    if (scrollChat_ && panel_.IsVisible()) {
-        scrollChat_ = false;
-        if (Rml::Element* chat = panel_.GetElementById("chat")) {
-            chat->SetScrollTop(chat->GetScrollHeight());
-        }
-        if (std::exchange(focusChat_, false)) {
-            if (Rml::Element* box = panel_.GetElementById("message")) {
-                box->Focus();
-            }
+    if (focusGroupName_ && groupChat_.panel.IsVisible()) {
+        focusGroupName_ = false;
+        if (Rml::Element* box = groupChat_.panel.GetElementById("group-name")) {
+            box->Focus();
         }
     }
+    chat_.afterUpdate();
+    groupChat_.afterUpdate();
     if (!landedId_.empty()) {
         Rml::ElementList cards;
         page_.QuerySelectorAll(cards, ".card");

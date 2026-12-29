@@ -110,6 +110,7 @@ struct ShortcutTargets {
     hurbex::LaunchService* launch = nullptr;     // F7 (debug): end the running games
     hurbex::INavigator* navigator = nullptr;     // Esc on the pages without their own keys
     std::function<void(hurbex::AnimationLevel)> applyAnimations; // F11 (debug)
+    std::function<bool()> closeFriendsPanel;     // Esc in the panel of a friend or a group: true if one was open
     bool fromGamepad = false; // the key is made by a controller's button, not typed
     std::function<void()> keyTyped; // a key of the keyboard: the hints show the keys again
 };
@@ -140,8 +141,13 @@ bool onKeyDown(Rml::Context* context, Rml::Input::KeyIdentifier key, int modifie
     const Rml::Element* escFrom = context->GetFocusElement();
     const Rml::String document = escFrom != nullptr && escFrom->GetOwnerDocument() != nullptr
                                      ? escFrom->GetOwnerDocument()->GetId() : Rml::String();
+    // Not left to the panel: a text box keeps the key for itself, and the chat has one.
+    if (key == Rml::Input::KI_ESCAPE && (document == "friend-doc" || document == "group-doc") &&
+        g_shortcuts.closeFriendsPanel && g_shortcuts.closeFriendsPanel()) {
+        return false;
+    }
     // A panel open over the screen closes itself with Esc: the screen stays.
-    const bool inPanel = document == "notes-doc" || document == "friend-doc";
+    const bool inPanel = document == "notes-doc" || document == "friend-doc" || document == "group-doc";
     if (key == Rml::Input::KI_ESCAPE && g_shortcuts.navigator != nullptr && !inPanel &&
         (g_shortcuts.palette == nullptr || !g_shortcuts.palette->isOpen())) {
         const hurbex::Screen screen = g_shortcuts.navigator->current();
@@ -903,14 +909,20 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         }
     });
 
-    // Friends screen, and the panel of one friend over it (same view-model).
+    // Friends screen, and over it the panel of one friend (same view-model) or of a group.
+    std::unique_ptr<hurbex::FriendsKit> friendsKit;
+    std::unique_ptr<hurbex::GroupsViewModel> groupsPanel;
     std::unique_ptr<hurbex::FriendsViewModel> friendsPage;
     std::unique_ptr<hurbex::FriendsView> friendsView;
     Rml::ElementDocument* friendDoc = nullptr;
+    Rml::ElementDocument* groupDoc = nullptr;
     if (friends) {
         const auto later = [&homeView](float seconds, std::function<void()> work) { homeView.later(seconds, std::move(work)); };
-        friendsPage = std::make_unique<hurbex::FriendsViewModel>(*friends, *app.library, *app.storage, translator);
-        friendsPage->setCoverLookup(coverOf);
+        friendsKit = std::make_unique<hurbex::FriendsKit>(*app.library, translator);
+        friendsKit->setCoverLookup(coverOf);
+        groupsPanel = std::make_unique<hurbex::GroupsViewModel>(*friends, *friendsKit);
+        groupsPanel->setTimer(later);
+        friendsPage = std::make_unique<hurbex::FriendsViewModel>(*friends, *friendsKit, *app.storage, *groupsPanel);
         friendsPage->setTintLookup(tintOf);
         friendsPage->setTimer(later);
         friendsPage->setPlay([&app, &gameSettings, &translator, &sounds](const hurbex::GameId& id) -> std::string {
@@ -925,25 +937,33 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
             }
             return result.alreadyRunning ? translator.tr("home.already_running") : std::string();
         });
+        groupsPanel->bind(*context);
         friendsPage->bind(*context);
         Rml::ElementDocument* page = context->LoadDocument(screenFile("friends.rml"));
         friendDoc = context->LoadDocument(screenFile("friend.rml"));
-        if (page != nullptr && friendDoc != nullptr) {
+        groupDoc = context->LoadDocument(screenFile("group.rml"));
+        if (page != nullptr && friendDoc != nullptr && groupDoc != nullptr) {
             friendDoc->Hide();
+            groupDoc->Hide();
             screens.add(hurbex::Screen::Friends, page);
-            friendsView = std::make_unique<hurbex::FriendsView>(*page, *friendDoc, *friendsPage, later);
+            friendsView = std::make_unique<hurbex::FriendsView>(*page, *friendDoc, *groupDoc, *friendsPage, later);
             friendsPage->setView(friendsView.get());
-            friendsPage->setPanelVisibility([&screens, &motion, friendDoc](bool visible) {
-                if (visible) {
-                    friendDoc->Show(Rml::ModalFlag::Modal, Rml::FocusFlag::Document);
-                    motion.enter(*friendDoc, hurbex::Motion::Entrance::Panel);
-                } else {
-                    friendDoc->Hide();
-                    if (Rml::ElementDocument* current = screens.document(screens.current())) {
-                        current->Focus();
+            groupsPanel->setView(friendsView.get());
+            const auto panelVisibility = [&screens, &motion](Rml::ElementDocument* panel) {
+                return [&screens, &motion, panel](bool visible) {
+                    if (visible) {
+                        panel->Show(Rml::ModalFlag::Modal, Rml::FocusFlag::Document);
+                        motion.enter(*panel, hurbex::Motion::Entrance::Panel);
+                    } else {
+                        panel->Hide();
+                        if (Rml::ElementDocument* current = screens.document(screens.current())) {
+                            current->Focus();
+                        }
                     }
-                }
-            });
+                };
+            };
+            friendsPage->setPanelVisibility(panelVisibility(friendDoc));
+            groupsPanel->setPanelVisibility(panelVisibility(groupDoc));
             screens.onScreenChanged([&friendsPage](hurbex::Screen s) {
                 if (s == hurbex::Screen::Friends) {
                     friendsPage->show();
@@ -953,6 +973,22 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
             });
         }
     }
+
+    g_shortcuts.closeFriendsPanel = [&friendsPage, &groupsPanel] {
+        const bool open = (friendsPage && friendsPage->panelOpen()) || (groupsPanel && groupsPanel->panelOpen());
+        if (open) {
+            friendsPage->closePanel();
+            groupsPanel->close();
+        }
+        return open;
+    };
+    // The document whose tabs LB and RB change: the panel open over the Friends screen, if any.
+    const auto tabsDocument = [&](Rml::ElementDocument* screenDocument) {
+        if (friendsPage && friendsPage->panelOpen()) {
+            return friendDoc;
+        }
+        return groupsPanel && groupsPanel->panelOpen() ? groupDoc : screenDocument;
+    };
 
     // Local profile: level, XP, badges. The header shows its initials.
     hurbex::ProfileViewModel profilePage(*app.storage, *app.library, screens, translator);
@@ -1556,7 +1592,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
                 break;
             }
             // The tabs of the screen (a game page, the settings, a friend), else the ones of the header.
-            if (hurbex::GamepadNavigation::cycleTabs(friendsPage && friendsPage->panelOpen() ? friendDoc : screenDoc, action == Action::NextScreen ? 1 : -1)) {
+            if (hurbex::GamepadNavigation::cycleTabs(tabsDocument(screenDoc), action == Action::NextScreen ? 1 : -1)) {
                 break;
             }
             if (const auto tab = hurbex::nextTab(current, action == Action::NextScreen ? 1 : -1, friends != nullptr)) {

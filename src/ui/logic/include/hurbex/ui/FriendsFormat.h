@@ -64,4 +64,7 @@ using TimePoint = std::chrono::system_clock::time_point;
 // Returns the width of one card (0 when the space is not known yet).
 [[nodiscard]] float gridCardWidth(float space, float minWidth, float gap);
 
+// Without the spaces and line ends around it.
+[[nodiscard]] std::string trimmed(const std::string& text);
+
 } // namespace hurbex

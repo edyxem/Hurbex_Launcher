@@ -42,3 +42,31 @@ TEST_CASE("Friends rules: a hidden game is shown nowhere any more") {
     CHECK(s.plans.size() == 1);
     CHECK(s.activity.size() == 2);
 }
+
+TEST_CASE("Friends rules: what prevents a group") {
+    FriendsState s;
+    for (int i = 0; i < 25; ++i) {
+        s.friends.push_back({.id = "f" + std::to_string(i)});
+    }
+    s.friends[0].games = {{"Alone", {}, PlayMode::Solo}};
+    const std::vector<FriendId> two = {"f1", "f2"};
+    CHECK(groupProblem(s, "Squad", two, "").empty());
+    CHECK(groupProblem(s, "Squad", two, "Unknown game").empty());
+    CHECK(groupProblem(s, "Squad", two, "alone") == "group_solo_game");
+    CHECK(groupProblem(s, " ", two, "") == "group_name_missing");
+    CHECK(groupProblem(s, "Squad", {"f1", "f1"}, "") == "group_too_small");
+    CHECK(groupProblem(s, "Squad", {"f1", "stranger"}, "") == "group_too_small");
+    std::vector<FriendId> many;
+    for (const auto& f : s.friends) {
+        many.push_back(f.id);
+    }
+    CHECK(groupProblem(s, "Squad", many, "") == "group_too_big");
+    // 30 letters, not 30 bytes.
+    std::string accents;
+    for (int i = 0; i < 30; ++i) {
+        accents += "é";
+    }
+    CHECK(letterCount(accents) == 30);
+    CHECK(groupProblem(s, accents, two, "").empty());
+    CHECK(groupProblem(s, accents + "e", two, "") == "group_name_too_long");
+}

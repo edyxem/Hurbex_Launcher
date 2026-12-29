@@ -224,4 +224,9 @@ float gridCardWidth(float space, float minWidth, float gap) {
     return std::floor((space - gap * (columns - 1)) / columns);
 }
 
+std::string trimmed(const std::string& text) {
+    const auto from = text.find_first_not_of(" \t\r\n");
+    return from == std::string::npos ? std::string() : text.substr(from, text.find_last_not_of(" \t\r\n") - from + 1);
+}
+
 } // namespace hurbex

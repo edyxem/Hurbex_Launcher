@@ -33,6 +33,16 @@ public:
     virtual void answerInvite(const FriendId& from, std::int64_t message, bool accept) = 0;
     // Plans a game with a friend; it replaces the one already planned with them.
     virtual void plan(const FriendId& with, const std::string& game, Clock::time_point at) = 0;
+
+    // Groups. A new one needs what groupProblem() (FriendsRules.h) accepts; `game` may be empty.
+    virtual void createGroup(const std::string& name, const std::vector<FriendId>& members, const std::string& game) = 0;
+    virtual void addToGroup(const std::string& group, const FriendId& who) = 0;
+    virtual void leaveGroup(const std::string& group) = 0;
+    virtual void sendToGroup(const std::string& group, const std::string& text) = 0;
+    virtual void markGroupRead(const std::string& group) = 0;
+    virtual void inviteGroup(const std::string& group, const std::string& game) = 0;
+    virtual void answerGroupInvite(const std::string& group, std::int64_t message, bool accept) = 0;
+    virtual void planWithGroup(const std::string& group, const std::string& game, Clock::time_point at) = 0;
 };
 
 } // namespace hurbex

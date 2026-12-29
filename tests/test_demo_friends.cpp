@@ -85,3 +85,62 @@ TEST_CASE("Demo friends: no invitation and no plan for a game played alone") {
     friends.invite("moussa", "G4");
     CHECK(moussa.messages.size() == before + 1);
 }
+
+TEST_CASE("Demo groups: created with friends only, each of them once") {
+    DemoFriends friends = make();
+    const auto before = friends.state().groups.size();
+    friends.createGroup("Squad", {"aya", "yann", "aya", "nobody"}, "G1");
+    REQUIRE(friends.state().groups.size() == before + 1);
+    const auto& g = friends.state().groups.back();
+    CHECK(g.game == "G1");
+    CHECK(g.members.size() == 2);
+
+    friends.createGroup("Alone", {"aya", "nobody"}, "");  // one friend only
+    friends.createGroup("Solo", {"aya", "yann"}, "G2");   // a solo game
+    friends.createGroup("   ", {"aya", "yann"}, "");
+    CHECK(friends.state().groups.size() == before + 1);
+}
+
+TEST_CASE("Demo groups: messages, members and leaving") {
+    DemoFriends friends = make();
+    const std::string id = friends.state().groups.front().id;
+    CHECK(friends.state().groups.front().unread == 2);
+    friends.markGroupRead(id);
+    friends.sendToGroup(id, "Hello");
+    CHECK(friends.state().groups.front().unread == 0);
+    CHECK(friends.state().groups.front().messages.back().text == "Hello");
+    CHECK(friends.state().groups.front().messages.back().from.empty());
+
+    const auto members = friends.state().groups.front().members.size();
+    friends.addToGroup(id, "sarah");
+    friends.addToGroup(id, "sarah");
+    friends.addToGroup(id, "nobody");
+    CHECK(friends.state().groups.front().members.size() == members + 1);
+
+    friends.planWithGroup(id, "G1", kNow + 1h);
+    CHECK(friends.state().plans.size() == 2);
+    friends.leaveGroup(id);
+    CHECK(friends.state().plans.size() == 1); // the game planned with the group goes with it
+    for (const auto& g : friends.state().groups) {
+        CHECK(g.id != id);
+    }
+}
+
+TEST_CASE("Demo groups: an invitation of the group, never for a solo game") {
+    DemoFriends friends = make();
+    const std::string id = friends.state().groups.back().id;
+    const auto count = friends.state().groups.back().messages.size();
+    friends.inviteGroup(id, "G2"); // solo
+    friends.planWithGroup(id, "G2", kNow + 1h);
+    CHECK(friends.state().groups.back().messages.size() == count);
+    CHECK(friends.state().plans.size() == 1);
+    friends.inviteGroup(id, "G1");
+    REQUIRE(friends.state().groups.back().messages.size() == count + 1);
+
+    const auto theirs = friends.state().groups.back().messages.front().id;
+    friends.answerGroupInvite(id, theirs, true);
+    CHECK(friends.state().groups.back().messages.front().answer == GroupMessage::Answer::Accepted);
+    const auto mine = friends.state().groups.back().messages.back().id;
+    friends.answerGroupInvite(id, mine, true); // nobody answers their own invitation
+    CHECK(friends.state().groups.back().messages.back().answer == GroupMessage::Answer::Waiting);
+}

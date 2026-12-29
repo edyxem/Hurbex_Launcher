@@ -5,9 +5,8 @@
 
 #include "hurbex/core/ports/IFriends.h"
 #include "hurbex/core/ports/IStorage.h"
-#include "hurbex/library/LibraryService.h"
-#include "hurbex/ui/FriendsFormat.h"
-#include "hurbex/ui/Translator.h"
+#include "hurbex/ui/FriendsKit.h"
+#include "hurbex/ui/GroupsViewModel.h"
 
 #include <RmlUi/Core/DataModelHandle.h>
 #include <RmlUi/Core/Types.h>
@@ -37,6 +36,10 @@ struct FriendVM {
 struct FriendCardVM {
     Rml::String id, name, ini, tone, sub, label;
     bool done = false;
+};
+struct FriendGroupVM {
+    Rml::String id, name, ini, tone, sub;
+    bool news = false; // a message to read, or an invitation without an answer
 };
 struct FriendPlanVM {
     Rml::String day, hour, game, with, art;
@@ -72,12 +75,12 @@ public:
 
 class FriendsViewModel {
 public:
-    FriendsViewModel(IFriends& friends, LibraryService& library, IStorage& storage, const Translator& tr);
+    // The panel of a group is opened from here, and refreshed with the page.
+    FriendsViewModel(IFriends& friends, FriendsKit& kit, IStorage& storage, GroupsViewModel& groups);
 
     bool bind(Rml::Context& context);
     void setView(IFriendsView* view) { view_ = view; }
     void setPanelVisibility(std::function<void(bool)> show) { showPanel_ = std::move(show); }
-    void setCoverLookup(std::function<std::string(const GameId&)> lookup) { coverOf_ = std::move(lookup); }
     void setTintLookup(std::function<std::optional<Rgb>(const GameId&)> lookup) { tintOf_ = std::move(lookup); }
     // Starts a game; returns what to tell the player (empty: nothing).
     void setPlay(std::function<std::string(const GameId&)> play) { play_ = std::move(play); }
@@ -111,34 +114,29 @@ private:
     void refreshPanel(TimePoint now);
     [[nodiscard]] FriendVM row(const Friend& f, TimePoint now) const;
     [[nodiscard]] const Friend* find(const FriendId& id) const;
-    [[nodiscard]] std::optional<Game> myGame(std::string_view name) const;
-    [[nodiscard]] std::string artOf(const std::string& game) const;
     [[nodiscard]] std::string mainGame(const Friend& f) const; // the one to plan and to compare
-    [[nodiscard]] std::string text(const char* key, const std::vector<std::pair<std::string, std::string>>& values = {}) const;
     [[nodiscard]] std::vector<std::string> savedOrder(const std::string& list) const;
 
     IFriends& friends_;
-    LibraryService& library_;
+    FriendsKit& kit_;
     IStorage& storage_;
-    const Translator& tr_;
+    GroupsViewModel& groups_;
     IFriendsView* view_ = nullptr;
     std::function<void(bool)> showPanel_;
-    std::function<std::string(const GameId&)> coverOf_;
     std::function<std::optional<Rgb>(const GameId&)> tintOf_;
     std::function<std::string(const GameId&)> play_;
     std::function<void(float, std::function<void()>)> later_;
     Rml::DataModelHandle model_;
-    FriendWords words_;
-    std::vector<Game> myGames_; // the visible games of the library, read at each refresh
     int toastTicket_ = 0, minuteTicket_ = 0;
     bool shown_ = false;
 
     // The page.
-    Rml::String subtitle_, liveLabel_, allLabel_, suggestedLabel_, toast_, newName_, namePlaceholder_;
+    Rml::String subtitle_, liveLabel_, allLabel_, groupsLabel_, suggestedLabel_, toast_, newName_, namePlaceholder_;
     Rml::String liveWidth_ = "100%", allWidth_ = "100%";
     bool adding_ = false;
     std::vector<FriendVM> live_, all_;
     std::vector<FriendCardVM> requests_, sent_, suggested_;
+    std::vector<FriendGroupVM> groupCards_;
     std::vector<FriendPlanVM> plans_;
     std::vector<FriendNewsVM> news_;
 

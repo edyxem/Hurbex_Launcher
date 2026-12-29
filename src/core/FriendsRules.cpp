@@ -45,6 +45,37 @@ bool canPlayTogether(const Friend& with, std::string_view game) {
     return it == with.games.end() || it->mode != PlayMode::Solo;
 }
 
+bool canPlayInGroup(const FriendsState& state, std::string_view game) {
+    return std::ranges::all_of(state.friends, [&](const Friend& f) { return canPlayTogether(f, game); });
+}
+
+std::size_t letterCount(std::string_view utf8) {
+    // The bytes 10xxxxxx continue a letter that has already been counted.
+    return static_cast<std::size_t>(std::ranges::count_if(utf8, [](char c) { return (static_cast<unsigned char>(c) & 0xC0U) != 0x80U; }));
+}
+
+std::string groupProblem(const FriendsState& state, std::string_view name, const std::vector<FriendId>& members,
+                         std::string_view game) {
+    if (name.find_first_not_of(" \t\r\n") == std::string_view::npos) {
+        return "group_name_missing";
+    }
+    if (letterCount(name) > kGroupNameMax) {
+        return "group_name_too_long";
+    }
+    const auto chosen = static_cast<std::size_t>(std::ranges::count_if(
+        state.friends, [&](const Friend& f) { return std::ranges::find(members, f.id) != members.end(); }));
+    if (chosen < kGroupMin) {
+        return "group_too_small";
+    }
+    if (chosen > kGroupMax) {
+        return "group_too_big";
+    }
+    if (!game.empty() && !canPlayInGroup(state, game)) {
+        return "group_solo_game";
+    }
+    return {};
+}
+
 void hideGame(FriendsState& state, const FriendId& who, std::string_view game) {
     for (Friend& f : state.friends) {
         if (f.id != who) {

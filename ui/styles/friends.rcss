@@ -186,6 +186,20 @@ input.box {
 .fc:hover { background-color: #161616; }
 .fc .nm, .fc .sub, .req .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+/* ---------- Groups: a square picture, so that they are not taken for a friend ---------- */
+.gc { box-sizing: border-box; position: relative; border: 1dp transparent; }
+.av.square { border-radius: 14dp; }
+.av.new { background-color: #161616; }
+.av.new .icon { display: block; width: 16dp; height: 16dp; margin: 14dp; opacity: 0.8; }
+input.box.wide { width: 366dp; margin-bottom: 14dp; border: 1dp #a3a3a3; height: 42dp; line-height: 42dp; }
+.tick { width: 22dp; height: 22dp; flex-shrink: 0; box-sizing: border-box; border-radius: 11dp; border: 1dp #ffffff40; }
+.tick .icon { display: none; }
+.tick.on { background-color: #f2f2f2; }
+.tick.on .icon { display: block; width: 12dp; height: 12dp; margin: 4dp; }
+.who-row { display: flex; align-items: center; gap: 12dp; margin-bottom: 10dp; }
+.who-row .gn { font-weight: 500; font-size: 14dp; }
+#profile .panel .row.adds { margin: 12dp 0 0 0; }
+
 /* ---------- Boxes: planned games, activity, and the ones of the panel ---------- */
 .panel { padding: 16dp; margin-bottom: 14dp; border-radius: 20dp; background-color: #0b0b0b; }
 .panel .lab { margin-bottom: 12dp; }
@@ -212,7 +226,7 @@ input.box {
 .ago { font-size: 11.5dp; color: #a3a3a3; }
 
 /* ---------- The panel of one friend ---------- */
-body#friend-doc { background-color: transparent; z-index: 18; }
+body#friend-doc, body#group-doc { background-color: transparent; z-index: 18; }
 #backdrop { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background-color: #0000008c; }
 #drawer {
     position: absolute;
@@ -299,6 +313,10 @@ body#friend-doc { background-color: transparent; z-index: 18; }
 .ln { display: flex; margin-bottom: 6dp; }
 .ln.mine { justify-content: flex-end; }
 .ln.mid { justify-content: center; }
+.ln.col { flex-direction: column; align-items: flex-start; }
+.ln.col.mine { align-items: flex-end; }
+.ln.col.mid { align-items: center; }
+.author { font-weight: 600; font-size: 12dp; color: #a3a3a3; margin: 4dp 0 4dp 14dp; }
 .time { font-family: Oxanium; font-size: 11dp; letter-spacing: 0.9dp; color: #a3a3a3; margin: 10dp 0 2dp 0; }
 /* 330 dp with its padding: 82 % of the panel. In dp and never shrunk: with a percentage, RmlUi
    made the bubbles one letter wide. */

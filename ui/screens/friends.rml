@@ -63,6 +63,21 @@
                         </div>
                     </div>
 
+                    <div class="sec">
+                        <div class="lab">{{ groups_label }}</div>
+                        <div class="grid all">
+                            <div class="fc gc" data-for="g : groups" data-style-width="all_width" data-event-click="open_group(g.id)">
+                                <div class="av square" data-style-background-color="g.tone">{{ g.ini }}</div>
+                                <div class="tx"><div class="nm">{{ g.name }}</div><div class="sub">{{ g.sub }}</div></div>
+                                <div class="dot" data-if="g.news"></div>
+                            </div>
+                            <div class="fc gc" data-style-width="all_width" data-event-click="new_group()">
+                                <div class="av square new"><span class="icon alone i-plus"></span></div>
+                                <div class="tx"><div class="nm">friends.group_new</div><div class="sub">friends.group_new_sub</div></div>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="sec" data-if="suggested.size > 0">
                         <div class="lab">{{ suggested_label }}</div>
                         <div class="reqs">
