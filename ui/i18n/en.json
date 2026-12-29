@@ -589,11 +589,9 @@
     "choose_folder": "Choose a games folder"
   },
   "account_offer": {
-    "label": "NEW IN HURBEX",
-    "title": "Find your friends",
-    "text": "Create an account to see what your friends are playing and invite them. It is optional: Hurbex works without an account.",
-    "discord": "Continue with Discord",
-    "email": "Continue with an e-mail",
+    "text": "See what your friends are playing and invite them. It is optional: Hurbex works without an account.",
+    "discord": "Discord",
+    "email": "E-mail",
     "later": "Later"
   },
   "account": {

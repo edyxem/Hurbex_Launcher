@@ -26,7 +26,7 @@ struct WhatsNewLineVM {
 // The buttons of the second page. "Later" has none: it only closes the window.
 struct AccountOfferActions {
     std::function<void()> shown; // the page is on screen: it must not come back
-    std::function<void()> signUp, signIn; // with an e-mail
+    std::function<void()> email;   // the form "Create an account"
     std::function<void()> discord; // empty = no Discord button
 };
 

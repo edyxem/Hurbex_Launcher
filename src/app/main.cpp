@@ -1288,18 +1288,16 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     const bool previewUpdate = mode == hurbex::LibraryMode::Demo && !bench && hasArgument(arguments, "--preview-update");
     hurbex::WhatsNewViewModel whatsNew;
     // Its second page offers an account, once, to those who already used Hurbex (AccountOffer.h).
-    const auto openAccount = [&settingsPage, &accountPage, &screens](bool newAccount) {
-        return [&settingsPage, &accountPage, &screens, newAccount] {
-            settingsPage.showSection("account");
-            screens.show(hurbex::Screen::Settings);
-            accountPage.showForm(newAccount);
-        };
+    const auto createAccount = [&settingsPage, &accountPage, &screens] {
+        settingsPage.showSection("account");
+        screens.show(hurbex::Screen::Settings);
+        accountPage.showSignUp();
     };
-    hurbex::AccountOfferActions offer{.shown = {}, .signUp = openAccount(true), .signIn = openAccount(false), .discord = {}};
+    hurbex::AccountOfferActions offer{.shown = {}, .email = createAccount, .discord = {}};
     bool offerAccount = previewUpdate && accountActions.offered;
     bool newVersion = previewUpdate;
     if (previewUpdate) {
-        offer.discord = openAccount(true);
+        offer.discord = createAccount;
         offerUpdate(hurbex::Release{.version = {9, 9, 9}, .installerUrl = {}, .signatureUrl = {}, .page = {}});
     } else if (mode == hurbex::LibraryMode::Real) {
         const std::string lastSeenKey(hurbex::kLastSeenSettingKey);

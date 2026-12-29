@@ -41,20 +41,30 @@ body#whatsnew-doc { background-color: transparent; z-index: 19; }
 }
 .item .text { flex: 1; font-size: 14dp; line-height: 21dp; color: #d6d6d6; }
 
-/* The second page: an account, offered once. */
+/* The second page: an account, offered once. Two equal ways side by side, "Later" quiet below. */
 #account {
     position: absolute;
     top: 50%; left: 50%;
-    width: 460dp;
-    margin-left: -230dp;
+    width: 480dp;
+    margin-left: -240dp;
     transform: translateY(-50%);
-    padding: 28dp;
+    padding: 40dp 40dp 28dp 40dp;
     box-sizing: border-box;
-    border-radius: 18dp;
+    border-radius: 20dp;
     background-color: #0e0e0e;
     border: 1dp #ffffff14;
+    text-align: center;
 }
-#account .title { font-size: 26dp; margin-top: 4dp; }
-#account .text { font-size: 14dp; line-height: 21dp; color: #d6d6d6; margin: 12dp 0 20dp 0; }
-#account .wide { display: block; text-align: center; margin: 0 0 10dp 0; }
-#account .others { display: flex; justify-content: space-between; margin-top: 8dp; }
+#account .title { font-size: 28dp; }
+#account .text { font-size: 14dp; line-height: 22dp; color: #a3a3a3; margin: 14dp 0 30dp 0; }
+#account .ways { display: flex; }
+#account .way { flex: 1; padding: 15dp 0; font-size: 14dp; margin: 0 7dp; }
+#account .later { margin-top: 20dp; }
+#account .later span {
+    display: inline-block;
+    padding: 8dp 18dp;
+    font-size: 13dp;
+    color: #a3a3a3;
+    cursor: pointer;
+}
+#account .later span:hover { color: #f2f2f2; }

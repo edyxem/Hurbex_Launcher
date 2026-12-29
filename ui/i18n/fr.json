@@ -589,11 +589,9 @@
     "choose_folder": "Choisir un dossier de jeux"
   },
   "account_offer": {
-    "label": "NOUVEAU DANS HURBEX",
-    "title": "Retrouve tes amis",
-    "text": "Crée un compte pour voir à quoi tes amis jouent et les inviter. C'est facultatif : Hurbex marche sans compte.",
-    "discord": "Continuer avec Discord",
-    "email": "Continuer avec un e-mail",
+    "text": "Vois à quoi tes amis jouent et invite-les. C'est facultatif : Hurbex marche sans compte.",
+    "discord": "Discord",
+    "email": "E-mail",
     "later": "Plus tard"
   },
   "account": {

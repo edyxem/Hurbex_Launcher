@@ -31,7 +31,7 @@ bool WhatsNewViewModel::bind(Rml::Context& context) {
     ctor.BindEventCallback("account", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
         const auto way = args.empty() ? Rml::String() : args[0].Get<Rml::String>();
         close(); // first: the screen that opens takes the keyboard
-        const auto& action = way == "discord" ? offer_.discord : way == "signin" ? offer_.signIn : offer_.signUp;
+        const auto& action = way == "discord" ? offer_.discord : offer_.email;
         if (action) {
             action();
         }

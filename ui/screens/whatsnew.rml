@@ -27,15 +27,13 @@
         <div id="bottom"><button data-event-click="next()">whatsnew.close</button></div>
     </div>
     <div id="account" data-if="page == 'account'">
-        <div class="label">account_offer.label</div>
-        <div class="title">account_offer.title</div>
+        <div class="title">account.signup</div>
         <div class="text">account_offer.text</div>
-        <button class="wide" data-if="discord" data-event-click="account('discord')">account_offer.discord</button>
-        <button class="wide" data-class-ghost="discord" data-event-click="account('signup')">account_offer.email</button>
-        <div class="others">
-            <span class="button ghost" data-event-click="account('signin')">account.to_signin</span>
-            <span class="button ghost" data-event-click="close()">account_offer.later</span>
+        <div class="ways">
+            <button class="way" data-if="discord" data-event-click="account('discord')"><span class="icon i-discord-dark"></span>account_offer.discord</button>
+            <button class="way" data-event-click="account('email')"><span class="icon i-mail-dark"></span>account_offer.email</button>
         </div>
+        <div class="later"><span data-event-click="close()">account_offer.later</span></div>
     </div>
 </body>
 </rml>

@@ -119,3 +119,7 @@
 .i-wifi-dark { decorator: image(../../assets/icons/wifi-dark.tga fill); }
 .i-wrench { decorator: image(../../assets/icons/wrench.tga fill); }
 .i-wrench-dark { decorator: image(../../assets/icons/wrench-dark.tga fill); }
+.i-mail { decorator: image(../../assets/icons/mail.tga fill); }
+.i-mail-dark { decorator: image(../../assets/icons/mail-dark.tga fill); }
+.i-discord { decorator: image(../../assets/icons/discord.tga fill); }
+.i-discord-dark { decorator: image(../../assets/icons/discord-dark.tga fill); }

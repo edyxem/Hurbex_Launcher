@@ -72,9 +72,9 @@ void AccountViewModel::refresh() {
     changed();
 }
 
-void AccountViewModel::showForm(bool newAccount) {
+void AccountViewModel::showSignUp() {
     if (step_ != "in" && !busy_) {
-        go(newAccount ? "signup" : "signin");
+        go("signup");
     }
 }
 

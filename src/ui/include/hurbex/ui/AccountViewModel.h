@@ -43,9 +43,9 @@ public:
     // When Settings opens, or the session changed: signed in or not. A code being waited for stays
     // asked (the player went to read the e-mail); a password typed before is forgotten.
     void refresh();
-    // Opens the form "Create an account" or "Sign in" (the offer after an update). Nothing changes
-    // when the player is signed in.
-    void showForm(bool newAccount);
+    // Opens the form "Create an account" (the offer after an update); it leads to "I already have
+    // an account" too. Nothing changes when the player is signed in.
+    void showSignUp();
 
 private:
     void go(const Rml::String& step);
