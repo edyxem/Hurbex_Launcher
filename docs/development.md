@@ -121,6 +121,9 @@ Versions are published by GitHub Actions (`.github/workflows/release.yml`), neve
    starts with `-----BEGIN EC PRIVATE KEY-----`). Its public half is in `src/app/UpdateKey.h`.
    Keep a copy of the private key in a safe place (a password manager) and never commit it: without
    it, the installed copies of Hurbex can no longer accept a new version.
+   Optional: a second secret, `DISCORD_WEBHOOK`, with the address of a webhook of the Discord
+   server (channel settings → Integrations → Webhooks). Whoever has this address can post in the
+   channel: never commit it.
 2. Change the version in `CMakeLists.txt`: `project(Hurbex VERSION 1.0.0 ...)`.
 3. In `CHANGELOG.md` and `CHANGELOG.fr.md`, rename the "Unreleased" heading to
    `## 1.0.0 — 2026-12-05`. The text under this heading in `CHANGELOG.md` becomes the notes of the
@@ -135,7 +138,8 @@ git push origin main v1.0.0
 
 The workflow checks that the tag matches the version, runs the tests, builds the installer, signs
 it (`Hurbex-1.0.0-setup.exe.sig`, ECDSA P-256 over SHA-256) and creates the GitHub release with
-both files. Follow it in the **Actions** tab of the repository.
+both files. It then posts a short message on Discord, if `DISCORD_WEBHOOK` is set. Follow it in the
+**Actions** tab of the repository.
 
 On the players' side, when the setting "Check for updates" is on, Hurbex asks GitHub for the latest
 release once at start (`src/services/update`) and offers it in the header. It downloads it only when

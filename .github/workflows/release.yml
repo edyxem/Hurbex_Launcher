@@ -4,7 +4,8 @@
 #   3. signs the installer with the update key (ECDSA P-256 over SHA-256, secret HURBEX_UPDATE_KEY):
 #      Hurbex checks this signature with its public key (src/app/UpdateKey.h) before installing;
 #   4. creates the GitHub release with Hurbex-<version>-setup.exe, its .sig and the notes of that
-#      version taken from CHANGELOG.md.
+#      version taken from CHANGELOG.md;
+#   5. says so on the Discord server (secret DISCORD_WEBHOOK; without it, nothing is posted).
 # How to publish: docs/development.md, "Publishing a version".
 name: release
 
@@ -117,3 +118,25 @@ jobs:
             "build/installer/Hurbex-${VERSION}-setup.exe" \
             "build/installer/Hurbex-${VERSION}-setup.exe.sig" \
             --title "Hurbex ${VERSION}" --notes-file notes.md
+
+      - name: Tell the Discord server
+        # The release is already out here: a problem with Discord is a warning, never a failure.
+        shell: bash
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: |
+          if [ -z "$DISCORD_WEBHOOK" ]; then
+            echo "::notice::No secret DISCORD_WEBHOOK: nothing posted on Discord."
+            exit 0
+          fi
+          # \u... = the rocket, the middle dot and the French letters, written so that no code page can
+          # break them. <link> = no preview under the message. allowed_mentions = it pings nobody.
+          cat > discord.json <<JSON
+          {
+            "content": "\ud83d\ude80 **Hurbex ${VERSION} is out!** Go check it out \u00b7 Allez voir \u00e7a : <https://hurbex.games>",
+            "allowed_mentions": { "parse": [] }
+          }
+          JSON
+          curl --fail --silent --show-error --max-time 30 --retry 2 \
+            -H "Content-Type: application/json" --data-binary @discord.json "$DISCORD_WEBHOOK" \
+            || echo "::warning::The release is published, but the Discord message was not sent."

@@ -127,6 +127,9 @@ Les versions sont publiées par GitHub Actions (`.github/workflows/release.yml`)
    passe) et ne la commite jamais : sans elle, les Hurbex installés ne peuvent plus accepter de
    nouvelle version.
 2. Change la version dans `CMakeLists.txt` : `project(Hurbex VERSION 1.0.0 ...)`.
+   Facultatif : un second secret, `DISCORD_WEBHOOK`, avec l'adresse d'un webhook du serveur Discord
+   (paramètres du salon → Intégrations → Webhooks). Qui a cette adresse peut écrire dans le salon :
+   ne la commite jamais.
 3. Dans `CHANGELOG.md` et `CHANGELOG.fr.md`, renomme le titre « Unreleased » / « Pas encore
    publié » en `## 1.0.0 — 2026-12-05`. Le texte sous ce titre dans `CHANGELOG.md` devient les notes
    de la version, et les deux fichiers sont montrés dans Hurbex après la mise à jour (fenêtre des
@@ -141,7 +144,8 @@ git push origin main v1.0.0
 
 Le workflow vérifie que l'étiquette correspond à la version, lance les tests, construit
 l'installateur, le signe (`Hurbex-1.0.0-setup.exe.sig`, ECDSA P-256 sur SHA-256) et crée la version
-GitHub avec les deux fichiers. On le suit dans l'onglet **Actions** du dépôt.
+GitHub avec les deux fichiers. Il poste ensuite un court message sur Discord, si `DISCORD_WEBHOOK`
+existe. On le suit dans l'onglet **Actions** du dépôt.
 
 Côté joueur, quand le réglage « Rechercher les mises à jour » est activé, Hurbex demande à GitHub
 la dernière version une fois au démarrage (`src/services/update`) et la propose dans l'en-tête. Il
