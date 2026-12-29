@@ -3,6 +3,7 @@
 #include "hurbex/core/Events.h"
 
 #include <algorithm>
+#include <set>
 #include <unordered_map>
 
 namespace hurbex {
@@ -23,6 +24,7 @@ std::string trimmed(const std::string& text) {
 }
 
 std::string nameKey(const GameId& id) { return "game." + id + ".name"; }
+std::string hiddenKey(const GameId& id) { return "game." + id + ".hidden"; }
 
 // At most `max` bytes, never cutting a UTF-8 character in two.
 std::string cutUtf8(std::string text, std::size_t max) {
@@ -105,9 +107,16 @@ void LibraryService::refresh() {
                         std::make_move_iterator(found.end()));
     }
     loadNames(detected); // a game installed again finds its name again
+    std::set<GameId> hiddenBefore; // hidden, uninstalled, and installed again: still hidden
+    for (const auto& g : detected) {
+        if (!find(g.id) && isHidden(g.id)) {
+            hiddenBefore.insert(g.id);
+        }
+    }
 
     std::vector<Game> added;
     std::vector<GameId> removed;
+    std::vector<GameId> removedHidden; // nothing is told about a hidden game
     std::vector<GameId> needUpdate;
     std::vector<Game> toSave;
     {
@@ -129,20 +138,23 @@ void LibraryService::refresh() {
                 if (g.name.empty()) {
                     g.name = old.name;
                 }
-                if (g.needsUpdate && !old.needsUpdate) {
+                if (g.needsUpdate && !old.needsUpdate && !g.hidden) {
                     needUpdate.push_back(g.id);
                 }
                 previous.erase(it);
             } else {
-                added.push_back(g);
-                if (g.needsUpdate) {
-                    needUpdate.push_back(g.id);
+                g.hidden = hiddenBefore.contains(g.id);
+                if (!g.hidden) {
+                    added.push_back(g);
+                    if (g.needsUpdate) {
+                        needUpdate.push_back(g.id);
+                    }
                 }
             }
             merged.push_back(g);
         }
         for (const auto& [id, game] : previous) {
-            removed.push_back(id);
+            (game->hidden ? removedHidden : removed).push_back(id);
         }
         games_ = std::move(merged);
         toSave = games_;
@@ -151,6 +163,10 @@ void LibraryService::refresh() {
     // 2. Base locale et événements, hors du verrou.
     for (const auto& g : toSave) {
         storage_.upsertGame(g);
+    }
+    for (const auto& id : removedHidden) {
+        storage_.setSetting(hiddenKey(id), "1"); // also for a game hidden before this setting existed
+        storage_.removeGame(id);
     }
     for (const auto& id : removed) {
         storage_.removeGame(id); // les sessions restent : le temps de jeu est gardé
@@ -248,7 +264,15 @@ void LibraryService::setHidden(const GameId& id, bool hidden) {
     }
     if (changed) {
         storage_.upsertGame(*changed);
+        storage_.setSetting(hiddenKey(id), hidden ? "1" : "");
     }
+}
+
+bool LibraryService::isHidden(const GameId& id) const {
+    if (const auto game = find(id)) {
+        return game->hidden;
+    }
+    return storage_.setting(hiddenKey(id)).value_or("") == "1";
 }
 
 std::vector<Game*> LibraryService::layoutOrderLocked() {

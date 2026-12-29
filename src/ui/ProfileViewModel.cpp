@@ -10,6 +10,7 @@
 #include <ctime>
 #include <format>
 #include <map>
+#include <set>
 
 namespace hurbex {
 namespace {
@@ -185,8 +186,16 @@ void ProfileViewModel::refresh() {
                            std::format("{:.0f}%", b.progress * 100.0), std::format("+{}", b.xp), b.unlocked});
     }
 
-    // Showcase: the three most played games.
+    // Showcase: the three most played games. A hidden game counts in the totals above, but its name
+    // and its cover are shown nowhere: this page and the share card are made to be seen by others.
+    std::set<GameId> hiddenGames;
+    for (const auto& [id, time] : perGame) {
+        if (library_.isHidden(id)) {
+            hiddenGames.insert(id);
+        }
+    }
     std::vector<std::pair<GameId, std::chrono::seconds>> ranked(perGame.begin(), perGame.end());
+    std::erase_if(ranked, [&](const auto& g) { return hiddenGames.contains(g.first); });
     std::ranges::sort(ranked, [](const auto& a, const auto& b) { return a.second > b.second; });
     showcase_.clear();
     for (std::size_t i = 0; i < ranked.size() && i < 3; ++i) {
@@ -240,7 +249,7 @@ void ProfileViewModel::refresh() {
     activity_.clear();
     const auto now = Clock::now();
     for (auto it = sessions.rbegin(); it != sessions.rend() && activity_.size() < 4; ++it) {
-        if (it->duration() < std::chrono::minutes(1)) {
+        if (it->duration() < std::chrono::minutes(1) || hiddenGames.contains(it->game)) {
             continue;
         }
         const auto game = library_.find(it->game);

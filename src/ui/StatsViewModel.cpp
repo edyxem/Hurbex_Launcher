@@ -74,7 +74,8 @@ bool StatsViewModel::bind(Rml::Context& context) {
 
 void StatsViewModel::refresh() {
     const auto now = Clock::now();
-    const auto stats = computeStats(storage_.allSessions(), period_, now, localUtcOffset());
+    const auto stats = computeStats(storage_.allSessions(), period_, now, localUtcOffset(),
+                                    [this](const GameId& id) { return library_.isHidden(id); });
     const Units units{tr_.tr("units.hour"), tr_.tr("units.minute"), tr_.tr("units.gigabyte"), tr_.tr("units.megabyte")};
 
     empty_ = stats.sessions == 0;

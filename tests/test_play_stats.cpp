@@ -127,3 +127,14 @@ TEST_CASE("Progress: XP, levels and badges") {
     CHECK(computeProgress(nights, 1).badges[0].unlocked);
     CHECK(computeProgress(nights, 1, -std::chrono::hours(3)).badges[0].progress < 1.0); // 23:00 at UTC-3
 }
+
+TEST_CASE("Stats: a hidden game counts in the totals but is never named") {
+    const std::vector<Session> sessions = {session("secret", 0, 300min), session("a", 1, 60min)};
+    const auto s = computeStats(sessions, StatsPeriod::Week, kNow, {}, [](const GameId& id) { return id == "secret"; });
+    CHECK(s.playtime == 360min);
+    CHECK(s.sessions == 2);
+    REQUIRE(s.topGames.size() == 1);
+    CHECK(s.topGames[0].game == "a");
+    REQUIRE(s.longestSession);
+    CHECK(s.longestSession->game == "a");
+}

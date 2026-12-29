@@ -117,6 +117,7 @@ La colonne Version dit quand une exigence arrive.
 | F-BI-06 | Lancer : bouton Jouer, Entrée, double-clic | v1 |
 | F-BI-07 | Menu clic droit (aussi touche Menu, Maj+F10) : Jouer ou Mettre à jour, fiche, propriétés, sauvegardes, dossier, raccourci bureau, favori, masquer, désinstaller | v1 |
 | F-BI-08 | Masquer un jeu avec « Annuler » pendant 5 s | v1 |
+| F-BI-14 | Un jeu masqué n'est nommé nulle part hors du filtre « Masqués » : ni dans les statistiques, ni dans le profil, ni sur la carte à partager, ni dans les notifications. Son temps compte toujours dans les totaux. Il reste masqué après avoir été désinstallé puis réinstallé | v1.1 |
 | F-BI-09 | Cartes qui penchent vers le curseur avec un reflet ; cartes déplaçables, ordre mémorisé | v1 |
 | F-BI-10 | Dé « Je sais pas à quoi jouer » (R) | v1 |
 | F-BI-11 | Fond d'ambiance aux couleurs de la jaquette, avec l'image du jeu sélectionné derrière (bannière par défaut) | v1 |

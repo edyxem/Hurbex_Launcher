@@ -30,8 +30,19 @@ int periodDays(StatsPeriod period) {
 }
 
 PlayStats computeStats(const std::vector<Session>& sessions, StatsPeriod period, Clock::time_point now,
-                       std::chrono::seconds utcOffset) {
+                       std::chrono::seconds utcOffset, const std::function<bool(const GameId&)>& isHidden) {
     PlayStats stats;
+    std::map<GameId, bool> hidden; // asked once per game
+    const auto canName = [&](const GameId& game) {
+        if (!isHidden) {
+            return true;
+        }
+        const auto [it, isNew] = hidden.try_emplace(game, false);
+        if (isNew) {
+            it->second = isHidden(game);
+        }
+        return !it->second;
+    };
     const int days = periodDays(period);
     const std::int64_t today = dayOf(now, utcOffset);
     const std::int64_t first = today - days + 1;
@@ -55,7 +66,7 @@ PlayStats computeStats(const std::vector<Session>& sessions, StatsPeriod period,
         perDay[static_cast<std::size_t>(d - first)] += length;
         perWeekday[static_cast<std::size_t>(weekdayOf(d))] += length;
         perGame[s.game] += length;
-        if (!stats.longestSession || length > stats.longestSession->duration()) {
+        if ((!stats.longestSession || length > stats.longestSession->duration()) && canName(s.game)) {
             stats.longestSession = s;
         }
     }
@@ -86,7 +97,9 @@ PlayStats computeStats(const std::vector<Session>& sessions, StatsPeriod period,
     }
 
     for (const auto& [game, time] : perGame) {
-        stats.topGames.push_back({game, time});
+        if (canName(game)) {
+            stats.topGames.push_back({game, time});
+        }
     }
     std::ranges::sort(stats.topGames, [](const GameTime& a, const GameTime& b) {
         return a.playtime != b.playtime ? a.playtime > b.playtime : a.game < b.game;

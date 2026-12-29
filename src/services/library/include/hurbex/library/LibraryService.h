@@ -51,7 +51,10 @@ public:
     static constexpr std::size_t kMaxNameLength = 120;
 
     void setFavorite(const GameId& id, bool favorite);
+    // Kept when the game is uninstalled and installed again (setting "game.<id>.hidden").
     void setHidden(const GameId& id, bool hidden);
+    // Also for a game no longer installed: its name must not come back in the statistics.
+    [[nodiscard]] bool isHidden(const GameId& id) const;
     // Glisser-déposer d'une carte : place le jeu à la position donnée (« Ma disposition »).
     void moveTo(const GameId& id, std::size_t newIndex);
     // A card dropped on another one: the game takes the place of `target` (the games in

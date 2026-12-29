@@ -8,6 +8,7 @@
 #include "hurbex/core/Types.h"
 
 #include <chrono>
+#include <functional>
 #include <optional>
 #include <vector>
 
@@ -36,8 +37,10 @@ struct PlayStats {
 
 [[nodiscard]] int periodDays(StatsPeriod period);
 
-// `now` and `utcOffset` decide what "today" is.
+// `now` and `utcOffset` decide what "today" is. `isHidden` tells the games the player hides: their
+// time counts in the totals and the calendar, but they are never named (topGames, longestSession).
 [[nodiscard]] PlayStats computeStats(const std::vector<Session>& sessions, StatsPeriod period,
-                                     Clock::time_point now, std::chrono::seconds utcOffset = {});
+                                     Clock::time_point now, std::chrono::seconds utcOffset = {},
+                                     const std::function<bool(const GameId&)>& isHidden = {});
 
 } // namespace hurbex

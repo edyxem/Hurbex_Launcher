@@ -117,6 +117,7 @@ The Version column says when a requirement arrives.
 | F-BI-06 | Launch: Play button, Enter, double click | v1 |
 | F-BI-07 | Right-click menu (also the Menu key, Shift+F10): Play or Update, game page, properties, saves, folder, desktop shortcut, favorite, hide, uninstall | v1 |
 | F-BI-08 | Hide a game with "Undo" for 5 s | v1 |
+| F-BI-14 | A hidden game is named nowhere outside the "Hidden" filter: not in the statistics, the profile, the share card or the notifications. Its time still counts in the totals. It stays hidden after being uninstalled and installed again | v1.1 |
 | F-BI-09 | Cards tilt towards the cursor with a reflection; cards can be moved, the order is kept | v1 |
 | F-BI-10 | "I don't know what to play" dice (R) | v1 |
 | F-BI-11 | Ambient background in the colours of the cover, with the selected game's picture behind it (banner by default) | v1 |

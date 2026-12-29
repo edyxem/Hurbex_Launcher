@@ -148,3 +148,37 @@ TEST_CASE("Library: a name typed far too long is cut, never in the middle of a l
     CHECK(name.size() == LibraryService::kMaxNameLength - 1); // the é that did not fit is left out whole
     CHECK(name == std::string(LibraryService::kMaxNameLength - 1, 'a'));
 }
+
+TEST_CASE("Library: a hidden game stays hidden, also after it was uninstalled, and nothing is told about it") {
+    Fixture f;
+    auto secret = test::FakePlatform::game(PlatformId::Steam, "1", "Secret");
+    const auto other = test::FakePlatform::game(PlatformId::Steam, "2", "Other");
+    f.steam->games = {secret, other};
+    f.library.refresh();
+    f.library.setHidden("steam:1", true);
+
+    int told = 0;
+    f.bus.subscribe<events::JeuDetecte>([&](const auto&) { ++told; });
+    f.bus.subscribe<events::JeuRetire>([&](const auto&) { ++told; });
+    f.bus.subscribe<events::MiseAJourRequise>([&](const auto&) { ++told; });
+
+    f.steam->games = {other}; // uninstalled, or its disk unplugged
+    f.library.refresh();
+    CHECK(f.library.isHidden("steam:1"));
+    CHECK_FALSE(f.library.isHidden("steam:2"));
+
+    secret.needsUpdate = true;
+    f.steam->games = {secret, other}; // back
+    f.library.refresh();
+    CHECK(f.library.hiddenCount() == 1);
+    REQUIRE(f.library.games().size() == 1);
+    CHECK(f.library.games().front().name == "Other");
+    CHECK(told == 0);
+
+    f.library.setHidden("steam:1", false); // the player's choice: shown again, for good
+    f.steam->games = {other};
+    f.library.refresh();
+    f.steam->games = {secret, other};
+    f.library.refresh();
+    CHECK(f.library.hiddenCount() == 0);
+}
