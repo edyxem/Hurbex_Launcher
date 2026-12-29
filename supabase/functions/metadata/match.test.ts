@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { bestMatch, looksLikeExtra, looksLikePatchNotes, namesOf, sameGame, words } from "./match.ts";
+import { bestMatch, folderMatch, fullName, looksLikeExtra, looksLikePatchNotes, namesOf, sameGame, words } from "./match.ts";
 
 test("words: no accents, symbols or case", () => {
   assert.deepEqual(words("Overwatch® 2"), ["overwatch", "2"]);
@@ -67,4 +67,41 @@ test("namesOf: a renamed game is also looked for under its new name, others are 
   assert.deepEqual(namesOf("Portal 2"), ["Portal 2"]);
   assert.ok(sameGame("Overwatch®", "Overwatch 2"));
   assert.ok(!sameGame("Portal", "Portal 2"));
+});
+
+test("fullName: the usual short names are written in full, at the start of the name only", () => {
+  assert.equal(fullName("GTA VI"), "Grand Theft Auto VI");
+  assert.equal(fullName("gta5"), "Grand Theft Auto 5");
+  assert.equal(fullName("GTA San Andreas"), "Grand Theft Auto San Andreas");
+  assert.equal(fullName("RDR2"), "Red Dead Redemption 2");
+  assert.equal(fullName("NFS Heat"), "Need for Speed Heat");
+  assert.equal(fullName("Portal 2"), "Portal 2");
+  assert.equal(fullName("Code Vein"), "Code Vein"); // "cod" must be a whole word
+});
+
+test("sameGame: Roman numbers and a leading The do not make another game", () => {
+  assert.ok(sameGame("Fable III", "Fable 3"));
+  assert.ok(sameGame("Grand Theft Auto V", "Grand Theft Auto 5"));
+  assert.ok(sameGame("The Legend of Zelda: Ocarina of Time", "Legend of Zelda - Ocarina of Time"));
+  assert.ok(sameGame("Minecraft", "Minecraft - Bedrock Edition"));
+  assert.ok(!sameGame("Grand Theft Auto V", "Grand Theft Auto VI"));
+  assert.ok(!sameGame("Mega Man 10", "Mega Man X")); // X is a name there, not a number
+});
+
+test("GTA VI never gets the pictures of GTA Underground", () => {
+  // The real case: SteamGridDB's first answer was the mod "GTA Underground".
+  const found = [{ name: "GTA: Underground", id: 1 }, { name: "Grand Theft Auto V", id: 2 }];
+  const wanted = fullName("GTA VI");
+  assert.equal(bestMatch(found, wanted), null);
+  assert.equal(folderMatch(found, wanted), null);
+  assert.equal(bestMatch([...found, { name: "Grand Theft Auto VI", id: 3 }], wanted)?.id, 3);
+});
+
+test("folderMatch: a folder name with words too many, never another episode", () => {
+  const wilds = [{ name: "Outer", id: 1 }, { name: "Outer Wilds", id: 2 }, { name: "Outer Wilds Ventures", id: 3 }];
+  assert.equal(folderMatch(wilds, "Outer-Wilds-SomeSite")?.id, 2);
+  assert.equal(folderMatch([{ name: "Outer Wilds", id: 2 }], "Outer Wilds 2"), null);
+  assert.equal(folderMatch([{ name: "Grand Theft Auto", id: 1 }], "Grand Theft Auto VI"), null);
+  assert.equal(folderMatch([{ name: "Fable", id: 1 }], "Fable Anniversary Thing"), null); // one word says too little
+  assert.equal(folderMatch([{ name: "Tools Up!", id: 1 }], "Tools"), null);
 });

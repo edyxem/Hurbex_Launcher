@@ -15,7 +15,7 @@
 // Docs: https://www.steamgriddb.com/api/v2 · https://api-docs.igdb.com/
 
 import { allowNewAnswer, cachedAnswer, keepAnswer, sha256Hex } from "./db.ts";
-import { bestMatch, looksLikeExtra, looksLikePatchNotes, sameGame } from "./match.ts";
+import { bestMatch, folderMatch, fullName, looksLikeExtra, looksLikePatchNotes, sameGame } from "./match.ts";
 import { cacheText, callerAddress, igdbText, type MetadataRequest, readRequest } from "./request.ts";
 import { looksEnglish, translateCached } from "./translate.ts";
 
@@ -95,8 +95,8 @@ async function steamGridGame(name: string, platform: string, id: string): Promis
   if (platform === "steam" && /^\d+$/.test(id)) return `steam/${id}`;
   const found = await sgdb(`/search/autocomplete/${encodeURIComponent(name)}`);
   if (!Array.isArray(found) || found.length === 0) return null;
-  // The same game when it is in the list; else the first result, unless it is a bundle or a pack.
-  const hit = bestMatch(found, name) ?? (looksLikeExtra(found[0].name ?? "") ? null : found[0]);
+  // Only the same game: no picture rather than the picture of another game (match.ts).
+  const hit = bestMatch(found, name) ?? (platform === "local" ? folderMatch(found, name) : null);
   return hit ? `game/${hit.id}` : null;
 }
 
@@ -192,7 +192,8 @@ async function igdb(name: string, platform: string, id: string): Promise<{ name:
 
 // The answer for one game, from the three sources. One source that fails (network, quota, a
 // changed API) only leaves its part empty: never an error for the whole answer.
-async function build({ name, platform, id, lang }: MetadataRequest): Promise<Answer> {
+async function build({ name: asked, platform, id, lang }: MetadataRequest): Promise<Answer> {
+  const name = fullName(asked); // "GTA VI" -> "Grand Theft Auto VI"
   const [pictures, store, info] = await Promise.all([
     steamGridCover(name, platform, id).catch(() => ({ cover: null, banner: null })),
     steamStore(name, platform, id, lang).catch(() => null),

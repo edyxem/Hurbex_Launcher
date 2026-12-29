@@ -13,7 +13,7 @@
 // Docs: https://www.steamgriddb.com/api/v2
 
 import { allowNewAnswer, cachedAnswer, keepAnswer, sha256Hex } from "../metadata/db.ts";
-import { bestMatch, looksLikeExtra } from "../metadata/match.ts";
+import { bestMatch, folderMatch, fullName, looksLikeExtra } from "../metadata/match.ts";
 import { cacheText, callerAddress } from "../metadata/request.ts";
 import { galleryQuery, type GalleryRequest, PAGE_SIZE, type Picture, readGalleryRequest, toPictures } from "./gallery.ts";
 
@@ -28,11 +28,14 @@ async function sgdb(path: string): Promise<unknown | null> {
   return j?.success ? j.data : null;
 }
 
-// The game found by a name search (other stores, local folders), the same rule as "metadata".
-async function gameByName(name: string): Promise<string | null> {
+// The game found by a name search (other stores, local folders), the same rules as "metadata",
+// then the first result: here the player looks at the pictures and chooses.
+async function gameByName(asked: string): Promise<string | null> {
+  const name = fullName(asked);
   const found = await sgdb(`/search/autocomplete/${encodeURIComponent(name)}`).catch(() => null);
   if (!Array.isArray(found) || found.length === 0) return null;
-  const hit = bestMatch(found, name) ?? (looksLikeExtra(found[0].name ?? "") ? null : found[0]);
+  const hit = bestMatch(found, name) ?? folderMatch(found, name) ??
+    (looksLikeExtra(found[0].name ?? "") ? null : found[0]);
   return hit ? `game/${hit.id}` : null;
 }
 

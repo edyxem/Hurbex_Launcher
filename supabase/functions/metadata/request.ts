@@ -38,9 +38,13 @@ export function igdbText(name: string): string {
   return name.replace(/["\\]/g, "").replace(/[\u0000-\u001f;]/g, " ").trim();
 }
 
+// The version of the matching rules (match.ts). Raise it when they change: the answers kept with
+// the older rules (30 days, db.ts) are then no longer used.
+const RULES = "rules2";
+
 // The text whose SHA-256 is the cache key of one answer: the same game, store and language.
 export function cacheText(r: MetadataRequest): string {
-  return `${r.platform}|${r.id}|${r.name.toLowerCase()}|${r.lang}`;
+  return `${RULES}|${r.platform}|${r.id}|${r.name.toLowerCase()}|${r.lang}`;
 }
 
 // The address of the caller, for the limit of new answers per hour (db.ts). Supabase puts the

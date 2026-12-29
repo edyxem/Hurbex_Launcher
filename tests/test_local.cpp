@@ -5,6 +5,10 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
+#include <string>
+#include <vector>
+
 using namespace hurbex;
 
 TEST_CASE("Local folder: one subfolder = one game, biggest exe except installers") {
@@ -125,4 +129,25 @@ TEST_CASE("Local folder: the local.folders setting, one folder per line") {
     CHECK_FALSE(local.isInstalled());
     local.setFolders(folders);
     CHECK(local.isInstalled());
+}
+
+TEST_CASE("Local folder: a whole drive as games folder does not show the folders of Windows") {
+    // Seen on a real PC: "D:\\" chosen as games folder, and "$RECYCLE BIN" became a game because
+    // a deleted program was still in the recycle bin.
+    test::TempDir dir;
+    const std::string exe(5000, 'x');
+    for (const char* folder : {"$RECYCLE.BIN", "$WinREAgent", "System Volume Information", "Windows", "Windows.old",
+                               "Program Files", "Program Files (x86)", "ProgramData", "Users", "Recovery", "Tools"}) {
+        dir.write(std::string(folder) + "/$RCR43G6.exe", exe);
+    }
+    dir.write("GRIS/GRIS.exe", exe);
+    dir.write("Windows Defenders/game.exe", exe); // only the exact names are left out
+    test::FakeSystem sys;
+    LocalPlatform local(sys, {dir.path()});
+    std::vector<std::string> names;
+    for (const auto& g : local.detect()) {
+        names.push_back(g.installDir.filename().string());
+    }
+    std::ranges::sort(names);
+    CHECK(names == std::vector<std::string>{"GRIS", "Windows Defenders"});
 }

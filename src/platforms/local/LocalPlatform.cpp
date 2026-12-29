@@ -47,6 +47,18 @@ bool isToolFolder(const std::string& folderName) {
     return std::ranges::find(kFolders, name) != kFolders.end();
 }
 
+// Folders that are never a game, when a whole drive ("D:\\") is chosen as games folder: those of
+// Windows, and a folder of tools. "$..." covers the recycle bin ("$RECYCLE.BIN", where a deleted
+// game would come back) and the folders of Windows updates.
+bool isNotAGameFolder(const std::string& folderName) {
+    static constexpr std::array<std::string_view, 14> kFolders = {
+        "system volume information", "windows", "windows.old", "program files", "program files (x86)",
+        "programdata", "users", "recovery", "perflogs", "msocache", "config.msi", "documents and settings",
+        "tools", "outils"};
+    const auto name = lower(folderName);
+    return name.starts_with('$') || std::ranges::find(kFolders, name) != kFolders.end();
+}
+
 } // namespace
 
 LocalPlatform::LocalPlatform(ISystem& system, std::vector<fs::path> folders)
@@ -256,7 +268,7 @@ std::vector<Game> LocalPlatform::detect() const {
     std::error_code ec;
     for (const auto& folder : folders()) {
         for (const auto& entry : fs::directory_iterator(folder, ec)) {
-            if (!entry.is_directory(ec)) {
+            if (!entry.is_directory(ec) || isNotAGameFolder(pathToUtf8(entry.path().filename()))) {
                 continue;
             }
             const auto exe = pickExecutable(entry.path());
