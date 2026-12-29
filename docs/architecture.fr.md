@@ -208,7 +208,8 @@ Une nouvelle bibliothèque n'est ajoutée qu'après avoir expliqué pourquoi, sa
   animation tourne ou si une donnée a changé.
 - **Effets pré-dessinés** : le fond d'ambiance est la jaquette réduite puis agrandie (un flou
   gratuit) ; le verre des cartes est une image pré-dessinée au lieu de dégradés sur chaque carte ;
-  pas de MSAA.
+  pas de MSAA : une bande d'un pixel lisse les formes rondes (`SmoothEdges.h`), et tout est dessiné
+  directement dans la fenêtre, sans copie.
 - **Veille pendant un jeu** : la fenêtre est cachée, le rendu s'arrête, la mémoire est rendue à
   Windows ; tout revient du cache disque après la partie.
 - **Taille de l'interface** : unités dp, multipliées par l'échelle de Windows et par le réglage

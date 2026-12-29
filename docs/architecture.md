@@ -204,7 +204,8 @@ A new library is only added after explaining why, its licence and its size.
 - **Render on demand**: the loop waits for a Windows event and draws only when an animation runs
   or data changed.
 - **Pre-drawn effects**: the ambient background is the cover shrunk then enlarged (a free blur);
-  the glass of the cards is one pre-drawn picture instead of gradients on every card; no MSAA.
+  the glass of the cards is one pre-drawn picture instead of gradients on every card; no MSAA: a one-pixel band smooths the round shapes
+  (`SmoothEdges.h`), and everything is drawn straight onto the window, without a copy.
 - **Sleep during a game**: the window is hidden, rendering stops, the memory is given back to
   Windows; everything comes back from the disk cache after the game.
 - **Interface size**: dp units, multiplied by Windows' scale and by the player's interface size

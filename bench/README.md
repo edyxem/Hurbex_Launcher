@@ -37,18 +37,18 @@ budget and `pass` = yes / NO). This folder is not committed.
 ## Reference numbers
 
 Reference PC: Intel UHD Graphics 600 (Celeron N4120), 60 Hz screen, 1600 × 900. Release build,
-full screen, 2026-12-15. Demo: 50 games without pictures. Showcase (`-Showcase`): real covers,
+full screen, 2026-12-29. Demo: 50 games without pictures. Showcase (`-Showcase`): real covers,
 their reflections and the selected game's banner behind Home.
 
 | Metric | Demo | Showcase | Budget | Verdict |
 |---|---|---|---|---|
-| First frame | 1199 ms (1787 ms cold) | 1306 ms | < 1 s | ❌ still open |
-| Frames per second, moving | 59.6 (21 dropped over 20 s) | 59.3 (36 dropped) | 60 | ✅ |
-| CPU while moving (one core) | 17.3 % | 18.6 % | ≤ 5 % | ❌ still open |
+| First frame | 892 ms (1669 ms cold) | 1026 ms | < 1 s | ✅ demo warm, ❌ cold and showcase |
+| Frames per second, moving | 59.6 (19 dropped over 20 s) | 59.3 (75 dropped) | 60 | ✅ |
+| CPU while moving (one core) | 15.4 % | 15.4 % | ≤ 5 % | ❌ still open |
 | Frames drawn while idle | 0 | 0 | 0 | ✅ |
 | CPU while idle | 0.000 % | 0.000 % | 0 % | ✅ |
-| Working set, idle | 125.8 MiB | 188.6 MiB | ≤ 140 MiB (90 aimed) | ✅ demo, ❌ showcase (still open) |
-| Private bytes, idle | 104.7 MiB | 167.9 MiB | ≤ 140 MiB | ✅ demo, ❌ showcase (still open) |
+| Working set, idle | 89.6 MiB | 152.1 MiB | ≤ 140 MiB (90 aimed) | ✅ demo, ❌ showcase (still open) |
+| Private bytes, idle | 68.3 MiB | 131.1 MiB | ≤ 140 MiB | ✅ |
 
 The rate is the screen's: 60 fps on a 60 Hz screen (vsync, `Present(1)` in the RmlUi backend).
 
@@ -91,12 +91,24 @@ What cost the most, measured one change at a time:
 The glass reflection and the 3D tilt cost nothing measurable. The pictures are drawn by
 `scripts/make_ui_images.py`.
 
+Smooth edges (2026-12-29, GPU time of a frame, demo): none 10.9 ms, a one-pixel band added to the
+round shapes (`SmoothEdges.h`) 11.0 ms, MSAA x4 32.7 ms (measured with the copies below still
+there), 30 fps and 39 MiB more. So the band, and MSAA stays off.
+
+The backend drew in a picture of its own, copied it into a second one, then drew that onto the
+window: two more full-screen layers at every frame. The first layer is now the window itself
+(`DrawOnto`): 15.2 → 10.8 ms and 12 MiB less, 2026-12-29.
+
+Start-up (2026-12-29, about 0.45 s less): the audio device (370 ms) and the network (80 ms) are
+opened by their own threads, and a drawing program of RmlUi is compiled at its first use instead of
+the nine of them at start-up.
+
 Tried without a measurable gain (2026-12-15): a third swap-chain buffer (it softens the fall to
-30 fps but adds dropped frames once the frame is fast enough), and drawing RmlUi's last layer onto
-the window without copying it first.
+30 fps but adds dropped frames once the frame is fast enough).
 
 To find what costs, measure the GPU time of a frame, not the frame rate (which other programs
-disturb): D3D11 timestamp queries around `context->Render()` in the backend, then remove one
+disturb): D3D11 timestamp queries around `context->Render()` in the backend (start them after `Clear`: before it, the GPU waits for the
+screen), then remove one
 element at a time from the copies of `ui/` next to `hurbex.exe` (they are read at start-up, no
 build needed).
 

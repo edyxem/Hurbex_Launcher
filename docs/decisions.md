@@ -73,5 +73,6 @@ end of their section.
 | 2026-12-15 | **Menu music put aside** (its code, track and setting stay, it no longer plays, no switch) | Not finished enough to be offered; easy to bring back |
 | 2026-12-15 | **One git branch per version** (e.g. `1.0.1`), merged into `main` when the version is published | `main` always matches the latest published version |
 | 2026-12-05 | Hurbex opens **full screen without the Windows title bar**; its own bar (minimise, simple window, close) comes down when the mouse touches the top; the simple window (Windows title bar, "maximize" = back to full screen) is remembered; `--windowed` forces a normal window | A launcher for the couch and the big screen; nothing of Windows on top of the covers |
+| 2026-12-29 | The edges of round shapes are **smoothed one shape at a time** (`SmoothEdges.h`), MSAA stays off; RmlUi draws **straight onto the window** | Jagged circles and buttons; MSAA x4 measured again: 30 fps and 39 MiB more, the band costs nothing measurable |
 
 The details of each later feature are in [roadmap.md](roadmap.md).

@@ -489,7 +489,7 @@ void Backend::BeginFrame()
 	if (data->window_dimensions != Rml::Vector2i{0, 0})
 	{
 		data->render_interface->Clear(data->device_resources.pMainRenderTargetView);
-		data->render_interface->BeginFrame();
+		data->render_interface->BeginFrame(data->device_resources.pMainRenderTargetView);
 	}
 }
 

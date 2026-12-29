@@ -28,6 +28,7 @@ add_executable(hurbex_tests
     test_whats_new.cpp
     test_account_offer.cpp
     test_friends_format.cpp
+    test_smooth_edges.cpp
     test_friends_rules.cpp
     test_library_query.cpp
     test_sqlite_schema.cpp

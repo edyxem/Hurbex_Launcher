@@ -20,14 +20,23 @@
 
 #include "hurbex/adapters/SoundPlayer.h"
 
+#include <condition_variable>
 #include <map>
+#include <mutex>
 #include <string>
 
 namespace hurbex {
 
 struct SoundPlayer::Engine {
     ma_engine engine{};
-    bool ok = false;
+    // The thread that opens the device also closes it (Windows counts per thread): it waits in
+    // between. The mutex guards everything below.
+    mutable std::mutex mutex;
+    std::condition_variable_any opened, closing;
+    bool done = false; // the device was tried
+    bool ok = false;   // …and it is open
+    float volume = 1.0F;
+    std::string wantedMusic; // asked for before the device was open
     // Sons déjà chargés (décodés en mémoire une fois, rejoués sans relire le disque).
     std::map<std::string, std::unique_ptr<ma_sound>> sounds;
     // The background track, streamed (MA_SOUND_FLAG_STREAM), null when nothing plays.
@@ -50,21 +59,43 @@ bool fileExists(const std::filesystem::path& path) {
 
 SoundPlayer::SoundPlayer(std::filesystem::path sfxDir, std::filesystem::path musicDir)
     : engine_(std::make_unique<Engine>()), dir_(std::move(sfxDir)), musicDir_(std::move(musicDir)) {
-    engine_->ok = ma_engine_init(nullptr, &engine_->engine) == MA_SUCCESS;
+    opener_ = std::jthread([this](const std::stop_token& stop) {
+        Engine& e = *engine_;
+        const bool ok = ma_engine_init(nullptr, &e.engine) == MA_SUCCESS; // slow: without the mutex
+        std::unique_lock lock(e.mutex);
+        e.ok = ok;
+        e.done = true;
+        if (ok) {
+            ma_engine_set_volume(&e.engine, e.volume);
+            if (!e.wantedMusic.empty()) {
+                startMusic(e.wantedMusic);
+            }
+        }
+        e.opened.notify_all();
+        e.closing.wait(lock, stop, [] { return false; }); // until the player goes away
+        if (ok) {
+            ma_engine_uninit(&e.engine);
+        }
+    });
 }
 
 SoundPlayer::~SoundPlayer() {
+    waitUntilOpened();
     stopMusic(); // before the engine goes away
     for (auto& [name, sound] : engine_->sounds) {
         ma_sound_uninit(sound.get());
     }
-    if (engine_->ok) {
-        ma_engine_uninit(&engine_->engine);
-    }
+    opener_.request_stop();
+    opener_.join();
+}
+
+void SoundPlayer::waitUntilOpened() {
+    std::unique_lock lock(engine_->mutex);
+    engine_->opened.wait(lock, [this] { return engine_->done; });
 }
 
 bool SoundPlayer::load(const std::string& name) {
-    if (!engine_->ok) {
+    if (!isReady()) {
         return false;
     }
     if (engine_->sounds.contains(name)) {
@@ -93,21 +124,38 @@ void SoundPlayer::play(const std::string& name) {
 }
 
 void SoundPlayer::setVolume(float volume) {
+    const std::scoped_lock lock(engine_->mutex);
+    engine_->volume = volume;
     if (engine_->ok) {
         ma_engine_set_volume(&engine_->engine, volume);
     }
 }
 
-bool SoundPlayer::isReady() const { return engine_->ok; }
+bool SoundPlayer::isReady() const {
+    const std::scoped_lock lock(engine_->mutex);
+    return engine_->ok;
+}
 
 void SoundPlayer::playMusic(const std::string& name) {
-    if (!engine_->ok || !musicEnabled_ || musicDir_.empty()) {
+    if (!musicEnabled_ || musicDir_.empty()) {
         return;
     }
-    if (engine_->music && engine_->musicName == name) {
-        return; // already playing this track
+    {
+        const std::scoped_lock lock(engine_->mutex);
+        if (engine_->music && engine_->musicName == name) {
+            return; // already playing this track
+        }
     }
     stopMusic();
+    const std::scoped_lock lock(engine_->mutex);
+    if (engine_->ok) {
+        startMusic(name);
+    } else {
+        engine_->wantedMusic = name;
+    }
+}
+
+void SoundPlayer::startMusic(const std::string& name) {
     if (!fileExists(musicDir_ / name)) {
         return; // no music file (yet): silence, never an error on screen
     }
@@ -126,6 +174,8 @@ void SoundPlayer::playMusic(const std::string& name) {
 }
 
 void SoundPlayer::stopMusic() {
+    const std::scoped_lock lock(engine_->mutex);
+    engine_->wantedMusic.clear();
     if (!engine_->music) {
         return;
     }

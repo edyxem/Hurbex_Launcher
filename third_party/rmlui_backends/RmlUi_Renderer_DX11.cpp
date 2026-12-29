@@ -9,6 +9,14 @@
 #include <RmlUi/Core/Platform.h>
 #include <RmlUi/Core/SystemInterface.h>
 
+// Hurbex: the round and slanted edges are smoothed by a band one pixel wide added to the shape
+// (SmoothEdges.h), instead of drawing the whole screen several times (MSAA).
+#include "hurbex/ui/SmoothEdges.h"
+#include <cstddef>
+static_assert(sizeof(hurbex::EdgeVertex) == sizeof(Rml::Vertex) && offsetof(hurbex::EdgeVertex, colour) == offsetof(Rml::Vertex, colour) &&
+		offsetof(hurbex::EdgeVertex, u) == offsetof(Rml::Vertex, tex_coord),
+	"EdgeVertex must have the bytes of Rml::Vertex");
+
 // Helper for a common cleanup pattern in DX11
 template <typename T>
 static void Dx11CleanupResourceIfCreated(T*& resource)
@@ -761,6 +769,36 @@ static inline void BindRenderTarget(ID3D11DeviceContext* context, const RenderTa
 	context->OMSetRenderTargets(1, &rt.render_target_view, rt.depth_stencil_view);
 }
 
+// Hurbex: a program is compiled the first time it is used (CreateShaders compiled the nine of them
+// at start-up, blur and colour effects included, while most never serve: about 0.2 s).
+static bool EnsureProgram(ID3D11Device* p_device, ProgramData& data, ProgramId id)
+{
+	ShaderProgram& program = data.programs[id];
+	if (program.vertex_shader && program.pixel_shader)
+		return true;
+
+	for (const ProgramDefinition& def : program_definitions)
+	{
+		if (def.id != id)
+			continue;
+		for (const VertShaderDefinition& vert : vert_shader_definitions)
+		{
+			if (vert.id == def.vert_shader && !data.vert_shaders[vert.id])
+				CreateShader(data.vert_shaders[vert.id], ShaderType::Vertex, vert.code_str, vert.code_size);
+		}
+		for (const FragShaderDefinition& frag : frag_shader_definitions)
+		{
+			if (frag.id == def.frag_shader && !data.frag_shaders[frag.id])
+				CreateShader(data.frag_shaders[frag.id], ShaderType::Fragment, frag.code_str, frag.code_size);
+		}
+		if (data.vert_shaders[def.vert_shader] && data.frag_shaders[def.frag_shader] &&
+			CreateProgram(p_device, program, data.vert_shaders[def.vert_shader], data.frag_shaders[def.frag_shader]))
+			return true;
+		Rml::Log::Message(Rml::Log::LT_ERROR, "Could not create shader program: '%s'.", def.name_str);
+	}
+	return false;
+}
+
 static bool CreateShaders(ID3D11Device* p_device, ProgramData& data)
 {
 	RMLUI_ASSERT(std::all_of(data.vert_shaders.begin(), data.vert_shaders.end(), [](auto&& value) { return value == nullptr; }));
@@ -772,22 +810,11 @@ static bool CreateShaders(ID3D11Device* p_device, ProgramData& data)
 		return false;
 	};
 
-	for (const VertShaderDefinition& def : vert_shader_definitions)
+	// Hurbex: only what draws every screen; the others come with their first use (EnsureProgram).
+	for (const ProgramId id : {ProgramId::Color, ProgramId::Texture})
 	{
-		if (!CreateShader(data.vert_shaders[def.id], ShaderType::Vertex, def.code_str, def.code_size))
-			return ReportError("vertex shader", def.name_str);
-	}
-
-	for (const FragShaderDefinition& def : frag_shader_definitions)
-	{
-		if (!CreateShader(data.frag_shaders[def.id], ShaderType::Fragment, def.code_str, def.code_size))
-			return ReportError("fragment shader", def.name_str);
-	}
-
-	for (const ProgramDefinition& def : program_definitions)
-	{
-		if (!CreateProgram(p_device, data.programs[def.id], data.vert_shaders[def.vert_shader], data.frag_shaders[def.frag_shader]))
-			return ReportError("program", def.name_str);
+		if (!EnsureProgram(p_device, data, id))
+			return ReportError("program", "color or texture");
 	}
 
 	return true;
@@ -1116,7 +1143,7 @@ RenderInterface_DX11::~RenderInterface_DX11()
 	Dx11CleanupResourceIfCreated(m_d3d_device);
 }
 
-void RenderInterface_DX11::BeginFrame()
+void RenderInterface_DX11::BeginFrame(ID3D11RenderTargetView* p_render_target_view)
 {
 	RMLUI_ASSERT(m_viewport_width >= 1 && m_viewport_height >= 1);
 	RMLUI_ASSERTMSG(m_d3d_context, "d3d_context cannot be nullptr!");
@@ -1168,9 +1195,15 @@ void RenderInterface_DX11::BeginFrame()
 	SetTransform(nullptr);
 
 	m_render_layers.BeginFrame(m_viewport_width, m_viewport_height);
+#if NUM_MSAA_SAMPLES <= 1
+	// Hurbex: the first layer is the window itself, already cleared (Clear).
+	m_render_layers.DrawOnto(p_render_target_view);
+	Gfx::BindRenderTarget(m_d3d_context, m_render_layers.GetTopLayer());
+#else
 	Gfx::BindRenderTarget(m_d3d_context, m_render_layers.GetTopLayer());
 	float clearColor[4] = {0.0f, 0.0f, 0.0f, 0.0f};
 	m_d3d_context->ClearRenderTargetView(m_render_layers.GetTopLayer().render_target_view, clearColor);
+#endif
 
 	UseProgram(ProgramId::None);
 	m_scissor_state = Rml::Rectanglei::MakeInvalid();
@@ -1180,6 +1213,9 @@ void RenderInterface_DX11::EndFrame(ID3D11RenderTargetView* p_render_target_view
 {
 	RMLUI_ASSERTMSG(p_render_target_view, "p_render_target_view cannot be nullptr!");
 
+#if NUM_MSAA_SAMPLES <= 1
+	m_render_layers.DrawOnto(nullptr); // Hurbex: already in the window, given back
+#else
 	const Gfx::RenderTargetData& rt_active = m_render_layers.GetTopLayer();
 	const Gfx::RenderTargetData& rt_postprocess = m_render_layers.GetPostprocessPrimary();
 
@@ -1196,6 +1232,7 @@ void RenderInterface_DX11::EndFrame(ID3D11RenderTargetView* p_render_target_view
 	UseProgram(ProgramId::Passthrough);
 
 	DrawFullscreenQuad();
+#endif
 
 	m_render_layers.EndFrame();
 
@@ -1293,6 +1330,15 @@ Rml::CompiledGeometryHandle RenderInterface_DX11::CompileGeometry(Rml::Span<cons
 {
 	ID3D11Buffer* vertex_buffer = nullptr;
 	ID3D11Buffer* index_buffer = nullptr;
+
+	// Hurbex: smooth edges. Text, pictures and plain boxes come back empty: kept as they are.
+	const hurbex::SmoothShape smooth = hurbex::smoothEdges(
+		{reinterpret_cast<const hurbex::EdgeVertex*>(vertices.data()), vertices.size()}, {indices.data(), indices.size()});
+	if (!smooth.indices.empty())
+	{
+		vertices = {reinterpret_cast<const Rml::Vertex*>(smooth.vertices.data()), smooth.vertices.size()};
+		indices = {smooth.indices.data(), smooth.indices.size()};
+	}
 
 	// Bind vertex buffer
 	{
@@ -2767,6 +2813,7 @@ void RenderInterface_DX11::UseProgram(ProgramId program_id)
 	{
 		if (program_id != ProgramId::None)
 		{
+			Gfx::EnsureProgram(m_d3d_device, *program_data, program_id); // Hurbex
 			m_d3d_context->VSSetShader(program_data->programs[program_id].vertex_shader, nullptr, 0);
 			m_d3d_context->PSSetShader(program_data->programs[program_id].pixel_shader, nullptr, 0);
 		}
@@ -2868,7 +2915,7 @@ Rml::LayerHandle RenderInterface_DX11::RenderLayerStack::PushLayer()
 		ID3D11DepthStencilView* shared_depth_stencil = (m_rt_layers.empty() ? nullptr : m_rt_layers.front().depth_stencil_view);
 
 		m_rt_layers.push_back(Gfx::RenderTargetData{});
-		Gfx::CreateRenderTarget(m_d3d_device, m_rt_layers.back(), m_width, m_height, NUM_MSAA_SAMPLES, Gfx::RenderTargetAttachment::DepthStencil,
+		Gfx::CreateRenderTarget(m_d3d_device, m_rt_layers.back(), m_width, m_height, NUM_MSAA_SAMPLES > 1 ? NUM_MSAA_SAMPLES : 0, Gfx::RenderTargetAttachment::DepthStencil,
 			shared_depth_stencil);
 	}
 
@@ -2917,6 +2964,25 @@ void RenderInterface_DX11::RenderLayerStack::BeginFrame(int new_width, int new_h
 	}
 
 	PushLayer();
+}
+
+// Hurbex: the first layer borrows the window's own picture for the length of a frame (nullptr gives
+// it back: the window cannot be resized while something holds it). Its own picture is freed; its
+// stencil buffer stays. Two copies of the whole window less at every frame (bench/README.md).
+void RenderInterface_DX11::RenderLayerStack::DrawOnto(ID3D11RenderTargetView* view)
+{
+	Gfx::RenderTargetData& first = m_rt_layers.front();
+	Dx11CleanupResourceIfCreated(first.render_target_view);
+	Dx11CleanupResourceIfCreated(first.render_target_texture);
+	Dx11CleanupResourceIfCreated(first.render_target_shader_resource_view);
+	if (view)
+	{
+		view->AddRef();
+		first.render_target_view = view;
+		ID3D11Resource* resource = nullptr;
+		view->GetResource(&resource); // keeps a reference, released above
+		first.render_target_texture = static_cast<ID3D11Texture2D*>(resource);
+	}
 }
 
 void RenderInterface_DX11::RenderLayerStack::EndFrame()

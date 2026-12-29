@@ -8,7 +8,8 @@ add_library(hurbex_rmlui_backend STATIC
 )
 target_include_directories(hurbex_rmlui_backend PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" PRIVATE "${Stb_INCLUDE_DIR}")
 target_compile_definitions(hurbex_rmlui_backend PRIVATE RMLUI_USE_STB_IMAGE_LOADER)
-target_link_libraries(hurbex_rmlui_backend PUBLIC RmlUi::RmlUi d3d11.lib dxgi.lib d3dcompiler.lib)
+target_link_libraries(hurbex_rmlui_backend PUBLIC RmlUi::RmlUi d3d11.lib dxgi.lib d3dcompiler.lib
+    PRIVATE hurbex_ui_logic) # SmoothEdges.h
 if(MSVC)
     target_compile_options(hurbex_rmlui_backend PRIVATE /utf-8 /W0)
 endif()

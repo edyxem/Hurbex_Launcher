@@ -32,15 +32,7 @@ private:
 
 } // namespace
 
-WinHttpNetwork::WinHttpNetwork()
-    : session_(WinHttpOpen(L"Hurbex/0.1", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME,
-                           WINHTTP_NO_PROXY_BYPASS, 0)),
-      worker_([this](std::stop_token stop) { run(stop); }) {
-    if (session_ != nullptr) {
-        // Resolve, connect, send, receive: never more than a few seconds each.
-        WinHttpSetTimeouts(static_cast<HINTERNET>(session_), 5000, 5000, 10000, 15000);
-    }
-}
+WinHttpNetwork::WinHttpNetwork() : worker_([this](std::stop_token stop) { run(stop); }) {}
 
 WinHttpNetwork::~WinHttpNetwork() {
     worker_.request_stop();
@@ -76,6 +68,12 @@ void WinHttpNetwork::enqueue(Request request) {
 }
 
 void WinHttpNetwork::run(std::stop_token stop) {
+    // Opened here and not in the constructor: Windows takes 80 ms, and the window would wait.
+    session_ = WinHttpOpen(L"Hurbex/0.1", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
+    if (session_ != nullptr) {
+        // Resolve, connect, send, receive: never more than a few seconds each.
+        WinHttpSetTimeouts(static_cast<HINTERNET>(session_), 5000, 5000, 10000, 15000);
+    }
     while (!stop.stop_requested()) {
         Request request;
         {

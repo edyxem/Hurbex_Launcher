@@ -22,8 +22,8 @@
 
 // Allow the user to override the number of MSAA samples.
 // Hurbex: 1 (no multisampling). With 2 samples every frame was drawn twice over and resolved:
-// on a full screen the Intel UHD 600 fell to 30 frames per second (bench/README.md). The card
-// pictures have soft rounded corners already.
+// on a full screen the Intel UHD 600 fell to 30 frames per second (bench/README.md). The edges
+// are smoothed one shape at a time instead (SmoothEdges.h, in CompileGeometry).
 #ifndef NUM_MSAA_SAMPLES
 	#define NUM_MSAA_SAMPLES 1
 #endif
@@ -41,7 +41,8 @@ public:
 	~RenderInterface_DX11() override;
 
 	// Set up DirectX 11 state for taking rendering commands from RmlUi.
-	void BeginFrame();
+	// Hurbex: everything is drawn straight onto this view (the window), without a copy at the end.
+	void BeginFrame(ID3D11RenderTargetView* p_render_target_view);
 	// Render the finished result to the render target view and restore DirectX state.
 	void EndFrame(ID3D11RenderTargetView* p_render_target_view);
 	// Optionally clear the render target view before rendering.
@@ -153,7 +154,7 @@ private:
 
 	ProgramId active_program = {};
 	Rml::Rectanglei m_scissor_state = Rml::Rectanglei::MakeInvalid();
-	Rml::UniquePtr<const Gfx::ProgramData> program_data;
+	Rml::UniquePtr<Gfx::ProgramData> program_data;
 
 	struct DX11_GeometryData {
 	public:
@@ -266,7 +267,8 @@ private:
 		const Gfx::RenderTargetData& GetBlendMask() { return EnsureRenderTargetPostprocess(3); }
 		const Gfx::RenderTargetData& GetTemporary() { return EnsureRenderTargetPostprocess(4); }
 
-		void SwapPostprocessPrimarySecondary();
+		void DrawOnto(ID3D11RenderTargetView* view); // Hurbex
+	void SwapPostprocessPrimarySecondary();
 
 		void BeginFrame(int new_width, int new_height);
 		void EndFrame();

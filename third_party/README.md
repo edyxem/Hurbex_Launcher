@@ -6,7 +6,10 @@
 
 Hurbex changes in this copy, each marked with a "Hurbex" comment:
 - the interface size setting (`SetInterfaceScale` in `RmlUi_Backend.h`);
-- no MSAA (`NUM_MSAA_SAMPLES` = 1 in `RmlUi_Renderer_DX11.h`);
+- no MSAA (`NUM_MSAA_SAMPLES` = 1 in `RmlUi_Renderer_DX11.h`); round edges are smoothed by `SmoothEdges.h`
+  (`CompileGeometry` in `RmlUi_Renderer_DX11.cpp`);
+- everything is drawn straight onto the window, without two full-screen copies (`RenderLayerStack::DrawOnto`);
+- a drawing program is compiled at its first use (`EnsureProgram`);
 - the window opens maximized, black until the first frame, with a minimum size and Hurbex's own icon (`RmlUi_Backend_Win32_DX11.cpp`);
 - a picture file is closed once read by stb_image (`LoadTexture` in `RmlUi_Backend_Win32_DX11.cpp`): the official
   backend kept every picture shown open until the end, so it could not be deleted or replaced meanwhile.

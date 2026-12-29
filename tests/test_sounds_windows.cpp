@@ -12,6 +12,7 @@
 
 TEST_CASE("Sounds: every UI sound can be decoded") {
     hurbex::SoundPlayer player(std::filesystem::path(HURBEX_SOURCE_DIR) / "assets" / "sfx");
+    player.waitUntilOpened();
     if (!player.isReady()) {
         SKIP("no audio device on this machine");
     }
@@ -26,4 +27,17 @@ TEST_CASE("Sounds: every UI sound can be decoded") {
         CHECK(player.load(name));
     }
     CHECK_FALSE(player.load("ui/does-not-exist.ogg"));
+}
+
+TEST_CASE("Sounds: a player used and closed at once, before the audio device is open") {
+    for (int i = 0; i < 3; ++i) {
+        hurbex::SoundPlayer player(std::filesystem::path(HURBEX_SOURCE_DIR) / "assets" / "sfx",
+                                   std::filesystem::path(HURBEX_SOURCE_DIR) / "assets" / "sfx");
+        player.setVolume(0.0F); // silent
+        player.play("ui/tap.wav");
+        player.playMusic("ui/back.ogg");
+        if (i == 1) {
+            player.stopMusic();
+        }
+    }
 }
