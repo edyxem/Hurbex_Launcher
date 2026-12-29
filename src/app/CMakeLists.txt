@@ -3,7 +3,7 @@
 # propriétés du fichier.
 set(HURBEX_ICON "${CMAKE_CURRENT_SOURCE_DIR}/hurbex.ico")
 configure_file(hurbex.rc.in "${CMAKE_CURRENT_BINARY_DIR}/hurbex.rc" @ONLY)
-add_executable(hurbex WIN32 main.cpp Composition.cpp UiDispatcher.cpp FrameScheduler.cpp Bench.cpp WindowSleep.cpp BackgroundQueue.cpp Splash.cpp hurbex.manifest
+add_executable(hurbex WIN32 main.cpp Composition.cpp UiDispatcher.cpp FrameScheduler.cpp Bench.cpp WindowSleep.cpp BackgroundQueue.cpp Alarm.cpp Splash.cpp hurbex.manifest
     "${CMAKE_CURRENT_BINARY_DIR}/hurbex.rc")
 target_link_libraries(hurbex PRIVATE
     hurbex_core hurbex_notifications hurbex_startup hurbex_library hurbex_launch hurbex_sessions hurbex_saves hurbex_metadata

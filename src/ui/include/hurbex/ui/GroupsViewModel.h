@@ -63,6 +63,8 @@ public:
 
     void open(const std::string& id); // straight to the chat when there is something to read
     void startNew();
+    void answerNewest(const std::string& group, bool accept); // the newest invitation waiting
+    void setLooking(std::function<bool()> looking) { looking_ = std::move(looking); } // see FriendsViewModel
     void close();
     void refresh(); // after a change of IFriends; the library of the kit is already up to date
     [[nodiscard]] bool panelOpen() const { return creating_ || !openId_.empty(); }
@@ -72,7 +74,7 @@ private:
     void create();
     void sendDraft();
     void invite(int index);
-    void answer(int message, bool accept);
+    void answer(const std::string& group, std::int64_t message, bool accept);
     void planWith(int slot);
     void leave();
     void toast(const std::string& text);
@@ -80,13 +82,15 @@ private:
     void refreshForm();
     void refreshGroup(const FriendGroup& g, TimePoint now);
     void refreshLines(const FriendGroup& g, TimePoint now);
-    [[nodiscard]] const FriendGroup* current() const;
+    [[nodiscard]] const FriendGroup* current() const { return find(openId_); }
+    [[nodiscard]] const FriendGroup* find(const std::string& id) const;
     [[nodiscard]] const Friend* friendOf(const FriendId& id) const;
 
     IFriends& friends_;
     FriendsKit& kit_;
     IGroupsView* view_ = nullptr;
     std::function<void(bool)> showPanel_;
+    std::function<bool()> looking_;
     std::function<void(float, std::function<void()>)> later_;
     std::function<void(const std::string&)> play_, say_;
     Rml::DataModelHandle model_;

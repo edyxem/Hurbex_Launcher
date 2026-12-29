@@ -44,7 +44,10 @@
 #include "hurbex/ui/HomeViewModel.h"
 #include "hurbex/ui/InterfaceSize.h"
 #include "hurbex/ui/NavViewModel.h"
+#include "hurbex/notifications/FriendsNotifier.h"
 #include "hurbex/ui/NotificationsViewModel.h"
+#include "hurbex/adapters/TrayIcon.h"
+#include "Alarm.h"
 #include "hurbex/ui/PaletteViewModel.h"
 #include "hurbex/ui/ProfileViewModel.h"
 #include "hurbex/ui/SessionViewModel.h"
@@ -488,13 +491,16 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     hurbex::NavViewModel nav(screens, translator);
     // Friends (v1.1): the fake ones of the demo for now; without friends to show, no Friends tab.
     std::unique_ptr<hurbex::IFriends> friends;
+    std::function<void()> fakeNews; // --demo: something a friend does, a moment after the start
 #ifdef HURBEX_WITH_SOCIAL
     if (mode == hurbex::LibraryMode::Demo && !bench) {
         std::vector<std::string> names;
         for (const auto& game : hurbex::DemoPlatform{}.detect()) {
             names.push_back(game.name);
         }
-        friends = std::make_unique<hurbex::DemoFriends>(names, [&translator](const std::string& key) { return translator.tr(key); });
+        auto demo = std::make_unique<hurbex::DemoFriends>(names, [&translator](const std::string& key) { return translator.tr(key); });
+        fakeNews = [&translator, fake = demo.get()] { fake->receive("aya", translator.tr("friends.demo_aya_3")); };
+        friends = std::move(demo);
     }
 #endif
     nav.setFriendsOffered(friends != nullptr);
@@ -1030,6 +1036,23 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     // Notifications panel (header's bell). The service may change on the scan thread:
     // the panel is refreshed on the UI thread, with a sound when something new arrives.
     hurbex::NotificationsViewModel notesPanel(*app.notifications, *app.library, screens, translator);
+    if (friends) { // the buttons of their notifications
+        notesPanel.setFriendActions({
+            .answerRequest = [&friends](const std::string& id, bool yes) { yes ? friends->accept(id) : friends->decline(id); },
+            .answerInvite =
+                [&screens, &friendsPage](const std::string& id, bool yes) {
+                    if (yes) {
+                        screens.show(hurbex::Screen::Friends); // it says so there when the game is not installed
+                    }
+                    friendsPage->answerInviteOf(id, yes);
+                },
+            .open =
+                [&screens, &friendsPage](const std::string& id, bool chat) {
+                    screens.show(hurbex::Screen::Friends);
+                    friendsPage->openFrom(id, chat);
+                },
+        });
+    }
     notesPanel.bind(*context);
     Rml::ElementDocument* notesDoc = context->LoadDocument(screenFile("notifications.rml"));
     if (notesDoc != nullptr) {
@@ -1050,8 +1073,8 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         }
     });
     int lastUnread = app.notifications->unreadCount();
-    notesPanel.setOnUnread([&nav, &sounds, &lastUnread](int unread) {
-        if (unread > lastUnread) {
+    notesPanel.setOnUnread([&nav, &sounds, &app, &lastUnread](int unread) {
+        if (unread > lastUnread && app.launch->runningGames().empty()) { // nothing rings over a game
             sounds.play("notify/ping.wav");
         }
         lastUnread = unread;
@@ -1175,6 +1198,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     accountActions = makeAccountActions(accounts, dispatcher);
 #endif
     settingsPage.setAccountOffered(accountActions.offered);
+    settingsPage.setFriendsOffered(friends != nullptr);
     hurbex::AccountViewModel accountPage(translator, accountActions);
     settingsPage.bind(*context);
     accountPage.bind(*context); // in the model of the Settings screen: after it
@@ -1453,6 +1477,49 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
 
     // Sleep during a game (GameSleep.h): minimised and memory freed, back when the game ends.
     hurbex::WindowSleep windowSleep(frames.window());
+
+    // Friends: what they do becomes notifications (FriendsNotifier.h). Hurbex minimised: also a
+    // Windows notification, with names only, never the text of a message; nothing during a game.
+    std::vector<hurbex::Notification> lastNews; // what the Windows notification on screen says
+    hurbex::TrayIcon trayIcon([&dispatcher, &windowSleep, &notesPanel, &lastNews] {
+        dispatcher.post([&windowSleep, &notesPanel, &lastNews] {
+            windowSleep.wake();
+            // A request or an invitation is answered by its own button only, never by this click.
+            using Kind = hurbex::NotificationKind;
+            const bool toOpen = lastNews.size() == 1 && lastNews[0].kind != Kind::FriendRequest &&
+                                lastNews[0].kind != Kind::FriendInvite && lastNews[0].kind != Kind::GroupInvite;
+            if (toOpen) {
+                notesPanel.act(hurbex::Notification(lastNews[0]));
+            } else if (!notesPanel.isOpen()) {
+                notesPanel.toggle();
+            }
+        });
+    });
+    std::unique_ptr<hurbex::FriendsNotifier> friendsNotifier;
+    std::unique_ptr<hurbex::Alarm> planAlarm, demoAlarm;
+    if (friends && friendsPage) {
+        friendsPage->setLooking([&windowSleep] { return !windowSleep.minimised(); });
+        friendsNotifier = std::make_unique<hurbex::FriendsNotifier>(*friends, *app.notifications, *app.storage);
+        planAlarm = std::make_unique<hurbex::Alarm>(dispatcher, [&friendsNotifier] { friendsNotifier->check(); });
+        friendsNotifier->setWakeAt([&planAlarm](std::optional<hurbex::Clock::time_point> at) { planAlarm->set(at); });
+        friendsNotifier->setOnNews([&](const std::vector<hurbex::Notification>& news) {
+            if (!windowSleep.minimised() || !app.launch->runningGames().empty() ||
+                !hurbex::settings::readSwitch(settingOf(hurbex::settings::kNotifyWindows), true)) {
+                return; // the panel and its bell are enough
+            }
+            lastNews = news;
+            std::string text = notesPanel.textOf(news[0]);
+            if (news.size() > 1) {
+                text = translator.tr("notes.several");
+                text.replace(text.find("{count}"), 7, std::to_string(news.size()));
+            }
+            trayIcon.notify("Hurbex", text);
+        });
+        friends->onChanged([&friendsNotifier] { friendsNotifier->check(); }); // after the page: a chat on screen is read first
+        friendsNotifier->check();
+        demoAlarm = std::make_unique<hurbex::Alarm>(dispatcher, fakeNews);
+        demoAlarm->set(hurbex::Clock::now() + std::chrono::seconds(20));
+    }
 
     // Controllers (services/gamepad + adapters/gamepad_sdl). The buttons become the keys Hurbex
     // already knows (arrows, Enter, Esc, the menu key), so every screen that works with the
@@ -1771,6 +1838,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
 
     motion.applyClasses(*context); // every document is loaded now
     splash.finish(); // Hurbex is ready: the logo fades out above the first screen
+    bool wasMinimised = false;
     while (running) {
         // power_save = true : la boucle dort tant qu'il ne se passe rien (0 % CPU).
         running = Backend::ProcessEvents(context, &onKeyDown, true);
@@ -1784,9 +1852,17 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         if (windowSleep.minimised()) {
             // Minimised: keep the data and the animations up to date, but draw nothing
             // (no GPU work). The window shown again sends messages: a frame is drawn then.
+            wasMinimised = true;
             context->Update();
             frames.frameSkipped(*context);
             continue;
+        }
+        if (wasMinimised) {
+            wasMinimised = false;
+            trayIcon.hide();
+            if (friendsPage) {
+                friendsPage->refresh(); // a chat left open: its new messages are read now
+            }
         }
         if (sleepPolicy.sleeping()) {
             sleepPolicy.wokenByPlayer(); // shown again by the player during the game

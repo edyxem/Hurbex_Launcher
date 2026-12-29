@@ -1,6 +1,6 @@
 #pragma once
-// A notification of the notifications panel (v1: things Hurbex noticed by itself;
-// invitations and friends come with the social module, v1.1).
+// A notification of the notifications panel: things Hurbex noticed by itself, and what the
+// friends do (v1.1).
 
 #include "hurbex/core/Session.h"
 #include "hurbex/core/Types.h"
@@ -16,6 +16,15 @@ enum class NotificationKind : std::uint8_t {
     UpdateNeeded,  // its store says it must be updated
     BadgeUnlocked, // detail = badge id
     GamepadBatteryLow, // detail = controller name, count = battery percentage
+    // Friends (v1.1). `source` = id of the request, friend or group; detail = their name. Never
+    // the text of a message. The numbers are saved in the database: add new kinds at the end.
+    FriendRequest,
+    FriendAccepted, // the player's own request was accepted
+    FriendMessage,  // count = unread messages
+    GroupMessage,
+    FriendInvite, // game = NAME of the game (a friend may own it on another store)
+    GroupInvite,
+    PlanSoon, // a planned game: game = its name, count = minutes left when it was told
 };
 
 struct Notification {
@@ -26,6 +35,7 @@ struct Notification {
     int count = 1;
     Clock::time_point createdAt{};
     bool read = false;
+    std::string source; // friends only: who it comes from
 };
 
 } // namespace hurbex

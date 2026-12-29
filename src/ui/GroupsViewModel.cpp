@@ -143,7 +143,7 @@ bool GroupsViewModel::bind(Rml::Context& context) {
     on("invite", [this](const Rml::VariantList& args) { invite(number(args)); });
     on("answer", [this](const Rml::VariantList& args) {
         if (args.size() > 1) {
-            answer(number(args), args[1].Get<bool>());
+            answer(openId_, number(args), args[1].Get<bool>());
         }
     });
     on("plan", [this](const Rml::VariantList& args) { planWith(number(args)); });
@@ -161,10 +161,10 @@ bool GroupsViewModel::bind(Rml::Context& context) {
     return true;
 }
 
-const FriendGroup* GroupsViewModel::current() const {
+const FriendGroup* GroupsViewModel::find(const std::string& id) const {
     const auto& all = friends_.state().groups;
-    const auto it = std::ranges::find(all, openId_, &FriendGroup::id);
-    return openId_.empty() || it == all.end() ? nullptr : &*it;
+    const auto it = std::ranges::find(all, id, &FriendGroup::id);
+    return id.empty() || it == all.end() ? nullptr : &*it;
 }
 
 const Friend* GroupsViewModel::friendOf(const FriendId& id) const {
@@ -207,6 +207,17 @@ void GroupsViewModel::startNew() {
     }
 }
 
+void GroupsViewModel::answerNewest(const std::string& group, bool accept) {
+    const FriendGroup* g = find(group);
+    if (g == nullptr) {
+        return;
+    }
+    const auto newest = std::find_if(g->messages.rbegin(), g->messages.rend(), [](const GroupMessage& m) { return waitingInvite(m); });
+    if (newest != g->messages.rend()) {
+        answer(group, newest->id, accept);
+    }
+}
+
 void GroupsViewModel::close() {
     if (!panelOpen()) {
         return;
@@ -235,7 +246,7 @@ void GroupsViewModel::refresh() {
     if (!openId_.empty() && current() == nullptr) {
         close(); // the group is gone
     }
-    if (const FriendGroup* g = current(); g != nullptr && tab_ == "messages" && g->unread > 0) {
+    if (const FriendGroup* g = current(); g != nullptr && tab_ == "messages" && g->unread > 0 && (!looking_ || looking_())) {
         friends_.markGroupRead(openId_); // the player is reading them
     }
     if (creating_) {
@@ -475,12 +486,12 @@ void GroupsViewModel::invite(int index) {
     toast(kit_.text("group_invite_sent", {{"game", game.name}}));
 }
 
-void GroupsViewModel::answer(int message, bool accept) {
-    const FriendGroup* g = current();
+void GroupsViewModel::answer(const std::string& group, std::int64_t message, bool accept) {
+    const FriendGroup* g = find(group);
     if (g == nullptr) {
         return;
     }
-    const auto it = std::ranges::find(g->messages, static_cast<std::int64_t>(message), &GroupMessage::id);
+    const auto it = std::ranges::find(g->messages, message, &GroupMessage::id);
     if (it == g->messages.end() || !waitingInvite(*it)) {
         return;
     }
@@ -489,7 +500,7 @@ void GroupsViewModel::answer(int message, bool accept) {
         toast(kit_.text("not_installed", {{"game", game}})); // the invitation keeps waiting
         return;
     }
-    friends_.answerGroupInvite(openId_, message, accept);
+    friends_.answerGroupInvite(group, message, accept);
     if (accept && play_) {
         play_(game);
     }

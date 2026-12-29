@@ -91,6 +91,11 @@ public:
     void hide();
     void refresh(); // reads IFriends again
     void closePanel();
+    // From a notification; `source` = a friend or a group. The Friends screen is already shown.
+    void openFrom(const std::string& source, bool chat);
+    void answerInviteOf(const std::string& source, bool accept); // the newest invitation waiting
+    // Is Hurbex on screen? A message arriving in an open chat is not read while it is minimised.
+    void setLooking(std::function<bool()> looking);
     [[nodiscard]] bool panelOpen() const { return !openId_.empty(); }
 
     // A card dropped on another one ("live" or "all"): kept in the settings.
@@ -103,7 +108,7 @@ private:
     void ask();
     void sendDraft();
     void join(const FriendId& id);
-    void answer(int message, bool accept);
+    void answer(const FriendId& id, std::int64_t message, bool accept);
     void invite(int index);
     void planWith(int slot);
     void playGame(const std::string& name);
@@ -123,6 +128,7 @@ private:
     GroupsViewModel& groups_;
     IFriendsView* view_ = nullptr;
     std::function<void(bool)> showPanel_;
+    std::function<bool()> looking_;
     std::function<std::optional<Rgb>(const GameId&)> tintOf_;
     std::function<std::string(const GameId&)> play_;
     std::function<void(float, std::function<void()>)> later_;

@@ -117,8 +117,8 @@ void DemoFriends::add(Friend& to, FriendMessage message) {
 }
 
 void DemoFriends::notify() const {
-    if (changed_) {
-        changed_();
+    for (const auto& listener : listeners_) {
+        listener();
     }
 }
 
@@ -161,6 +161,14 @@ void DemoFriends::askSuggested(const FriendId& suggestion) {
 void DemoFriends::send(const FriendId& to, const std::string& text) {
     if (Friend* f = find(to)) {
         add(*f, {.mine = true, .text = text, .at = now_()});
+        notify();
+    }
+}
+
+void DemoFriends::receive(const FriendId& from, const std::string& text) {
+    if (Friend* f = find(from)) {
+        add(*f, {.text = text, .at = now_()});
+        ++f->unread;
         notify();
     }
 }

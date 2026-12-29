@@ -53,6 +53,9 @@ constexpr std::array kMigrations = {
             detail TEXT NOT NULL DEFAULT '', count INTEGER NOT NULL DEFAULT 1,
             created_ms INTEGER NOT NULL, read INTEGER NOT NULL DEFAULT 0);
         CREATE INDEX notifications_created ON notifications(created_ms);)sql"},
+    // v4 (December 2026, v1.1): who a notification comes from (friend, group).
+    Migration{4, R"sql(
+        ALTER TABLE notifications ADD COLUMN source TEXT NOT NULL DEFAULT '';)sql"},
 };
 
 std::int64_t toMs(Clock::time_point t) {
@@ -414,10 +417,10 @@ std::vector<GameId> SqliteStorage::gamesInCollection(std::int64_t collectionId) 
 
 std::int64_t SqliteStorage::addNotification(const Notification& n) {
     std::scoped_lock lock(mutex_);
-    Statement s(db_.get(), "INSERT INTO notifications (kind, game_id, detail, count, created_ms, read) "
-                           "VALUES (?1, ?2, ?3, ?4, ?5, ?6)");
+    Statement s(db_.get(), "INSERT INTO notifications (kind, game_id, detail, count, created_ms, read, source) "
+                           "VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)");
     s.bind(1, static_cast<std::int64_t>(n.kind)).bind(2, n.game).bind(3, n.detail);
-    s.bind(4, std::int64_t{n.count}).bind(5, toMs(n.createdAt)).bind(6, std::int64_t{n.read});
+    s.bind(4, std::int64_t{n.count}).bind(5, toMs(n.createdAt)).bind(6, std::int64_t{n.read}).bind(7, n.source);
     s.step();
     return sqlite3_last_insert_rowid(db_.get());
 }
@@ -425,16 +428,16 @@ std::int64_t SqliteStorage::addNotification(const Notification& n) {
 void SqliteStorage::updateNotification(const Notification& n) {
     std::scoped_lock lock(mutex_);
     Statement s(db_.get(), "UPDATE notifications SET kind = ?2, game_id = ?3, detail = ?4, count = ?5, "
-                           "created_ms = ?6, read = ?7 WHERE id = ?1");
+                           "created_ms = ?6, read = ?7, source = ?8 WHERE id = ?1");
     s.bind(1, n.id).bind(2, static_cast<std::int64_t>(n.kind)).bind(3, n.game).bind(4, n.detail);
-    s.bind(5, std::int64_t{n.count}).bind(6, toMs(n.createdAt)).bind(7, std::int64_t{n.read});
+    s.bind(5, std::int64_t{n.count}).bind(6, toMs(n.createdAt)).bind(7, std::int64_t{n.read}).bind(8, n.source);
     s.step();
 }
 
 std::vector<Notification> SqliteStorage::notifications(std::size_t limit) {
     std::scoped_lock lock(mutex_);
     std::vector<Notification> out;
-    Statement s(db_.get(), "SELECT id, kind, game_id, detail, count, created_ms, read FROM notifications "
+    Statement s(db_.get(), "SELECT id, kind, game_id, detail, count, created_ms, read, source FROM notifications "
                            "ORDER BY created_ms DESC, id DESC LIMIT ?1");
     s.bind(1, static_cast<std::int64_t>(limit));
     while (s.step()) {
@@ -446,6 +449,7 @@ std::vector<Notification> SqliteStorage::notifications(std::size_t limit) {
         n.count = static_cast<int>(s.integer(4));
         n.createdAt = fromMs(s.integer(5));
         n.read = s.integer(6) != 0;
+        n.source = s.text(7);
         out.push_back(std::move(n));
     }
     return out;

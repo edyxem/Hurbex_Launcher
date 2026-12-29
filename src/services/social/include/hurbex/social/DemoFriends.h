@@ -20,7 +20,9 @@ public:
     DemoFriends(const std::vector<std::string>& games, const Translate& tr, Now now = Clock::now);
 
     [[nodiscard]] const FriendsState& state() const override { return state_; }
-    void setOnChanged(std::function<void()> listener) override { changed_ = std::move(listener); }
+    void onChanged(std::function<void()> listener) override { listeners_.push_back(std::move(listener)); }
+    // Pretends that this friend writes (the demo then shows a notification).
+    void receive(const FriendId& from, const std::string& text);
 
     void ask(const std::string& name) override;
     void accept(const FriendId& request) override;
@@ -52,7 +54,7 @@ private:
     void notify() const;
 
     FriendsState state_;
-    std::function<void()> changed_;
+    std::vector<std::function<void()>> listeners_;
     Now now_;
     std::string thanks_; // what a new friend writes
     std::int64_t nextMessage_ = 1;

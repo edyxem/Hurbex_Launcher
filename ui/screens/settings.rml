@@ -124,6 +124,10 @@
                     <div class="grow"><div>settings.sounds</div><div class="muted small">settings.sounds_help</div></div>
                     <span class="switch" data-class-on="sounds"><span class="knob"></span></span>
                 </div>
+                <div class="switch-row" data-if="friends_offered" data-event-click="toggle('notify_windows')">
+                    <div class="grow"><div>settings.notify_windows</div><div class="muted small">settings.notify_windows_help</div></div>
+                    <span class="switch" data-class-on="notify_windows"><span class="knob"></span></span>
+                </div>
                 <!-- Menu music switch and volume slider: put aside by the owner (2026-12-14), kept here
                      to come back later. The music no longer plays (settings::kMenuMusicOffered).
                 <div class="switch-row" data-event-click="toggle('music')">

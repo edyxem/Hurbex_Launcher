@@ -1,0 +1,167 @@
+#include "hurbex/notifications/FriendsNotifier.h"
+
+#include <algorithm>
+#include <map>
+#include <ranges>
+#include <sstream>
+#include <utility>
+
+namespace hurbex {
+namespace {
+
+constexpr const char* kToldKey = "friends.told"; // one key per line
+
+// Everything to tell now, each with a key that says WHICH event it is: the same message never
+// gives two notifications, a new message of the same friend gives another key.
+using Wanted = std::map<std::string, Notification>;
+
+std::string keyOf(const char* what, const std::string& source, std::int64_t number = 0) {
+    return std::string(what) + "|" + source + "|" + std::to_string(number);
+}
+
+// The same reading for a friend (FriendMessage, `mine`) and a group (GroupMessage, `from`).
+bool fromMe(const FriendMessage& m) { return m.mine; }
+bool fromMe(const GroupMessage& m) { return m.from.empty(); }
+
+template <typename Conversation>
+void addConversation(Wanted& wanted, const Conversation& c, NotificationKind messageKind, NotificationKind inviteKind) {
+    // Invitations are told apart from messages: only the texts are counted among the unread ones.
+    int left = c.unread;
+    int texts = 0;
+    std::int64_t lastText = 0;
+    bool invited = false;
+    for (const auto& m : c.messages | std::views::reverse) {
+        if (fromMe(m)) {
+            continue;
+        }
+        if (left > 0) {
+            --left;
+            if (m.inviteGame.empty()) {
+                ++texts;
+                lastText = std::max(lastText, m.id);
+            }
+        }
+        if (!invited && !m.inviteGame.empty() && m.answer == FriendMessage::Answer::Waiting) {
+            invited = true; // the newest one only
+            wanted[keyOf("invite", c.id, m.id)] = {.kind = inviteKind, .game = m.inviteGame, .detail = c.name, .source = c.id};
+        }
+    }
+    if (texts > 0) {
+        wanted[keyOf("message", c.id, lastText)] = {.kind = messageKind, .detail = c.name, .count = texts, .source = c.id};
+    }
+}
+
+Wanted wantedNow(const FriendsState& s, Clock::time_point now) {
+    Wanted wanted;
+    for (const auto& r : s.requests) {
+        wanted[keyOf("request", r.id)] = {.kind = NotificationKind::FriendRequest, .detail = r.name, .source = r.id};
+    }
+    for (const auto& f : s.friends) {
+        addConversation(wanted, f, NotificationKind::FriendMessage, NotificationKind::FriendInvite);
+    }
+    for (const auto& g : s.groups) {
+        addConversation(wanted, g, NotificationKind::GroupMessage, NotificationKind::GroupInvite);
+    }
+    for (const auto& p : s.plans) {
+        const auto left = p.at - now;
+        if (left > Clock::duration::zero() && left <= FriendsNotifier::kReminder) {
+            wanted[keyOf("plan", p.with, Clock::to_time_t(p.at))] = {
+                .kind = NotificationKind::PlanSoon, .game = p.game, .detail = p.withName,
+                .count = static_cast<int>(std::chrono::ceil<std::chrono::minutes>(left).count()), .source = p.with};
+        }
+    }
+    return wanted;
+}
+
+// A request the player sent, remembered until it is answered: by id, and by name because the
+// friend may come back with another id.
+std::pair<std::string, std::string> sentKeys(const std::string& id, const std::string& name) {
+    return {keyOf("sent", id), keyOf("sent-name", name)};
+}
+
+// The kinds that go away once dealt with. An accepted request is only good news: it stays.
+bool goesAway(NotificationKind kind) {
+    switch (kind) {
+    case NotificationKind::FriendRequest:
+    case NotificationKind::FriendMessage:
+    case NotificationKind::GroupMessage:
+    case NotificationKind::FriendInvite:
+    case NotificationKind::GroupInvite:
+    case NotificationKind::PlanSoon: return true;
+    default: return false;
+    }
+}
+
+} // namespace
+
+FriendsNotifier::FriendsNotifier(IFriends& friends, NotificationService& notifications, IStorage& storage, Now now)
+    : friends_(friends), notifications_(notifications), storage_(storage), now_(std::move(now)) {
+    std::istringstream lines(storage_.setting(kToldKey).value_or(""));
+    for (std::string line; std::getline(lines, line);) {
+        told_.insert(line);
+    }
+}
+
+void FriendsNotifier::check() {
+    const auto now = now_();
+    const FriendsState& s = friends_.state();
+    const Wanted wanted = wantedNow(s, now);
+
+    std::set<std::string> keys;
+    std::vector<Notification> news;
+    for (const auto& [key, notification] : wanted) {
+        keys.insert(key);
+        if (!told_.contains(key)) {
+            news.push_back(notification);
+        }
+    }
+    for (const auto& r : s.sent) {
+        const auto [byId, byName] = sentKeys(r.id, r.name);
+        keys.insert({byId, byName});
+    }
+    for (const auto& f : s.friends) {
+        const auto [byId, byName] = sentKeys(f.id, f.name);
+        const bool asked = told_.contains(byId) || told_.contains(byName);
+        if (asked && !keys.contains(byId) && !keys.contains(byName)) {
+            news.push_back({.kind = NotificationKind::FriendAccepted, .detail = f.name, .source = f.id});
+        }
+    }
+
+    if (keys != told_) {
+        told_ = std::move(keys);
+        std::string lines;
+        for (const auto& key : told_) {
+            lines += key + "\n";
+        }
+        storage_.setSetting(kToldKey, lines);
+        // Dealt with since: the notification has nothing to say any more.
+        for (const auto& n : notifications_.latest(200)) {
+            const bool stillThere = std::ranges::any_of(wanted, [&](const auto& w) {
+                return w.second.kind == n.kind && w.second.source == n.source;
+            });
+            if (goesAway(n.kind) && !stillThere) {
+                notifications_.remove(n.id);
+            }
+        }
+        for (const auto& n : news) {
+            notifications_.add(n);
+        }
+    }
+
+    if (wakeAt_) { // the next reminder, or the start of a game already reminded
+        std::optional<Clock::time_point> next;
+        for (const auto& p : s.plans) {
+            for (const auto at : {p.at - kReminder, p.at}) {
+                if (at > now && (!next || at < *next)) {
+                    next = at;
+                }
+            }
+        }
+        wakeAt_(next);
+    }
+    if (onNews_ && !news.empty()) {
+        onNews_(news);
+    }
+}
+
+} // namespace hurbex

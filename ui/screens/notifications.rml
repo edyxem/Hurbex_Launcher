@@ -6,7 +6,7 @@
     <link type="text/rcss" href="../styles/notifications.rcss"/>
 </head>
 <!-- Notifications panel (mockup screen Notifications). Data: NotificationsViewModel ("notes").
-     v1: what Hurbex noticed by itself; invitations and friends come with the social module (v1.1). -->
+     What Hurbex noticed by itself, and what the friends do (their filters: only with friends). -->
 <body id="notes-doc" data-model="notes" data-event-keydown="key(ev.key_identifier)">
     <div id="backdrop" data-event-click="close()"></div>
     <div id="panel">
@@ -18,6 +18,8 @@
         </div>
         <div class="segmented">
             <span data-class-active="filter == 'all'" data-event-click="set_filter('all')">notes.all</span>
+            <span data-if="friends" data-class-active="filter == 'invites'" data-event-click="set_filter('invites')">notes.invites</span>
+            <span data-if="friends" data-class-active="filter == 'friends'" data-event-click="set_filter('friends')">notes.friends</span>
             <span data-class-active="filter == 'games'" data-event-click="set_filter('games')">notes.games</span>
             <span data-class-active="filter == 'system'" data-event-click="set_filter('system')">notes.system</span>
         </div>
@@ -35,6 +37,7 @@
                     <div>{{ n.text }}</div>
                     <div class="muted small">{{ n.when }}</div>
                     <span class="button ghost small" data-if="n.action != ''" data-event-click="action(i)">{{ n.action }}</span>
+                    <span class="button ghost small quiet" data-if="n.refuse != ''" data-event-click="refuse(i)">{{ n.refuse }}</span>
                 </div>
                 <span class="remove" data-event-click="remove(i)"><span class="icon alone i-close"></span></span>
             </div>

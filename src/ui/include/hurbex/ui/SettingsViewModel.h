@@ -77,6 +77,7 @@ public:
     void showSection(const Rml::String& name);
     // Is there an Account section? (AccountViewModel; not without the social module)
     void setAccountOffered(bool offered) { accountOffered_ = offered; }
+    void setFriendsOffered(bool offered) { friendsOffered_ = offered; } // the switch of their notifications
     // The version of this Hurbex ("1.0.0"), shown under the update switch.
     void setVersion(const Rml::String& version) { version_ = version; }
     // The new version of Hurbex offered in Settings > About (same states as NavViewModel::
@@ -109,7 +110,7 @@ private:
 
     Rml::String section_ = "library", animations_ = "full", size_ = "auto", language_ = "fr", platforms_, status_;
     bool launchScreen_ = true;
-    bool accountOffered_ = false;
+    bool accountOffered_ = false, friendsOffered_ = false, notifyWindows_ = true;
     bool eraseConfirm_ = false, eraseCopies_ = false; // the confirmation box of "Delete all my data"
     // "See the welcome screen again" is a test tool: only in the debug build.
 #ifdef NDEBUG

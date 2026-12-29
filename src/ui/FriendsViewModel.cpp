@@ -229,14 +229,14 @@ bool FriendsViewModel::bind(Rml::Context& context) {
     on("join", [this](const Rml::VariantList& args) { join(argument(args)); });
     on("answer", [this](const Rml::VariantList& args) {
         if (args.size() > 1) {
-            answer(args[0].Get<int>(0), args[1].Get<bool>());
+            answer(openId_, args[0].Get<int>(0), args[1].Get<bool>());
         }
     });
     on("invite", [this](const Rml::VariantList& args) { invite(args.empty() ? -1 : args[0].Get<int>(-1)); });
     on("plan", [this](const Rml::VariantList& args) { planWith(args.empty() ? -1 : args[0].Get<int>(-1)); });
 
     model_ = ctor.GetModelHandle();
-    friends_.setOnChanged([this] { refresh(); });
+    friends_.onChanged([this] { refresh(); });
     refresh();
     return true;
 }
@@ -276,7 +276,7 @@ void FriendsViewModel::refresh() {
     if (panelOpen() && find(openId_) == nullptr) {
         closePanel(); // this friend is gone
     }
-    if (panelOpen() && tab_ == "messages") {
+    if (panelOpen() && tab_ == "messages" && (!looking_ || looking_())) {
         if (const Friend* f = find(openId_); f != nullptr && f->unread > 0) {
             friends_.markRead(openId_); // the player is reading them
         }
@@ -513,6 +513,33 @@ void FriendsViewModel::open(const FriendId& id, const Rml::String& tab) {
     openTab(tab == "messages" ? "messages" : "profile");
 }
 
+void FriendsViewModel::openFrom(const std::string& source, bool chat) {
+    if (find(source) != nullptr) {
+        groups_.close();
+        open(source, chat ? "messages" : "profile");
+    } else {
+        closePanel();
+        groups_.open(source); // it opens its chat by itself when there is something to read
+    }
+}
+
+void FriendsViewModel::answerInviteOf(const std::string& source, bool accept) {
+    const Friend* f = find(source);
+    if (f == nullptr) {
+        groups_.answerNewest(source, accept);
+        return;
+    }
+    const auto newest = std::find_if(f->messages.rbegin(), f->messages.rend(), [](const FriendMessage& m) { return waitingInvite(m); });
+    if (newest != f->messages.rend()) {
+        answer(source, newest->id, accept);
+    }
+}
+
+void FriendsViewModel::setLooking(std::function<bool()> looking) {
+    looking_ = looking;
+    groups_.setLooking(std::move(looking));
+}
+
 void FriendsViewModel::openTab(const Rml::String& tab) {
     tab_ = tab;
     refresh(); // also marks the messages as read
@@ -601,12 +628,12 @@ void FriendsViewModel::join(const FriendId& id) {
     playGame(game);
 }
 
-void FriendsViewModel::answer(int message, bool accept) {
-    const Friend* f = find(openId_);
+void FriendsViewModel::answer(const FriendId& id, std::int64_t message, bool accept) {
+    const Friend* f = find(id);
     if (f == nullptr) {
         return;
     }
-    const auto it = std::ranges::find(f->messages, static_cast<std::int64_t>(message), &FriendMessage::id);
+    const auto it = std::ranges::find(f->messages, message, &FriendMessage::id);
     if (it == f->messages.end() || !waitingInvite(*it)) {
         return;
     }
@@ -615,7 +642,7 @@ void FriendsViewModel::answer(int message, bool accept) {
         toast(kit_.text("not_installed", {{"game", game}})); // the invitation keeps waiting
         return;
     }
-    friends_.answerInvite(openId_, message, accept);
+    friends_.answerInvite(id, message, accept);
     if (accept) {
         playGame(game);
     }

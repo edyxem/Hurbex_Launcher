@@ -33,7 +33,7 @@ TEST_CASE("Demo friends: the ones of the mockup, playing games of the library") 
 TEST_CASE("Demo friends: a request accepted makes a friend, a declined one goes away") {
     DemoFriends friends = make();
     int changes = 0;
-    friends.setOnChanged([&changes] { ++changes; });
+    friends.onChanged([&changes] { ++changes; });
     friends.accept("noah");
     REQUIRE(friends.state().friends.size() == 6);
     CHECK(friends.state().friends.back().name == "Noah P.");

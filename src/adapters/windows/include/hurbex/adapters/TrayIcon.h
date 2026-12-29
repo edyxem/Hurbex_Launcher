@@ -1,22 +1,32 @@
 #pragma once
-// Icône dans la barre des tâches (F-NO-02/03) : clic = ouvrir, clic droit = menu
-// (profil, 3 derniers jeux, « launchers ouverts pour rien », Amis, Notifications,
-// Hors ligne, Paramètres, Quitter). Le menu est dessiné par RmlUi. (Semaine 6)
+// Hurbex's icon near the clock, used to show a Windows notification while Hurbex is minimised
+// (F-NO-04). The icon appears with the notification and stays until hide(), so a player who
+// missed it still sees that something is waiting. Its menu (F-NO-03) comes later.
+// UI thread only: Windows sends the clicks to the thread that made the icon.
+
+#include <functional>
+#include <string>
 
 namespace hurbex {
 
 class TrayIcon {
 public:
-    explicit TrayIcon(void* windowHandle); // HWND de la fenêtre Hurbex
+    explicit TrayIcon(std::function<void()> onClick); // a click on the icon or on the notification
     ~TrayIcon();
     TrayIcon(const TrayIcon&) = delete;
     TrayIcon& operator=(const TrayIcon&) = delete;
 
-    void show();
+    // Texts in UTF-8. No sound (Hurbex plays its own), and nothing during Windows' quiet hours.
+    void notify(const std::string& title, const std::string& text);
     void hide();
 
 private:
-    void* hwnd_ = nullptr;
+    bool show();
+
+    std::function<void()> onClick_;
+    void* window_ = nullptr; // HWND, never visible: receives the clicks
+    void* small_ = nullptr;  // HICON
+    void* large_ = nullptr;  // HICON
     bool visible_ = false;
 };
 

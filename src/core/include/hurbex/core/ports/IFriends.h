@@ -15,8 +15,9 @@ public:
     virtual ~IFriends() = default;
 
     [[nodiscard]] virtual const FriendsState& state() const = 0;
-    // Called on the UI thread each time state() changed, also after the player's own actions.
-    virtual void setOnChanged(std::function<void()> listener) = 0;
+    // Adds a listener, called on the UI thread each time state() changed, also after the player's
+    // own actions. The listeners are called in the order they came.
+    virtual void onChanged(std::function<void()> listener) = 0;
 
     // Friend requests.
     virtual void ask(const std::string& name) = 0;

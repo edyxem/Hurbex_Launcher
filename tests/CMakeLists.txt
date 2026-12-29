@@ -63,7 +63,7 @@ add_executable(hurbex_tests
 )
 target_include_directories(hurbex_tests PRIVATE fakes)
 if(HURBEX_WITH_SOCIAL)
-    target_sources(hurbex_tests PRIVATE test_account.cpp test_demo_friends.cpp)
+    target_sources(hurbex_tests PRIVATE test_account.cpp test_demo_friends.cpp test_friends_notifier.cpp)
     target_link_libraries(hurbex_tests PRIVATE hurbex_social)
 endif()
 # The version and the changelogs of the project, for this file only: a new version number then

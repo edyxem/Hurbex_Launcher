@@ -55,6 +55,8 @@ bool SettingsViewModel::bind(Rml::Context& context) {
     ctor.Bind("update_check", &updateCheck_);
     ctor.Bind("app_version", &version_);
     ctor.Bind("account_offered", &accountOffered_);
+    ctor.Bind("friends_offered", &friendsOffered_);
+    ctor.Bind("notify_windows", &notifyWindows_);
     ctor.Bind("update_version", &updateVersion_);
     ctor.Bind("update_state", &updateState_);
     ctor.BindEventCallback("update_install", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
@@ -151,6 +153,7 @@ void SettingsViewModel::refresh() {
     homeBackdrop_ = readSwitch(storage_.setting(key(kHomeBackdrop)), true);
     volume_ = readVolume(storage_.setting(key(kVolume)));
     language_ = readLanguage(storage_.setting(key(kLanguage)), tr_.tr("app.locale"));
+    notifyWindows_ = readSwitch(storage_.setting(key(kNotifyWindows)), true);
     sleep_ = readSwitch(storage_.setting(key(kSleep)), true);
     closeLauncher_ = readSwitch(storage_.setting(key(kCloseLauncher)), true);
     launchScreen_ = readSwitch(storage_.setting(key(kLaunchScreen)), true);
@@ -245,6 +248,8 @@ void SettingsViewModel::onSwitch(Rml::DataModelHandle, Rml::Event&, const Rml::V
         if (actions_.applyHomeBackdrop) {
             actions_.applyHomeBackdrop(homeBackdrop_);
         }
+    } else if (name == "notify_windows") {
+        flip(notifyWindows_, kNotifyWindows); // read at each notification by src/app
     } else if (name == "sleep") {
         flip(sleep_, kSleep);
         if (actions_.applySleep) {

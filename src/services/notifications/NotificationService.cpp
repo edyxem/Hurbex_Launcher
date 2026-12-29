@@ -61,6 +61,13 @@ void NotificationService::add(Notification n) {
                 }
             }
         }
+        if (!n.source.empty()) { // friends: one line per person, the newest
+            for (const auto& previous : storage_.notifications(200)) {
+                if (previous.kind == n.kind && previous.source == n.source) {
+                    storage_.deleteNotification(previous.id);
+                }
+            }
+        }
         if (n.id == 0) {
             storage_.addNotification(n);
         }
