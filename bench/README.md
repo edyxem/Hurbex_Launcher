@@ -107,10 +107,9 @@ Tried without a measurable gain (2026-12-15): a third swap-chain buffer (it soft
 30 fps but adds dropped frames once the frame is fast enough).
 
 To find what costs, measure the GPU time of a frame, not the frame rate (which other programs
-disturb): D3D11 timestamp queries around `context->Render()` in the backend (start them after `Clear`: before it, the GPU waits for the
-screen), then remove one
-element at a time from the copies of `ui/` next to `hurbex.exe` (they are read at start-up, no
-build needed).
+disturb): D3D11 timestamp queries around `context->Render()` in the backend (start them after
+`Clear`: before it, the GPU waits for the screen), then remove one element at a time from the
+copies of `ui/` next to `hurbex.exe` (they are read at start-up, no build needed).
 
 ## Tools for deeper analysis
 
