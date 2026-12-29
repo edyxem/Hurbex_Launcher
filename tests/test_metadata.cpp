@@ -715,3 +715,55 @@ TEST_CASE("Metadata: HTML codes of the translations are put back as characters")
     REQUIRE(m.has_value());
     CHECK(m->description == "Une aventure d'un robot");
 }
+
+TEST_CASE("Metadata: the picture of another game, kept by an older version, is replaced once", "[cover]") {
+    // The real case: the local folder "GTA VI" had the cover and the banner of the mod "GTA: Underground".
+    Wired w;
+    Game game;
+    game.id = "local:D:/GTA VI/game.exe";
+    game.platform = PlatformId::Local;
+    game.platformGameId = "D:/GTA VI/game.exe";
+    game.name = "GTA VI";
+    const std::string url = kEndpoint + "?name=GTA%20VI&platform=local&id=" + urlEncode(game.platformGameId) + "&lang=en";
+    const std::string cdn = "https://cdn2.steamgriddb.com/";
+    const auto page = [&](const std::string& cover, const std::string& banner) {
+        return R"({"cover":")" + cdn + cover + R"(","banner":")" + cdn + banner + R"("})";
+    };
+    w.dir.write("mod.png", "MOD");
+    REQUIRE(w.covers.importOnlineCover(game.id, w.dir.path() / "mod.png"));
+    REQUIRE(w.covers.importBanner(game.id, w.dir.path() / "mod.png"));
+    w.storage.settings["metadata.v5." + game.id] = page("mod.png", "mod-hero.png");
+
+    SECTION("the right pictures replace the wrong ones") {
+        w.network.answers[url] = {200, page("six.png", "six-hero.png")};
+        w.network.answers[cdn + "six.png"] = {200, "SIX"};
+        w.network.answers[cdn + "six-hero.png"] = {200, "SIX HERO"};
+        w.service.fetch(game, [](bool changed) { CHECK(changed); });
+        CHECK(content(w.covers.cover(game.id)) == "SIX");
+        CHECK(content(w.covers.banner(game.id)) == "SIX HERO");
+        const auto asked = w.network.asked.size();
+        w.service.fetch(game, [](bool) {});
+        CHECK(w.network.asked.size() == asked); // once
+    }
+    SECTION("the connection drops: the wrong cover is replaced at the next scan") {
+        w.network.answers[url] = {200, page("six.png", "mod-hero.png")};
+        w.service.fetch(game, [](bool) {});
+        CHECK(content(w.covers.cover(game.id)) == "MOD");
+        w.network.answers[cdn + "six.png"] = {200, "SIX"};
+        w.service.fetch(game, [](bool) {});
+        CHECK(content(w.covers.cover(game.id)) == "SIX");
+    }
+    SECTION("the server finds nothing (or its picture service is down): what is there stays") {
+        w.network.answers[url] = {200, R"({"cover":null,"banner":null})"};
+        w.service.fetch(game, [](bool) {});
+        CHECK(content(w.covers.cover(game.id)) == "MOD");
+    }
+    SECTION("a cover chosen by the player stays on screen") {
+        w.dir.write("mine.png", "MINE");
+        REQUIRE(w.covers.importCover(game.id, w.dir.path() / "mine.png"));
+        w.network.answers[url] = {200, page("six.png", "mod-hero.png")};
+        w.network.answers[cdn + "six.png"] = {200, "SIX"};
+        w.service.fetch(game, [](bool) {});
+        CHECK(content(w.covers.cover(game.id)) == "MINE");
+    }
+}

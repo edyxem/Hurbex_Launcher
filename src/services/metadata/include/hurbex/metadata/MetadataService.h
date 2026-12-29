@@ -3,7 +3,7 @@
 // Supabase function "metadata" that KEEPS THE API KEYS (supabase/functions/metadata). Hurbex
 // only sends the public "anon" key of the project.
 //
-// For each game: asked once (the answer is kept in the database as "metadata.v5.<id>", even
+// For each game: asked once (the answer is kept in the database as "metadata.v6.<id>", even
 // when nothing was found): description and genres (IGDB), a cover and a banner (SteamGridDB).
 // The cover is downloaded and handed to `saveCover` (CoverService::importOnlineCover, wired by
 // src/app) only when the game has no online cover yet; a cover chosen by the player is kept
@@ -11,7 +11,7 @@
 // `saveBanner`. Network errors are not kept:
 // the next scan asks again. When the page arrived but the picture did not (the connection
 // dropped, the image server was down), the picture alone is asked again at the next scan.
-// Older answers (versions 4 and 3) stay readable until the game is asked again.
+// Older answers (versions 5 and 4) stay readable until the game is asked again.
 // A description not in the player's language is translated by the function (MyMemory); when the
 // translation failed (its daily quota), the page is kept but asked again at the next scan.
 // The language of each kept page is noted ("metadata.lang.<id>"): after the player changes the
@@ -93,13 +93,14 @@ public:
     // database: call it when the screen needs it, not in a loop.
     [[nodiscard]] std::optional<GameMetadata> cached(const GameId& id);
 
-    // Version 5: version 4 could match another game with the same start of name ("Minecraft" ->
-    // "Minecraft Dungeons II"), a bundle, or version notes: asked again once. Version 4 had no
-    // banner before it, version 3 no proper name nor French text. cached() still reads the older
-    // answers meanwhile, newest first.
-    [[nodiscard]] static std::string cacheKey(const GameId& id) { return "metadata.v5." + id; }
+    // Version 6: version 5 could give the cover of another game to a folder with a short name
+    // ("GTA VI" -> the mod "GTA: Underground"): asked again once, and an online picture that is no
+    // longer the right one is replaced (see fetch). Version 4 could match another game with the
+    // same start of name, a bundle, or version notes. cached() still reads the older answers
+    // meanwhile, newest first.
+    [[nodiscard]] static std::string cacheKey(const GameId& id) { return "metadata.v6." + id; }
     [[nodiscard]] static std::array<std::string, 2> previousCacheKeys(const GameId& id) {
-        return {"metadata.v4." + id, "metadata.v3." + id};
+        return {"metadata.v5." + id, "metadata.v4." + id};
     }
     // The language ("en", "fr") the kept page was asked in. Missing (pages kept before this
     // note existed): taken as the current language, nothing is asked again.
@@ -118,11 +119,11 @@ public:
 private:
     enum class Picture { Cover, Banner };
     // Downloads one picture and hands it to saveCover / saveBanner. then(changed) is called once:
-    // changed = `changedBefore` or the picture was saved.
-    void download(const Game& game, Picture kind, const std::string& url, bool changedBefore,
+    // changed = `changedBefore` or the picture was saved. `replace`: also when the game has one.
+    void download(const Game& game, Picture kind, const std::string& url, bool replace, bool changedBefore,
                   std::function<void(bool)> then);
-    // Is this picture still wanted (an address, and the game has none yet)?
-    [[nodiscard]] bool wanted(const Game& game, Picture kind, const std::string& url) const;
+    // Is this picture still wanted (an address, and the game has none yet or a wrong one to replace)?
+    [[nodiscard]] bool wanted(const Game& game, Picture kind, const std::string& url, bool replace) const;
 
     INetwork& network_;
     IStorage& storage_;

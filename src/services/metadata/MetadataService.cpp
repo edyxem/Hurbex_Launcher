@@ -211,13 +211,13 @@ std::optional<GameMetadata> MetadataService::cached(const GameId& id) {
     return text ? parseMetadata(*text) : std::nullopt;
 }
 
-bool MetadataService::wanted(const Game& game, Picture kind, const std::string& url) const {
+bool MetadataService::wanted(const Game& game, Picture kind, const std::string& url, bool replace) const {
     if (url.empty()) {
         return false;
     }
     const auto& has = kind == Picture::Cover ? links_.hasCover : links_.hasBanner;
     const auto& save = kind == Picture::Cover ? links_.saveCover : links_.saveBanner;
-    return save && !(has && has(game.id));
+    return save && (replace || !(has && has(game.id)));
 }
 
 void MetadataService::fetch(const Game& game, std::function<void(bool)> done) {
@@ -233,26 +233,29 @@ void MetadataService::fetch(const Game& game, std::function<void(bool)> done) {
     if (kept.has_value() && !otherLanguage && !(keptPage && keptPage->translationPending)) {
         // Already asked. Only a picture that could not be downloaded last time is asked again,
         // and, once, a cover the PC lost (kept page with a cover address, no online cover).
+        // An address noted for a retry was wanted: it also replaces the wrong picture still there.
         std::string coverRetry = storage_.setting(coverRetryKey(game.id)).value_or("");
+        const bool replaceCover = !coverRetry.empty();
         if (coverRetry.empty() && keptPage && !storage_.setting(coverCheckedKey(game.id)).has_value()) {
             coverRetry = keptPage->coverUrl;
         }
         storage_.setSetting(coverCheckedKey(game.id), "1");
         std::string bannerRetry = storage_.setting(bannerRetryKey(game.id)).value_or("");
+        const bool replaceBanner = !bannerRetry.empty();
         if (bannerRetry.empty() && keptPage && !storage_.setting(bannerCheckedKey(game.id)).has_value()) {
             bannerRetry = keptPage->bannerUrl;
         }
         storage_.setSetting(bannerCheckedKey(game.id), "1");
-        const bool banner = wanted(game, Picture::Banner, bannerRetry);
-        auto afterCover = [this, game, banner, bannerRetry, done = std::move(done)](bool changed) mutable {
+        const bool banner = wanted(game, Picture::Banner, bannerRetry, replaceBanner);
+        auto afterCover = [this, game, banner, bannerRetry, replaceBanner, done = std::move(done)](bool changed) mutable {
             if (banner) {
-                download(game, Picture::Banner, bannerRetry, changed, std::move(done));
+                download(game, Picture::Banner, bannerRetry, replaceBanner, changed, std::move(done));
             } else {
                 done(changed);
             }
         };
-        if (wanted(game, Picture::Cover, coverRetry)) {
-            download(game, Picture::Cover, coverRetry, false, std::move(afterCover));
+        if (wanted(game, Picture::Cover, coverRetry, replaceCover)) {
+            download(game, Picture::Cover, coverRetry, replaceCover, false, std::move(afterCover));
         } else {
             afterCover(false);
         }
@@ -268,6 +271,14 @@ void MetadataService::fetch(const Game& game, std::function<void(bool)> done) {
             return;
         }
         const auto meta = parseMetadata(r.body);
+        // Asked again because the matching rules changed (cacheKey): another address now means that
+        // the picture kept was another game's. Not for Steam games, found by their number: there,
+        // only the order of the pictures may have changed. No address: the old picture stays (the
+        // picture service may only be down).
+        const bool newRules = game.platform != PlatformId::Steam && !storage_.setting(cacheKey(game.id)).has_value();
+        const auto older = newRules ? cached(game.id) : std::nullopt;
+        const bool replaceCover = older && meta && older->coverUrl != meta->coverUrl;
+        const bool replaceBanner = older && meta && older->bannerUrl != meta->bannerUrl;
         storage_.setSetting(cacheKey(game.id), r.body); // asked: not again, even when nothing was found
         storage_.setSetting(languageKey(game.id), links_.language);
         storage_.setSetting(coverCheckedKey(game.id), "1");
@@ -278,24 +289,24 @@ void MetadataService::fetch(const Game& game, std::function<void(bool)> done) {
         }
         // The page (description, genres) is new; then the cover, then the banner, one after the other.
         const std::string bannerUrl = meta->bannerUrl;
-        auto afterCover = [this, game, bannerUrl, done = std::move(done)](bool changed) mutable {
-            if (wanted(game, Picture::Banner, bannerUrl)) {
-                download(game, Picture::Banner, bannerUrl, changed, std::move(done));
+        auto afterCover = [this, game, bannerUrl, replaceBanner, done = std::move(done)](bool changed) mutable {
+            if (wanted(game, Picture::Banner, bannerUrl, replaceBanner)) {
+                download(game, Picture::Banner, bannerUrl, replaceBanner, changed, std::move(done));
             } else {
                 done(changed);
             }
         };
-        if (wanted(game, Picture::Cover, meta->coverUrl)) {
-            download(game, Picture::Cover, meta->coverUrl, true, std::move(afterCover));
+        if (wanted(game, Picture::Cover, meta->coverUrl, replaceCover)) {
+            download(game, Picture::Cover, meta->coverUrl, replaceCover, true, std::move(afterCover));
         } else {
             afterCover(true);
         }
     });
 }
 
-void MetadataService::download(const Game& game, Picture kind, const std::string& url, bool changedBefore,
+void MetadataService::download(const Game& game, Picture kind, const std::string& url, bool replace, bool changedBefore,
                                std::function<void(bool)> then) {
-    network_.get(url, {}, [this, game, kind, url, changedBefore, then = std::move(then)](HttpResponse r) {
+    network_.get(url, {}, [this, game, kind, url, replace, changedBefore, then = std::move(then)](HttpResponse r) {
         const std::string retryKey = kind == Picture::Cover ? coverRetryKey(game.id) : bannerRetryKey(game.id);
         if (r.status != 200 || r.body.empty()) {
             // No network (status 0) or the image server is down (5xx): asked again next time.
@@ -317,9 +328,9 @@ void MetadataService::download(const Game& game, Picture kind, const std::string
             std::ofstream out(file, std::ios::binary | std::ios::trunc);
             out.write(r.body.data(), static_cast<std::streamsize>(r.body.size()));
         }
-        // The player may have chosen a picture meanwhile: theirs wins.
+        // Another download may have brought one meanwhile. (A picture chosen by the player is kept apart.)
         bool saved = false;
-        if (wanted(game, kind, url)) {
+        if (wanted(game, kind, url, replace)) {
             saved = kind == Picture::Cover ? links_.saveCover(game.id, file) : links_.saveBanner(game.id, file);
         }
         std::filesystem::remove(file, ec);
