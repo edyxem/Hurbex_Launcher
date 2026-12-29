@@ -1,0 +1,82 @@
+<rml>
+<head>
+    <title>app.title</title>
+    <link type="text/rcss" href="../styles/base.rcss"/>
+    <link type="text/rcss" href="../styles/icons.rcss"/>
+    <link type="text/rcss" href="../styles/friends.rcss"/>
+</head>
+<!-- The panel of one friend, on the right of the Friends screen (mockup screen Amis, drawer):
+     Profile and Messages. Same data model as friends.rml. -->
+<body id="friend-doc" data-model="friends" data-event-keydown="key(ev.key_identifier)">
+    <div id="backdrop" data-event-click="close()"></div>
+    <div id="drawer">
+        <div id="head">
+            <div class="fr">
+                <div class="ring" data-if="cur.online"></div>
+                <div class="av" data-style-background-color="cur.tone">{{ cur.ini }}</div>
+                <div class="mini" data-if="cur.live" data-style-decorator="cur.art"></div>
+            </div>
+            <div class="tx"><div class="nm large">{{ cur.name }}</div><div class="sub">{{ cur.status }}</div></div>
+            <div class="xb" data-event-click="close()"><span class="icon alone i-close"></span></div>
+        </div>
+        <div id="tabs" class="pad-tabs">
+            <div class="tab" data-class-active="tab == 'profile'" data-event-click="set_tab('profile')"><span>friends.profile</span><div class="line"></div></div>
+            <div class="tab" data-class-active="tab == 'messages'" data-event-click="set_tab('messages')"><span>friends.messages</span><span class="nb" data-if="cur.unread > 0">{{ cur.unread }}</span><div class="line"></div></div>
+        </div>
+
+        <div id="profile" data-if="tab == 'profile'">
+            <div class="row" data-if="cur.joinable"><div class="bt p joinbig" data-event-click="join(cur.id)"><span class="icon i-play-dark"></span><span>{{ join_label }}</span></div></div>
+            <div class="row wrap" data-if="stores.size > 0">
+                <div class="acc" data-for="a : stores"><span class="st">{{ a.store }}</span><span>{{ a.name }}</span></div>
+            </div>
+            <div class="panel">
+                <div class="lab">{{ common_label }}</div>
+                <div class="cgi" data-for="g, i : common" data-class-solo="!g.together" data-event-click="invite(i)">
+                    <div class="cv" data-style-decorator="g.art"></div>
+                    <div class="tx"><div class="gn">{{ g.name }}</div><div class="sub">{{ g.sub }}</div></div>
+                    <div class="cga" data-if="g.together">friends.invite</div>
+                </div>
+                <div class="note" data-if="common.size == 0">friends.no_common</div>
+            </div>
+            <div class="panel" data-if="can_plan">
+                <div class="lab">friends.plan_title</div>
+                <div class="row wrap">
+                    <div class="slot" data-for="s, i : slots" data-class-active="s.active" data-event-click="plan(i)">{{ s.label }}</div>
+                </div>
+                <div class="note" data-if="planned != ''">{{ planned }}</div>
+            </div>
+            <div class="panel" data-if="has_compare">
+                <div class="lab">{{ time_label }}</div>
+                <div class="vs"><span class="w">friends.you</span><div class="vb"><div class="bar" data-style-width="my_width"></div></div><span class="h">{{ my_hours }}</span></div>
+                <div class="vs"><span class="w">{{ first }}</span><div class="vb"><div class="bar other" data-style-width="their_width"></div></div><span class="h">{{ their_hours }}</span></div>
+            </div>
+        </div>
+
+        <div id="chat" data-if="tab == 'messages'">
+            <div class="note centre" data-if="lines.size == 0">friends.no_message</div>
+            <div class="ln" data-for="m : lines" data-class-mine="m.mine" data-class-mid="m.kind == 'time'">
+                <div class="time" data-if="m.kind == 'time'">{{ m.text }}</div>
+                <div class="msg" data-if="m.kind == 'text'">{{ m.text }}</div>
+                <div class="inv" data-if="m.kind == 'invite'">
+                    <div class="cv big" data-style-decorator="m.art"></div>
+                    <div class="tx">
+                        <div class="sub">{{ m.text }}</div>
+                        <div class="game">{{ m.game }}</div>
+                        <div class="row" data-if="m.waiting">
+                            <div class="sb p" data-event-click="answer(m.id, true)"><span>friends.join</span></div>
+                            <div class="sb" data-event-click="answer(m.id, false)"><span>friends.later</span></div>
+                        </div>
+                        <div class="sub" data-if="!m.waiting">{{ m.result }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div id="write" data-if="tab == 'messages'">
+            <input id="message" type="text" class="box" maxlength="2000" data-attr-placeholder="placeholder"
+                   data-value="draft" data-event-change="message_typed(ev.linebreak)"/>
+            <div class="sendb" data-event-click="send()"><span class="icon alone i-send-dark"></span></div>
+        </div>
+    </div>
+    <div class="toast pop" data-if="toast != ''">{{ toast }}</div>
+</body>
+</rml>

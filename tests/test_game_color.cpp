@@ -85,11 +85,12 @@ TEST_CASE("Screens: names round-trip, Back goes to the right parent") {
     for (const Screen s : kAllScreens) {
         CHECK(screenFromKey(screenKey(s)) == s);
     }
-    CHECK_FALSE(screenFromKey("friends")); // v1.1, not a screen of this version
+    CHECK_FALSE(screenFromKey("wishlist")); // later in v1.1, not a screen yet
     CHECK(parentScreen(Screen::Game) == Screen::Home);
     CHECK(parentScreen(Screen::Platforms) == Screen::Settings);
     CHECK(showsHeader(Screen::Home));
     CHECK(showsHeader(Screen::Stats));
+    CHECK(showsHeader(Screen::Friends));
     CHECK_FALSE(showsHeader(Screen::Game));
     CHECK_FALSE(showsHeader(Screen::Settings));
     CHECK_FALSE(showsHeader(Screen::Welcome));

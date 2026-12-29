@@ -7,7 +7,7 @@
 </head>
 <!-- Header shown above every screen (its own document, always in front), as in
      mockup screen Main. Data and actions: NavViewModel (data model "nav").
-     Friends and Wishlist are v1.1. -->
+     Friends: only when there are friends to show (--demo for now). Wishlist comes later in v1.1. -->
 <body id="header-doc" data-model="nav">
     <div id="header" class="rise">
         <div class="mark" data-class-spin="spin" data-event-click="logo()" data-event-animationend="logo_done()"><div class="word"></div></div>
@@ -15,6 +15,8 @@
             <span class="icon alone i-home"></span><span class="small">nav.home</span></div>
         <div class="nav" data-class-active="screen == 'stats'" data-event-click="go('stats')">
             <span class="icon alone i-stats"></span><span class="small">nav.stats</span></div>
+        <div class="nav" data-if="friends" data-class-active="screen == 'friends'" data-event-click="go('friends')">
+            <span class="icon alone i-friends"></span><span class="small">nav.friends</span></div>
         <div class="spacer"></div>
         <!-- A new version of Hurbex (UpdateService): offered, never installed without the player. -->
         <div class="update pop" data-if="update_state != ''">

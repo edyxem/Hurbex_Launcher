@@ -25,6 +25,7 @@ bool NavViewModel::bind(Rml::Context& context) {
     ctor.RegisterArray<std::vector<GamepadBadge>>();
     ctor.Bind("pads", &pads_);
     ctor.Bind("screen", &screen_);
+    ctor.Bind("friends", &friends_);
     ctor.Bind("unread", &unread_);
     ctor.Bind("initials", &initials_);
     ctor.BindEventCallback("go", &NavViewModel::onGo, this);

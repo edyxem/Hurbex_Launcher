@@ -28,6 +28,9 @@ public:
     // Actions provided by other parts of the screen (set by src/app once they exist).
     void setPaletteOpener(std::function<void()> open) { openPalette_ = std::move(open); }
     void setNotificationsToggle(std::function<void()> toggle) { toggleNotifications_ = std::move(toggle); }
+    // The Friends tab. To call before bind().
+    void setFriendsOffered(bool offered) { friends_ = offered; }
+    [[nodiscard]] bool friendsOffered() const { return friends_; }
     void setUnreadCount(int count);
     void setProfileInitials(const Rml::String& initials);
 
@@ -53,6 +56,7 @@ private:
     const Translator& tr_;
     Rml::DataModelHandle model_;
     Rml::String screen_ = "home";
+    bool friends_ = false;
     int unread_ = 0;
     Rml::String initials_;
     bool spin_ = false; // the logo word is spinning (easter egg)

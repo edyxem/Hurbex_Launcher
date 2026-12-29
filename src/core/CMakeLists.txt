@@ -4,5 +4,6 @@ hurbex_module(hurbex_core
     SOURCES
         Types.cpp
         Gamepad.cpp
+        FriendsRules.cpp
         PlatformRegistry.cpp
 )

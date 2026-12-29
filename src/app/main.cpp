@@ -54,7 +54,11 @@
 #include "hurbex/ui/SettingsViewModel.h"
 #include "hurbex/ui/AccountOffer.h"
 #include "hurbex/ui/AccountViewModel.h"
+#include "hurbex/ui/FriendsView.h"
+#include "hurbex/ui/FriendsViewModel.h"
 #ifdef HURBEX_WITH_SOCIAL
+#include "hurbex/platforms/DemoPlatform.h"
+#include "hurbex/social/DemoFriends.h"
 #include "hurbex/adapters/DpapiSecretStore.h"
 #include "hurbex/social/AccountService.h"
 #endif
@@ -133,13 +137,18 @@ bool onKeyDown(Rml::Context* context, Rml::Input::KeyIdentifier key, int modifie
     // Esc on Statistics, Profile and Settings: back to the previous screen, like the game page
     // (which handles its keys itself). Not while the palette is open (Esc closes it) or while
     // the player types in a text box (Esc belongs to the box).
-    if (key == Rml::Input::KI_ESCAPE && g_shortcuts.navigator != nullptr &&
+    const Rml::Element* escFrom = context->GetFocusElement();
+    const Rml::String document = escFrom != nullptr && escFrom->GetOwnerDocument() != nullptr
+                                     ? escFrom->GetOwnerDocument()->GetId() : Rml::String();
+    // A panel open over the screen closes itself with Esc: the screen stays.
+    const bool inPanel = document == "notes-doc" || document == "friend-doc";
+    if (key == Rml::Input::KI_ESCAPE && g_shortcuts.navigator != nullptr && !inPanel &&
         (g_shortcuts.palette == nullptr || !g_shortcuts.palette->isOpen())) {
         const hurbex::Screen screen = g_shortcuts.navigator->current();
         const Rml::Element* focus = context->GetFocusElement();
         const bool typing = focus != nullptr && (focus->GetTagName() == "input" || focus->GetTagName() == "textarea");
-        if (!typing && (screen == hurbex::Screen::Stats || screen == hurbex::Screen::Profile ||
-                        screen == hurbex::Screen::Settings)) {
+        if (!typing && (screen == hurbex::Screen::Stats || screen == hurbex::Screen::Friends ||
+                        screen == hurbex::Screen::Profile || screen == hurbex::Screen::Settings)) {
             g_shortcuts.navigator->show(hurbex::parentScreen(screen));
             return false;
         }
@@ -471,6 +480,18 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     hurbex::ScreenHost screens(nullptr);
     screens.setMotion(&motion);
     hurbex::NavViewModel nav(screens, translator);
+    // Friends (v1.1): the fake ones of the demo for now; without friends to show, no Friends tab.
+    std::unique_ptr<hurbex::IFriends> friends;
+#ifdef HURBEX_WITH_SOCIAL
+    if (mode == hurbex::LibraryMode::Demo && !bench) {
+        std::vector<std::string> names;
+        for (const auto& game : hurbex::DemoPlatform{}.detect()) {
+            names.push_back(game.name);
+        }
+        friends = std::make_unique<hurbex::DemoFriends>(names, [&translator](const std::string& key) { return translator.tr(key); });
+    }
+#endif
+    nav.setFriendsOffered(friends != nullptr);
     nav.bind(*context);
     screens.setHeader(context->LoadDocument(screenFile("header.rml")));
     screens.add(hurbex::Screen::Home, doc);
@@ -882,6 +903,57 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         }
     });
 
+    // Friends screen, and the panel of one friend over it (same view-model).
+    std::unique_ptr<hurbex::FriendsViewModel> friendsPage;
+    std::unique_ptr<hurbex::FriendsView> friendsView;
+    Rml::ElementDocument* friendDoc = nullptr;
+    if (friends) {
+        const auto later = [&homeView](float seconds, std::function<void()> work) { homeView.later(seconds, std::move(work)); };
+        friendsPage = std::make_unique<hurbex::FriendsViewModel>(*friends, *app.library, *app.storage, translator);
+        friendsPage->setCoverLookup(coverOf);
+        friendsPage->setTintLookup(tintOf);
+        friendsPage->setTimer(later);
+        friendsPage->setPlay([&app, &gameSettings, &translator, &sounds](const hurbex::GameId& id) -> std::string {
+            const auto game = app.library->find(id);
+            if (!game) {
+                return {};
+            }
+            const auto result = app.launch->play(*game, gameSettings.launchOptions(id));
+            if (!result.ok) {
+                sounds.play("ui/deny.wav");
+                return translator.tr(result.error);
+            }
+            return result.alreadyRunning ? translator.tr("home.already_running") : std::string();
+        });
+        friendsPage->bind(*context);
+        Rml::ElementDocument* page = context->LoadDocument(screenFile("friends.rml"));
+        friendDoc = context->LoadDocument(screenFile("friend.rml"));
+        if (page != nullptr && friendDoc != nullptr) {
+            friendDoc->Hide();
+            screens.add(hurbex::Screen::Friends, page);
+            friendsView = std::make_unique<hurbex::FriendsView>(*page, *friendDoc, *friendsPage, later);
+            friendsPage->setView(friendsView.get());
+            friendsPage->setPanelVisibility([&screens, &motion, friendDoc](bool visible) {
+                if (visible) {
+                    friendDoc->Show(Rml::ModalFlag::Modal, Rml::FocusFlag::Document);
+                    motion.enter(*friendDoc, hurbex::Motion::Entrance::Panel);
+                } else {
+                    friendDoc->Hide();
+                    if (Rml::ElementDocument* current = screens.document(screens.current())) {
+                        current->Focus();
+                    }
+                }
+            });
+            screens.onScreenChanged([&friendsPage](hurbex::Screen s) {
+                if (s == hurbex::Screen::Friends) {
+                    friendsPage->show();
+                } else {
+                    friendsPage->hide();
+                }
+            });
+        }
+    }
+
     // Local profile: level, XP, badges. The header shows its initials.
     hurbex::ProfileViewModel profilePage(*app.storage, *app.library, screens, translator);
     profilePage.bind(*context);
@@ -1126,6 +1198,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     // Command palette (Ctrl K or the header's Search button), a document above every screen.
     hurbex::PaletteViewModel palette(*app.library, *app.launch, *app.sessions, gameSettings, screens, translator);
     palette.setCoverLookup(coverOf);
+    palette.setFriendsOffered(friends != nullptr);
     palette.bind(*context);
     Rml::ElementDocument* paletteDoc = context->LoadDocument(screenFile("palette.rml"));
     palette.setVisibility([&screens, &sounds, &motion, paletteDoc](bool visible) {
@@ -1482,11 +1555,11 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
                 pressKey(Rml::Input::KI_TAB); // the search: from the games to the actions and back
                 break;
             }
-            // The tabs of the screen (a game page, the settings), else Home <-> Statistics.
-            if (hurbex::GamepadNavigation::cycleTabs(screenDoc, action == Action::NextScreen ? 1 : -1)) {
+            // The tabs of the screen (a game page, the settings, a friend), else the ones of the header.
+            if (hurbex::GamepadNavigation::cycleTabs(friendsPage && friendsPage->panelOpen() ? friendDoc : screenDoc, action == Action::NextScreen ? 1 : -1)) {
                 break;
             }
-            if (const auto tab = hurbex::nextTab(current, action == Action::NextScreen ? 1 : -1)) {
+            if (const auto tab = hurbex::nextTab(current, action == Action::NextScreen ? 1 : -1, friends != nullptr)) {
                 go(*tab);
             }
             break;
@@ -1692,8 +1765,12 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         }
         context->Update();
         homeView.afterUpdate();
+        if (friendsView) {
+            friendsView->afterUpdate();
+        }
         motion.afterUpdate(*context);
         splash.afterUpdate();
+        homeView.requestTimedFrame();
         Backend::BeginFrame();
         context->Render();
         Backend::PresentFrame();
@@ -1711,6 +1788,9 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
 
     home.setView(nullptr);
     homeView.detach(); // before Rml::Shutdown() destroys its document
+    if (friendsView) {
+        friendsView->detach();
+    }
     systemInterface.setOnTextureFailed({}); // no retry scheduled while RmlUi shuts down
     app.notifications->setOnChanged({});
     g_shortcuts = {};

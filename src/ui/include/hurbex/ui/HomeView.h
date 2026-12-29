@@ -39,6 +39,9 @@ public:
     void placeMenu(float x, float y, bool atSelectedCard) override;
     void afterNextUpdate(std::function<void()> work) override { later_.push_back(std::move(work)); }
     void later(float seconds, std::function<void()> work) override;
+    // To call last, just before the frame is drawn: when nothing moves the main loop sleeps, and
+    // without this the work of later() would wait for the next move of the mouse.
+    void requestTimedFrame();
     [[nodiscard]] int gridColumns() const override;
     void glideAfterDrop(std::function<void()> reorder, std::function<void()> settled) override;
 

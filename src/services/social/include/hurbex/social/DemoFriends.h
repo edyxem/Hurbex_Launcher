@@ -1,0 +1,49 @@
+#pragma once
+// Fake friends for hurbex.exe --demo: the ones of the mockup (screen Amis). They live in memory
+// only: nothing is sent anywhere, and closing Hurbex brings them back as they were.
+
+#include "hurbex/core/ports/IFriends.h"
+
+#include <functional>
+#include <string>
+#include <vector>
+
+namespace hurbex {
+
+class DemoFriends final : public IFriends {
+public:
+    using Translate = std::function<std::string(const std::string& key)>;
+    using Now = std::function<Clock::time_point()>;
+
+    // `games`: names of the games of the demo library, so that the friends play games the player
+    // has too (at least 7; a missing one gets an invented name).
+    DemoFriends(const std::vector<std::string>& games, const Translate& tr, Now now = Clock::now);
+
+    [[nodiscard]] const FriendsState& state() const override { return state_; }
+    void setOnChanged(std::function<void()> listener) override { changed_ = std::move(listener); }
+
+    void ask(const std::string& name) override;
+    void accept(const FriendId& request) override;
+    void decline(const FriendId& request) override;
+    void cancel(const FriendId& sentRequest) override;
+    void askSuggested(const FriendId& suggestion) override;
+    void send(const FriendId& to, const std::string& text) override;
+    void markRead(const FriendId& from) override;
+    void invite(const FriendId& to, const std::string& game) override;
+    void answerInvite(const FriendId& from, std::int64_t message, bool accept) override;
+    void plan(const FriendId& with, const std::string& game, Clock::time_point at) override;
+
+private:
+    [[nodiscard]] Friend* find(const FriendId& id);
+    void add(Friend& to, FriendMessage message); // gives it its id
+    void notify() const;
+
+    FriendsState state_;
+    std::function<void()> changed_;
+    Now now_;
+    std::string thanks_; // what a new friend writes
+    std::int64_t nextMessage_ = 1;
+    int nextRequest_ = 1;
+};
+
+} // namespace hurbex

@@ -464,6 +464,13 @@ bool HomeView::fitToolbar() {
     return false;
 }
 
+void HomeView::requestTimedFrame() {
+    if (!timed_.empty()) {
+        const double wait = timed_.front().at - Rml::GetSystemInterface()->GetElapsedTime();
+        document_.GetContext()->RequestNextUpdate(std::max(wait, 0.0));
+    }
+}
+
 void HomeView::afterUpdate() {
     fitCarousel();
     // A change is laid out at once (this frame), then checked again: un-tightened but still

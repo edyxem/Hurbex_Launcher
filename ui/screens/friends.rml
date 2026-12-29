@@ -1,0 +1,116 @@
+<rml>
+<head>
+    <title>app.title</title>
+    <link type="text/rcss" href="../styles/base.rcss"/>
+    <link type="text/rcss" href="../styles/icons.rcss"/>
+    <link type="text/rcss" href="../styles/friends.rcss"/>
+</head>
+<!-- Friends (mockup screen Amis). Data: FriendsViewModel (data model "friends"), shared with the
+     panel of one friend (friend.rml). Cards leaning and moved with the mouse: FriendsView. -->
+<body data-model="friends">
+    <div id="page">
+        <div id="content">
+            <div id="top" class="rise">
+                <div class="grow">
+                    <div class="page-title big">friends.title</div>
+                    <div class="muted" data-if="all.size > 0">{{ subtitle }}</div>
+                </div>
+                <div class="add" data-class-active="adding" data-event-click="toggle_add()">
+                    <span class="icon i-plus"></span><span>friends.add_friend</span></div>
+            </div>
+            <div id="add-form" class="pop" data-if="adding">
+                <input id="new-name" type="text" class="box" maxlength="20" data-attr-placeholder="name_placeholder"
+                       data-value="new_name" data-event-change="name_typed(ev.linebreak)"/>
+                <div class="bt p tall" data-event-click="ask()"><span>friends.send_request</span></div>
+            </div>
+
+            <div id="columns">
+                <div id="col-main" class="cascade">
+                    <div class="sec" data-if="requests.size > 0 || sent.size > 0">
+                        <div class="lab">friends.requests</div>
+                        <div class="reqs">
+                            <div class="req" data-for="r : requests">
+                                <div class="av" data-style-background-color="r.tone">{{ r.ini }}</div>
+                                <div class="tx"><div class="nm">{{ r.name }}</div><div class="sub">{{ r.sub }}</div></div>
+                                <div class="cb ok" data-event-click="accept(r.id)"><span class="icon alone i-check-dark"></span></div>
+                                <div class="cb" data-event-click="decline(r.id)"><span class="icon alone i-close"></span></div>
+                            </div>
+                            <div class="req" data-for="r : sent">
+                                <div class="av" data-style-background-color="r.tone">{{ r.ini }}</div>
+                                <div class="tx"><div class="nm">{{ r.name }}</div><div class="sub">{{ r.sub }}</div></div>
+                                <div class="cb" data-event-click="cancel(r.id)"><span class="icon alone i-close"></span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="sec" data-if="live.size > 0">
+                        <div class="lab">{{ live_label }}</div>
+                        <div class="grid lives">
+                            <div class="live card" list="live" data-for="f : live" data-attr-friend="f.id"
+                                 data-style-width="live_width" data-style-decorator="f.back">
+                                <div class="who">
+                                    <div class="fr"><div class="ring"></div><div class="av" data-style-background-color="f.tone">{{ f.ini }}</div></div>
+                                    <div class="tx"><div class="nm">{{ f.name }}</div><div class="sub">{{ f.playing }}</div></div>
+                                    <div class="cvb" data-style-decorator="f.art"></div>
+                                </div>
+                                <div class="tagline"><span class="tag" data-if="f.invited">friends.invites_tag</span></div>
+                                <div class="acts">
+                                    <div class="bt p" data-if="f.joinable" data-event-click="join(f.id)"><span class="icon i-play-dark" data-if="f.unread == 0"></span><span>friends.join</span></div>
+                                    <div class="bt" data-event-click="open(f.id, 'messages')"><span>friends.message</span><span class="n" data-if="f.unread > 0"> · {{ f.unread }}</span></div>
+                                    <div class="bt" data-event-click="open(f.id, 'profile')"><span>friends.profile</span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="sec" data-if="suggested.size > 0">
+                        <div class="lab">{{ suggested_label }}</div>
+                        <div class="reqs">
+                            <div class="req" data-for="s : suggested">
+                                <div class="av" data-style-background-color="s.tone">{{ s.ini }}</div>
+                                <div class="tx"><div class="nm">{{ s.name }}</div><div class="sub">{{ s.sub }}</div></div>
+                                <div class="bt" data-class-p="!s.done" data-class-done="s.done" data-event-click="suggested_ask(s.id)"><span>{{ s.label }}</span></div>
+                            </div>
+                        </div>
+                        <div class="note">friends.suggested_note</div>
+                    </div>
+
+                    <div class="sec">
+                        <div class="lab">{{ all_label }}</div>
+                        <div class="note" data-if="all.size == 0">friends.none</div>
+                        <div class="grid all">
+                            <div class="fc card" list="all" data-for="f : all" data-attr-friend="f.id"
+                                 data-style-width="all_width" data-event-click="open(f.id, f.unread > 0 ? 'messages' : 'profile')">
+                                <div class="fr"><div class="ring" data-if="f.online"></div><div class="av" data-style-background-color="f.tone">{{ f.ini }}</div></div>
+                                <div class="tx"><div class="nm">{{ f.name }}</div><div class="sub">{{ f.status }}</div></div>
+                                <div class="dot" data-if="f.unread > 0"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="col-side" class="cascade">
+                    <div class="panel">
+                        <div class="lab">friends.plans</div>
+                        <div class="plan" data-for="p : plans">
+                            <div class="when"><div>{{ p.day }}</div><div>{{ p.hour }}</div></div>
+                            <div class="tx"><div class="nm">{{ p.game }}</div><div class="sub">{{ p.with }}</div></div>
+                            <div class="cv small" data-style-decorator="p.art"></div>
+                        </div>
+                        <div class="note" data-if="plans.size == 0">friends.no_plan</div>
+                    </div>
+                    <div class="panel">
+                        <div class="lab">friends.activity</div>
+                        <div class="news" data-for="n : news">
+                            <div class="av tiny" data-style-background-color="n.tone">{{ n.ini }}</div>
+                            <div class="what"><p><span class="strong">{{ n.who }}</span> {{ n.what }}</p><div class="ago">{{ n.when }}</div></div>
+                        </div>
+                        <div class="note" data-if="news.size == 0">friends.no_activity</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="toast pop" data-if="toast != ''">{{ toast }}</div>
+</body>
+</rml>

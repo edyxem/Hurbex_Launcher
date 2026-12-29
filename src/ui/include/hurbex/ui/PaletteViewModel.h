@@ -45,12 +45,15 @@ public:
     void setVisibility(std::function<void(bool)> setVisible) { setVisible_ = std::move(setVisible); }
     // The cover file of a game (empty: none), for the small picture of each game line.
     void setCoverLookup(std::function<std::string(const GameId&)> lookup) { coverLookup_ = std::move(lookup); }
+    // "Friends" among the actions, when there is a Friends screen.
+    void setFriendsOffered(bool offered) { friendsOffered_ = offered; }
 
     void open();
     void close();
     [[nodiscard]] bool isOpen() const { return open_; }
 
 private:
+    bool friendsOffered_ = false;
     void onChanged(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
     void onKey(Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList& args);
     void onRun(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);

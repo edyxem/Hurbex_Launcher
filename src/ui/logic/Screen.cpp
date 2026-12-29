@@ -7,6 +7,7 @@ std::string_view screenKey(Screen screen) {
     case Screen::Home: return "home";
     case Screen::Game: return "game";
     case Screen::Stats: return "stats";
+    case Screen::Friends: return "friends";
     case Screen::Profile: return "profile";
     case Screen::Settings: return "settings";
     case Screen::Platforms: return "platforms";
@@ -24,13 +25,16 @@ std::optional<Screen> screenFromKey(std::string_view key) {
     return std::nullopt;
 }
 
-bool showsHeader(Screen screen) { return screen == Screen::Home || screen == Screen::Stats; }
+bool showsHeader(Screen screen) {
+    return screen == Screen::Home || screen == Screen::Stats || screen == Screen::Friends;
+}
 
-std::optional<Screen> nextTab(Screen screen, int step) {
-    constexpr std::array tabs = {Screen::Home, Screen::Stats}; // in the header's order
-    for (std::size_t i = 0; i < tabs.size(); ++i) {
+std::optional<Screen> nextTab(Screen screen, int step, bool friends) {
+    constexpr std::array tabs = {Screen::Home, Screen::Stats, Screen::Friends}; // in the header's order
+    const std::size_t shown = friends ? tabs.size() : tabs.size() - 1;
+    for (std::size_t i = 0; i < shown; ++i) {
         if (tabs[i] == screen) {
-            const auto count = static_cast<int>(tabs.size());
+            const auto count = static_cast<int>(shown);
             const int next = ((static_cast<int>(i) + step) % count + count) % count;
             return tabs[static_cast<std::size_t>(next)];
         }

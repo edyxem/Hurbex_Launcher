@@ -237,13 +237,16 @@ TEST_CASE("Gamepad service: unplugged while held, list and header follow") {
 }
 
 TEST_CASE("Gamepad LB / RB: header tabs go round, none on full screen pages") {
-    CHECK(nextTab(Screen::Home, 1) == Screen::Stats);
-    CHECK(nextTab(Screen::Stats, 1) == Screen::Home);
-    CHECK(nextTab(Screen::Home, -1) == Screen::Stats);
-    CHECK(nextTab(Screen::Stats, -1) == Screen::Home);
-    CHECK_FALSE(nextTab(Screen::Settings, 1).has_value());
-    CHECK_FALSE(nextTab(Screen::Game, -1).has_value());
-    CHECK_FALSE(nextTab(Screen::Welcome, 1).has_value());
+    CHECK(nextTab(Screen::Home, 1, false) == Screen::Stats);
+    CHECK(nextTab(Screen::Stats, 1, false) == Screen::Home);
+    CHECK(nextTab(Screen::Home, -1, false) == Screen::Stats);
+    CHECK(nextTab(Screen::Stats, -1, false) == Screen::Home);
+    CHECK(nextTab(Screen::Stats, 1, true) == Screen::Friends);
+    CHECK(nextTab(Screen::Friends, 1, true) == Screen::Home);
+    CHECK(nextTab(Screen::Home, -1, true) == Screen::Friends);
+    CHECK_FALSE(nextTab(Screen::Settings, 1, false).has_value());
+    CHECK_FALSE(nextTab(Screen::Game, -1, false).has_value());
+    CHECK_FALSE(nextTab(Screen::Welcome, 1, false).has_value());
 }
 
 // Focus moves of GamepadNavigation (from the tests of Lamine10x's fork).
