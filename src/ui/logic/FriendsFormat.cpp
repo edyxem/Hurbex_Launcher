@@ -215,6 +215,16 @@ std::vector<std::string> movedTo(std::vector<std::string> ids, const std::string
     return ids;
 }
 
+int friendRank(bool online, bool playing) { return !online ? 2 : playing ? 0 : 1; }
+
+FriendSpots friendSpots(int friends, int room) {
+    room = std::max(room, 1);
+    if (friends <= room) {
+        return {friends, 0};
+    }
+    return {room - 1, friends - (room - 1)};
+}
+
 float gridCardWidth(float space, float minWidth, float gap) {
     if (space <= 0) {
         return 0;

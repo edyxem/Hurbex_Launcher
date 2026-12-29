@@ -204,6 +204,92 @@
     min-width: 0;
 }
 
+/* ---------- Friends' column (mockup: .rail) ---------- */
+#friends-rail {
+    position: relative;
+    z-index: 4; /* the bubble of a friend goes over the toolbar and the carousel */
+    width: 76dp;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 6dp;
+}
+#friends-rail.gone { display: none; }
+#friends-rail .lab {
+    height: 14dp;
+    margin-bottom: 16dp;
+    font-family: Oxanium;
+    font-weight: 600;
+    font-size: 11dp;
+    letter-spacing: 1.5dp;
+    color: #a3a3a3;
+}
+#friends-rail .fr { position: relative; width: 46dp; height: 46dp; margin-bottom: 16dp; flex-shrink: 0; cursor: pointer; }
+#friends-rail .av {
+    position: absolute;
+    top: 0; left: 0;
+    width: 46dp;
+    height: 46dp;
+    line-height: 46dp;
+    border-radius: 23dp;
+    text-align: center;
+    font-weight: 700;
+    font-size: 13dp;
+    color: #0a0a0a;
+}
+#friends-rail .av.more { background-color: #161616; color: #f2f2f2; }
+/* Online: a white ring, 2 dp of black away from the picture. */
+#friends-rail .halo {
+    position: absolute;
+    top: -4dp; left: -4dp;
+    width: 50dp; height: 50dp;
+    border: 2dp #f2f2f2;
+    border-radius: 27dp;
+    background-color: #000;
+}
+#friends-rail .mini {
+    position: absolute;
+    right: -8dp; bottom: -7dp;
+    width: 19dp; height: 26dp;
+    padding: 2dp;
+    border-radius: 6dp;
+    background-color: #000;
+}
+#friends-rail .mini .cover { width: 19dp; height: 26dp; border-radius: 4dp; }
+#friends-rail .plus {
+    width: 44dp;
+    height: 44dp;
+    border: 1dp #ffffff24;
+    border-radius: 23dp;
+    transition: transform 0.2s back-out;
+}
+#friends-rail .plus .icon { display: block; width: 18dp; height: 18dp; margin: 13dp; opacity: 0.64; }
+#friends-rail .addf:hover .plus { transform: rotate(90deg); }
+#friends-rail .addf:hover .plus .icon { opacity: 1; }
+#friends-rail .av, #friends-rail .halo, #friends-rail .mini { transition: transform 0.2s back-out; }
+#friends-rail .fr:hover .av, #friends-rail .fr:hover .halo { transform: scale(1.08); }
+/* The name, on the left of the picture under the mouse. */
+#friends-rail .tip {
+    display: none;
+    position: absolute;
+    left: -270dp; top: 0;
+    width: 256dp; height: 46dp; /* the bubble takes what its text needs, at the right of this box */
+    align-items: center;
+    justify-content: flex-end;
+    pointer-events: none;
+}
+#friends-rail .fr:hover .tip { display: flex; }
+#friends-rail .bubble {
+    padding: 7dp 12dp;
+    border-radius: 12dp;
+    border: 1dp #ffffff1a;
+    background-color: #121212f5;
+    white-space: nowrap;
+}
+#friends-rail .tip .who { font-weight: 600; font-size: 13dp; }
+#friends-rail .tip .what { font-size: 12dp; color: #a3a3a3; }
+
 /* Toolbar: one dark pill for the filters, then the sort, the views, the dice and the counter. */
 #toolbar { position: relative; z-index: 3; display: flex; align-items: center; gap: 10dp; flex-wrap: wrap; }
 #toolbar .seg, #toolbar .views {
@@ -317,6 +403,7 @@
 #toolbar .view .icon { width: 18dp; height: 18dp; }
 #toolbar .view.on { background-color: #f2f2f2; }
 #toolbar .dice { padding: 0 14dp 0 10dp; }
+#toolbar .dice .label { font-family: Rubik; font-weight: 600; font-size: 13dp; letter-spacing: 0; color: #f2f2f2; }
 #toolbar .dice .icon { width: 18dp; height: 18dp; transition: transform 0.3s back-out; }
 #toolbar .dice:hover .icon { transform: rotate(-20deg); }
 @keyframes spin {

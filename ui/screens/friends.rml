@@ -5,7 +5,9 @@
     <link type="text/rcss" href="../styles/icons.rcss"/>
     <link type="text/rcss" href="../styles/friends.rcss"/>
 </head>
-<!-- Friends (mockup screen Amis). Data: FriendsViewModel (data model "friends"), shared with the
+<!-- Friends (mockup screen Amis). Each part is a block of its own, with a real title and how
+     many it holds: what waits for an answer, who plays, all the friends, the groups, then people
+     to add. Data: FriendsViewModel (data model "friends"), shared with the
      panel of one friend (friend.rml). Cards leaning and moved with the mouse: FriendsView. -->
 <body data-model="friends">
     <div id="page">
@@ -26,8 +28,8 @@
 
             <div id="columns">
                 <div id="col-main" class="cascade">
-                    <div class="sec" data-if="requests.size > 0 || sent.size > 0">
-                        <div class="lab">friends.requests</div>
+                    <div class="sec first" data-if="requests.size > 0 || sent.size > 0">
+                        <div class="head"><span class="h">friends.requests</span><span class="nb hot" data-if="requests.size > 0">{{ requests.size }}</span></div>
                         <div class="reqs">
                             <div class="req" data-for="r : requests">
                                 <div class="av" data-style-background-color="r.tone">{{ r.ini }}</div>
@@ -44,7 +46,7 @@
                     </div>
 
                     <div class="sec" data-if="live.size > 0">
-                        <div class="lab">{{ live_label }}</div>
+                        <div class="head"><span class="h">friends.live</span><span class="nb">{{ live.size }}</span></div>
                         <div class="grid lives">
                             <div class="live card" list="live" data-for="f : live" data-attr-friend="f.id"
                                  data-style-width="live_width" data-style-decorator="f.back">
@@ -64,7 +66,20 @@
                     </div>
 
                     <div class="sec">
-                        <div class="lab">{{ groups_label }}</div>
+                        <div class="head"><span class="h">friends.all</span><span class="nb">{{ all.size }}</span></div>
+                        <div class="note" data-if="all.size == 0">friends.none</div>
+                        <div class="grid all" id="all-grid">
+                            <div class="fc card" list="all" data-for="f : all" data-attr-friend="f.id"
+                                 data-style-width="all_width" data-event-click="open(f.id, f.unread > 0 ? 'messages' : 'profile')">
+                                <div class="fr"><div class="ring" data-if="f.online"></div><div class="av" data-style-background-color="f.tone">{{ f.ini }}</div></div>
+                                <div class="tx"><div class="nm">{{ f.name }}</div><div class="sub">{{ f.status }}</div></div>
+                                <div class="dot" data-if="f.unread > 0"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="sec">
+                        <div class="head"><span class="h">friends.groups</span><span class="nb">{{ groups.size }}</span></div>
                         <div class="grid all">
                             <div class="fc gc" data-for="g : groups" data-style-width="all_width" data-event-click="open_group(g.id)">
                                 <div class="av square" data-style-background-color="g.tone">{{ g.ini }}</div>
@@ -79,7 +94,8 @@
                     </div>
 
                     <div class="sec" data-if="suggested.size > 0">
-                        <div class="lab">{{ suggested_label }}</div>
+                        <div class="head"><span class="h">friends.suggested</span><span class="nb">{{ suggested.size }}</span></div>
+                        <div class="note under">friends.suggested_note</div>
                         <div class="reqs">
                             <div class="req" data-for="s : suggested">
                                 <div class="av" data-style-background-color="s.tone">{{ s.ini }}</div>
@@ -87,26 +103,12 @@
                                 <div class="bt" data-class-p="!s.done" data-class-done="s.done" data-event-click="suggested_ask(s.id)"><span>{{ s.label }}</span></div>
                             </div>
                         </div>
-                        <div class="note">friends.suggested_note</div>
-                    </div>
-
-                    <div class="sec">
-                        <div class="lab">{{ all_label }}</div>
-                        <div class="note" data-if="all.size == 0">friends.none</div>
-                        <div class="grid all">
-                            <div class="fc card" list="all" data-for="f : all" data-attr-friend="f.id"
-                                 data-style-width="all_width" data-event-click="open(f.id, f.unread > 0 ? 'messages' : 'profile')">
-                                <div class="fr"><div class="ring" data-if="f.online"></div><div class="av" data-style-background-color="f.tone">{{ f.ini }}</div></div>
-                                <div class="tx"><div class="nm">{{ f.name }}</div><div class="sub">{{ f.status }}</div></div>
-                                <div class="dot" data-if="f.unread > 0"></div>
-                            </div>
-                        </div>
                     </div>
                 </div>
 
                 <div id="col-side" class="cascade">
                     <div class="panel">
-                        <div class="lab">friends.plans</div>
+                        <div class="head"><span class="h">friends.plans</span></div>
                         <div class="plan" data-for="p : plans">
                             <div class="when"><div>{{ p.day }}</div><div>{{ p.hour }}</div></div>
                             <div class="tx"><div class="nm">{{ p.game }}</div><div class="sub">{{ p.with }}</div></div>
@@ -115,7 +117,7 @@
                         <div class="note" data-if="plans.size == 0">friends.no_plan</div>
                     </div>
                     <div class="panel">
-                        <div class="lab">friends.activity</div>
+                        <div class="head"><span class="h">friends.activity</span></div>
                         <div class="news" data-for="n : news">
                             <div class="av tiny" data-style-background-color="n.tone">{{ n.ini }}</div>
                             <div class="what"><p><span class="strong">{{ n.who }}</span> {{ n.what }}</p><div class="ago">{{ n.when }}</div></div>

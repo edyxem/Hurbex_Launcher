@@ -124,3 +124,14 @@ TEST_CASE("Friends: cards share the width of the grid") {
     CHECK(gridCardWidth(100, 260, 12) == 100); // never none
     CHECK(gridCardWidth(0, 260, 12) == 0);
 }
+
+TEST_CASE("Friends: the column of Home") {
+    CHECK(friendRank(true, true) < friendRank(true, false));
+    CHECK(friendRank(true, false) < friendRank(false, false));
+    CHECK(friendRank(false, true) == friendRank(false, false)); // offline: its last game does not count
+    CHECK(friendSpots(5, 9) == FriendSpots{5, 0});
+    CHECK(friendSpots(9, 9) == FriendSpots{9, 0});
+    CHECK(friendSpots(10, 9) == FriendSpots{8, 2}); // the last place says "+2"
+    CHECK(friendSpots(0, 9) == FriendSpots{0, 0});
+    CHECK(friendSpots(4, 0) == FriendSpots{0, 4}); // a very small window
+}

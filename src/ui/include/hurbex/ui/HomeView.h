@@ -49,6 +49,9 @@ public:
     // exist only from then on, so the scrolling asked by revealSelected() happens here.
     void afterUpdate();
 
+    // Told how many friends fit in the column on the right each time it changes.
+    void setOnFriendsRoom(std::function<void(int)> told) { friendsRoomTold_ = std::move(told); }
+
     // Stops listening to the document. To call before Rml::Shutdown(), which destroys the
     // document: the destructor would otherwise touch it after it is gone (crash on exit).
     void detach();
@@ -74,6 +77,9 @@ private:
     void showBehindBanner(bool banner, float seconds);
     std::uint64_t behindChanges_ = 0; // a later change cancels the end of an earlier one
     void fitCarousel();
+    void fitFriends(); // the friends' column: as many as the height allows, none in a narrow window
+    int friendsRoom_ = -1;
+    std::function<void(int)> friendsRoomTold_;
     // Toolbar on one line: hides the dice's label and the counter when it would wrap.
     bool fitToolbar(); // true when it changed the toolbar
     bool tight_ = false;

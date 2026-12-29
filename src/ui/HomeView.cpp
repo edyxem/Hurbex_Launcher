@@ -414,13 +414,37 @@ void HomeView::fitCarousel() {
         return;
     }
     const float ratio = document_.GetContext()->GetDensityIndependentPixelRatio();
-    const float scale = carouselScale(stage->GetClientWidth() / ratio, stage->GetClientHeight() / ratio);
+    float width = stage->GetClientWidth() / ratio;
+    if (const Rml::Element* friends = document_.GetElementById("friends-rail"); friends != nullptr && friends->IsVisible()) {
+        // The furthest cards go past the stage (1056 dp from end to end): 20 dp on each side at
+        // most, so that they stay clear of the friends.
+        width = std::min(width, (width + 40.0F) * kCarouselWidth / 1056.0F);
+    }
+    const float scale = carouselScale(width, stage->GetClientHeight() / ratio);
     if (std::abs(scale - cardsScale_) < 0.005F) {
         return;
     }
     cardsScale_ = scale;
     cards->SetProperty("transform", std::format("scale({:.3f})", scale)); // std::format: always a dot
     document_.GetContext()->Update();
+}
+
+void HomeView::fitFriends() {
+    Rml::Element* layout = document_.GetElementById("layout");
+    Rml::Element* column = document_.GetElementById("friends-rail");
+    if (layout == nullptr || column == nullptr || !friendsRoomTold_) {
+        return;
+    }
+    // Sizes of home.rcss, in dp: the label, then each picture and the "+" at the end.
+    constexpr float kLabel = 36, kPicture = 62, kNarrow = 1056; // the mockup hides it under 1100 wide
+    const float ratio = document_.GetContext()->GetDensityIndependentPixelRatio();
+    column->SetClass("gone", layout->GetClientWidth() / ratio < kNarrow);
+    const int room = std::max(static_cast<int>((layout->GetClientHeight() / ratio - kLabel) / kPicture) - 1, 1);
+    if (room != friendsRoom_) {
+        friendsRoom_ = room;
+        friendsRoomTold_(room);
+        document_.GetContext()->Update();
+    }
 }
 
 bool HomeView::fitToolbar() {
@@ -472,6 +496,7 @@ void HomeView::requestTimedFrame() {
 }
 
 void HomeView::afterUpdate() {
+    fitFriends(); // first: it takes room from the carousel and the toolbar
     fitCarousel();
     // A change is laid out at once (this frame), then checked again: un-tightened but still
     // too long, it is tightened back before anything is drawn.

@@ -87,6 +87,10 @@ public:
     // Runs `work` on the UI thread after this many seconds.
     void setTimer(std::function<void(float, std::function<void()>)> later) { later_ = std::move(later); }
 
+    // The friends' column of Home: called each time they change, the ones playing first.
+    void setOnFriends(std::function<void(const std::vector<FriendVM>&)> told);
+    void startAdding(); // "+" of that column: the box "Add a friend" open. The page is already shown.
+
     void show();    // the page is on screen: fresh data, then every minute ("depuis 43 min")
     void hide();
     void refresh(); // reads IFriends again
@@ -116,6 +120,8 @@ private:
     void everyMinute(int ticket);
 
     void refreshPage(TimePoint now);
+    void tellFriends() const;
+    void setAdding(bool on);
     void refreshPanel(TimePoint now);
     [[nodiscard]] FriendVM row(const Friend& f, TimePoint now) const;
     [[nodiscard]] const Friend* find(const FriendId& id) const;
@@ -129,6 +135,7 @@ private:
     IFriendsView* view_ = nullptr;
     std::function<void(bool)> showPanel_;
     std::function<bool()> looking_;
+    std::function<void(const std::vector<FriendVM>&)> friendsTold_;
     std::function<std::optional<Rgb>(const GameId&)> tintOf_;
     std::function<std::string(const GameId&)> play_;
     std::function<void(float, std::function<void()>)> later_;
@@ -137,7 +144,7 @@ private:
     bool shown_ = false;
 
     // The page.
-    Rml::String subtitle_, liveLabel_, allLabel_, groupsLabel_, suggestedLabel_, toast_, newName_, namePlaceholder_;
+    Rml::String subtitle_, toast_, newName_, namePlaceholder_;
     Rml::String liveWidth_ = "100%", allWidth_ = "100%";
     bool adding_ = false;
     std::vector<FriendVM> live_, all_;

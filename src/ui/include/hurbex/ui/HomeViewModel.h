@@ -134,12 +134,30 @@ struct FilterChipVM {
     Rml::String name;
 };
 
+// A friend in the column on the right of Home (mockup screen Main).
+struct HomeFriendVM {
+    Rml::String id, ini, tone; // the round picture: initials on a grey
+    Rml::String name, status;  // the bubble under the mouse: "Aya K.", "Joue à Ember Rift"
+    Rml::String art;           // cover of the game being played (decorator)
+    bool online = false, playing = false;
+};
+
 class HomeViewModel {
 public:
     HomeViewModel(LibraryService& library, LaunchService& launch, SessionService& sessions, const Translator& tr);
 
     // Crée le data-model "home". À appeler AVANT de charger home.rml.
     bool bind(Rml::Context& context);
+
+    // The friends' column. Never called without friends to show (Hurbex without the social
+    // module, or no account): Home then takes the whole width.
+    struct FriendActions {
+        std::function<void(const std::string& id)> open;
+        std::function<void()> all, add; // the Friends screen; the same with "Add a friend" open
+    };
+    void setFriendActions(FriendActions actions);
+    void setFriends(std::vector<HomeFriendVM> friends); // in the order to show
+    void setFriendsRoom(int room);                      // how many pictures fit (HomeView)
 
     // Relit la bibliothèque (après une analyse, une partie…) et met l'écran à jour.
     void refresh();
@@ -247,6 +265,7 @@ private:
     void diceDone();
     void showToast(const Rml::String& text);
     [[nodiscard]] HomeSheetVM sheetFor(const Game& game);
+    void showFriends();
 
     LibraryService& library_;
     LaunchService& launch_;
@@ -288,6 +307,11 @@ private:
     [[nodiscard]] std::string currentBackdrop() const; // banner of the selected game, or "" 
     std::function<GameInfo(const GameId&)> infoLookup_;
     Rml::String activity_;
+    FriendActions friendActions_;
+    std::vector<HomeFriendVM> friends_, friendsShown_;
+    bool friendsOn_ = false;
+    int friendsRoom_ = 0;
+    Rml::String friendsMore_; // "+3" when they do not all fit, or empty
     // Held arrow key (repeatMove): time of the last move, fast motion on, and its end.
     std::chrono::steady_clock::time_point lastMove_{};
     bool fast_ = false;

@@ -60,6 +60,17 @@ using TimePoint = std::chrono::system_clock::time_point;
 // `id` takes the place of `over`; the cards in between move by one.
 [[nodiscard]] std::vector<std::string> movedTo(std::vector<std::string> ids, const std::string& id, const std::string& over);
 
+// The friends' column of Home (mockup screen Main): the ones playing first, then the ones online,
+// then the others; the player's own order is kept inside each part.
+[[nodiscard]] int friendRank(bool online, bool playing);
+// How many round pictures the column shows when `room` of them fit: all, or one less than the
+// room and "+3" in the last place.
+struct FriendSpots {
+    int shown = 0, more = 0;
+    bool operator==(const FriendSpots&) const = default;
+};
+[[nodiscard]] FriendSpots friendSpots(int friends, int room);
+
 // A grid whose columns share the width: as many as fit with at least `minWidth` each.
 // Returns the width of one card (0 when the space is not known yet).
 [[nodiscard]] float gridCardWidth(float space, float minWidth, float gap);

@@ -1022,6 +1022,28 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
             };
             friendsPage->setPanelVisibility(panelVisibility(friendDoc));
             groupsPanel->setPanelVisibility(panelVisibility(groupDoc));
+            // The friends' column of Home. A click opens that friend's panel on the Friends screen.
+            home.setFriendActions({
+                .open =
+                    [&screens, &friendsPage](const std::string& id) {
+                        screens.show(hurbex::Screen::Friends);
+                        friendsPage->openFrom(id, false);
+                    },
+                .all = [&screens] { screens.show(hurbex::Screen::Friends); },
+                .add =
+                    [&screens, &friendsPage] {
+                        screens.show(hurbex::Screen::Friends);
+                        friendsPage->startAdding();
+                    },
+            });
+            homeView.setOnFriendsRoom([&home](int room) { home.setFriendsRoom(room); });
+            friendsPage->setOnFriends([&home](const std::vector<hurbex::FriendVM>& all) {
+                std::vector<hurbex::HomeFriendVM> column;
+                for (const auto& f : all) {
+                    column.push_back({f.id, f.ini, f.tone, f.name, f.status, f.art, f.online, f.live});
+                }
+                home.setFriends(std::move(column));
+            });
             screens.onScreenChanged([&friendsPage](hurbex::Screen s) {
                 if (s == hurbex::Screen::Friends) {
                     friendsPage->show();

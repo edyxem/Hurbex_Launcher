@@ -124,9 +124,6 @@ bool FriendsViewModel::bind(Rml::Context& context) {
     ctor.RegisterArray<std::vector<FriendLineVM>>();
 
     ctor.Bind("subtitle", &subtitle_);
-    ctor.Bind("live_label", &liveLabel_);
-    ctor.Bind("all_label", &allLabel_);
-    ctor.Bind("suggested_label", &suggestedLabel_);
     ctor.Bind("live_width", &liveWidth_);
     ctor.Bind("all_width", &allWidth_);
     ctor.Bind("toast", &toast_);
@@ -134,7 +131,6 @@ bool FriendsViewModel::bind(Rml::Context& context) {
     namePlaceholder_ = kit_.text("name_placeholder");
     ctor.Bind("name_placeholder", &namePlaceholder_);
     ctor.Bind("adding", &adding_);
-    ctor.Bind("groups_label", &groupsLabel_);
     ctor.Bind("groups", &groupCards_);
     ctor.Bind("live", &live_);
     ctor.Bind("all", &all_);
@@ -168,15 +164,7 @@ bool FriendsViewModel::bind(Rml::Context& context) {
             work(args);
         });
     };
-    on("toggle_add", [this](const Rml::VariantList&) {
-        adding_ = !adding_;
-        newName_.clear();
-        model_.DirtyVariable("adding");
-        model_.DirtyVariable("new_name");
-        if (adding_ && view_ != nullptr) {
-            view_->focusNewName();
-        }
-    });
+    on("toggle_add", [this](const Rml::VariantList&) { setAdding(!adding_); });
     on("ask", [this](const Rml::VariantList&) { ask(); });
     // In a text box: Enter sends ("linebreak" of RmlUi's change event). A moment later: right after
     // this event RmlUi copies the text of the box into draft_ again, so a box emptied here would
@@ -241,6 +229,32 @@ bool FriendsViewModel::bind(Rml::Context& context) {
     return true;
 }
 
+void FriendsViewModel::setAdding(bool on) {
+    adding_ = on;
+    newName_.clear();
+    model_.DirtyVariable("adding");
+    model_.DirtyVariable("new_name");
+    if (adding_ && view_ != nullptr) {
+        view_->focusNewName();
+    }
+}
+
+void FriendsViewModel::startAdding() { setAdding(true); }
+
+void FriendsViewModel::setOnFriends(std::function<void(const std::vector<FriendVM>&)> told) {
+    friendsTold_ = std::move(told);
+    tellFriends();
+}
+
+void FriendsViewModel::tellFriends() const {
+    if (!friendsTold_) {
+        return;
+    }
+    auto friends = all_;
+    std::ranges::stable_sort(friends, {}, [](const FriendVM& f) { return friendRank(f.online, f.live); });
+    friendsTold_(friends);
+}
+
 // ---------- What the page shows ----------
 
 void FriendsViewModel::show() {
@@ -283,6 +297,7 @@ void FriendsViewModel::refresh() {
     }
     refreshPage(now);
     refreshPanel(now);
+    tellFriends();
     if (model_) {
         model_.DirtyAllVariables();
     }
@@ -313,9 +328,6 @@ void FriendsViewModel::refreshPage(TimePoint now) {
     if (!s.requests.empty()) {
         subtitle_ += " · " + kit_.text(plural(s.requests.size(), "requests_one", "requests_many").c_str(), {{"n", count(s.requests.size())}});
     }
-    liveLabel_ = kit_.text("live") + " · " + count(live_.size());
-    allLabel_ = kit_.text("all") + " · " + count(all_.size());
-    suggestedLabel_ = kit_.text("suggested") + " · " + count(s.suggestions.size());
 
     const auto card = [](const std::string& id, const std::string& name, std::string sub) {
         return FriendCardVM{id, name, friendInitials(name), toHex(friendTone(name, false)), std::move(sub), {}, false};
@@ -352,7 +364,6 @@ void FriendsViewModel::refreshPage(TimePoint now) {
         groupCards_.push_back({g.id, g.name, friendInitials(g.name), toHex(friendTone(g.name, true)), g.game.empty() ? names : g.game + " · " + names,
                                invited || g.unread > 0});
     }
-    groupsLabel_ = kit_.text("groups") + " · " + count(groupCards_.size());
 
     plans_.clear();
     for (const auto& p : s.plans) {

@@ -1,5 +1,6 @@
 #include "hurbex/ui/HomeViewModel.h"
 
+#include "hurbex/ui/FriendsFormat.h"
 #include "hurbex/ui/Format.h"
 #include "hurbex/ui/HomeSheet.h"
 
@@ -91,6 +92,35 @@ bool HomeViewModel::bind(Rml::Context& context) {
         }
         if (const auto index = jumpToLetter(list_, letter, std::nullopt)) {
             select(static_cast<int>(*index));
+        }
+    });
+    if (auto f = ctor.RegisterStruct<HomeFriendVM>()) {
+        f.RegisterMember("id", &HomeFriendVM::id);
+        f.RegisterMember("ini", &HomeFriendVM::ini);
+        f.RegisterMember("tone", &HomeFriendVM::tone);
+        f.RegisterMember("name", &HomeFriendVM::name);
+        f.RegisterMember("status", &HomeFriendVM::status);
+        f.RegisterMember("art", &HomeFriendVM::art);
+        f.RegisterMember("online", &HomeFriendVM::online);
+        f.RegisterMember("playing", &HomeFriendVM::playing);
+    }
+    ctor.RegisterArray<std::vector<HomeFriendVM>>();
+    ctor.Bind("friends_on", &friendsOn_);
+    ctor.Bind("friends", &friendsShown_);
+    ctor.Bind("friends_more", &friendsMore_);
+    ctor.BindEventCallback("open_friend", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
+        if (friendActions_.open && !args.empty()) {
+            friendActions_.open(args[0].Get<Rml::String>());
+        }
+    });
+    ctor.BindEventCallback("all_friends", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+        if (friendActions_.all) {
+            friendActions_.all();
+        }
+    });
+    ctor.BindEventCallback("add_friend", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+        if (friendActions_.add) {
+            friendActions_.add();
         }
     });
     ctor.Bind("sheet", &sheet_);
@@ -439,6 +469,36 @@ void HomeViewModel::onShowScreen(Rml::DataModelHandle, Rml::Event&, const Rml::V
     const Rml::String name = args.empty() ? Rml::String() : args[0].Get<Rml::String>();
     if (navigator_ != nullptr) {
         navigator_->show(name == "platforms" ? Screen::Platforms : Screen::Settings);
+    }
+}
+
+void HomeViewModel::setFriendActions(FriendActions actions) {
+    friendActions_ = std::move(actions);
+    friendsOn_ = true;
+    if (model_) {
+        model_.DirtyVariable("friends_on");
+    }
+}
+
+void HomeViewModel::setFriends(std::vector<HomeFriendVM> friends) {
+    friends_ = std::move(friends);
+    showFriends();
+}
+
+void HomeViewModel::setFriendsRoom(int room) {
+    if (room != friendsRoom_) {
+        friendsRoom_ = room;
+        showFriends();
+    }
+}
+
+void HomeViewModel::showFriends() {
+    const auto spots = friendSpots(static_cast<int>(friends_.size()), friendsRoom_);
+    friendsShown_.assign(friends_.begin(), friends_.begin() + spots.shown);
+    friendsMore_ = spots.more > 0 ? "+" + std::to_string(spots.more) : Rml::String();
+    if (model_) {
+        model_.DirtyVariable("friends");
+        model_.DirtyVariable("friends_more");
     }
 }
 

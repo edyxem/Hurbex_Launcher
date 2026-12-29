@@ -215,6 +215,26 @@
                 <span class="hint link" data-event-click="all_shortcuts()"><span>home.all_shortcuts</span></span>
             </div>
         </div>
+
+        <!-- Friends: the ones playing first (white ring, cover of their game). A click opens the
+             friend, "+" adds one. HomeView shows as many as the height allows. -->
+        <div id="friends-rail" data-if="friends_on">
+            <div class="lab">home.friends</div>
+            <div class="fr" data-for="f : friends" data-event-click="open_friend(f.id)">
+                <div class="halo" data-if="f.online"></div>
+                <div class="av" data-style-background-color="f.tone">{{ f.ini }}</div>
+                <div class="mini" data-if="f.playing"><div class="cover" data-style-decorator="f.art"></div></div>
+                <div class="tip"><div class="bubble"><div class="who">{{ f.name }}</div><div class="what">{{ f.status }}</div></div></div>
+            </div>
+            <div class="fr" data-if="friends_more != ''" data-event-click="all_friends()">
+                <div class="av more">{{ friends_more }}</div>
+                <div class="tip"><div class="bubble"><div class="what">home.all_friends</div></div></div>
+            </div>
+            <div class="fr addf" data-event-click="add_friend()">
+                <div class="plus"><span class="icon alone i-plus"></span></div>
+                <div class="tip"><div class="bubble"><div class="what">friends.add_friend</div></div></div>
+            </div>
+        </div>
     </div>
 
     <!-- Right-click menu of a card (or the Menu key on the selected card). HomeView places it. -->

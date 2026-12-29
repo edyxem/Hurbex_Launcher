@@ -47,7 +47,33 @@ input.box {
 #columns { display: flex; align-items: flex-start; gap: 28dp; flex-wrap: wrap; }
 #col-main { flex: 999 1 560dp; min-width: 0; }
 #col-side { flex: 1 1 280dp; max-width: 340dp; min-width: 0; }
-.sec { margin-bottom: 14dp; }
+/* One block per part of the page: its own background and border say where it starts and ends. */
+.sec, #col-side .panel {
+    padding: 20dp;
+    margin-bottom: 20dp;
+    border-radius: 24dp;
+    border: 1dp #ffffff14;
+    background-color: #0c0c0c;
+}
+.head { display: flex; align-items: center; gap: 10dp; margin-bottom: 16dp; }
+.head .h { font-family: Anybody; font-weight: 800; font-size: 20dp; line-height: 1.2; }
+#col-side .head .h { font-size: 15dp; }
+.head .nb {
+    min-width: 12dp;
+    height: 22dp;
+    line-height: 22dp;
+    padding: 0 6dp;
+    border-radius: 11dp;
+    background-color: #ffffff1a;
+    text-align: center;
+    font-family: Oxanium;
+    font-weight: 700;
+    font-size: 12dp;
+    color: #d0d0d0;
+}
+/* Somebody waits for an answer. */
+.head .nb.hot { background-color: #f2f2f2; color: #0a0a0a; }
+.sec.first { border-color: #ffffff40; }
 .lab {
     font-family: Oxanium;
     font-weight: 600;
@@ -55,9 +81,8 @@ input.box {
     letter-spacing: 1.5dp;
     color: #a3a3a3;
 }
-.sec .lab { margin: 6dp 2dp 10dp 2dp; }
 .note { font-size: 13dp; line-height: 1.5; color: #a3a3a3; }
-.sec .note { margin: 10dp 2dp 0 2dp; }
+.sec .note.under { margin: -8dp 0 16dp 0; }
 
 /* Name and line under it, cut with "…" when too long. */
 .tx { flex: 1; min-width: 0; }
@@ -98,7 +123,7 @@ input.box {
     min-width: 260dp;
     padding: 10dp 12dp;
     border-radius: 18dp;
-    background-color: #0b0b0b;
+    background-color: #181818;
 }
 .cb {
     width: 36dp;
@@ -170,8 +195,8 @@ input.box {
     font-size: 10dp;
     letter-spacing: 1.2dp;
 }
-.acts { display: flex; gap: 5dp; margin-top: auto; }
-.acts .bt { padding: 0 11dp; font-size: 12.5dp; } /* the three fit in the narrowest card (260 dp) */
+.acts { display: flex; gap: 4dp; margin-top: auto; }
+.acts .bt { padding: 0 9dp; font-size: 12.5dp; } /* the three fit in the narrowest card (270 dp) */
 
 .fc {
     display: flex;
@@ -179,17 +204,17 @@ input.box {
     gap: 12dp;
     padding: 11dp;
     border-radius: 18dp;
-    background-color: #0b0b0b;
+    background-color: #181818;
     cursor: pointer;
     transition: background-color 0.2s cubic-out;
 }
-.fc:hover { background-color: #161616; }
+.fc:hover { background-color: #222222; }
 .fc .nm, .fc .sub, .req .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- Groups: a square picture, so that they are not taken for a friend ---------- */
 .gc { box-sizing: border-box; position: relative; border: 1dp transparent; }
 .av.square { border-radius: 14dp; }
-.av.new { background-color: #161616; }
+.av.new { background-color: #2a2a2a; }
 .av.new .icon { display: block; width: 16dp; height: 16dp; margin: 14dp; opacity: 0.8; }
 input.box.wide { width: 366dp; margin-bottom: 14dp; border: 1dp #a3a3a3; height: 42dp; line-height: 42dp; }
 .tick { width: 22dp; height: 22dp; flex-shrink: 0; box-sizing: border-box; border-radius: 11dp; border: 1dp #ffffff40; }

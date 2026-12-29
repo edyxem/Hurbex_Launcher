@@ -83,10 +83,10 @@ void FriendsView::afterUpdate() {
         return;
     }
     const float ratio = page_.GetContext()->GetDensityIndependentPixelRatio();
-    // The same numbers as the grids of the mockup: at least 260 and 200 wide, 12 and 10 apart.
-    if (Rml::Element* column = page_.GetElementById("col-main")) {
+    // As the grids of the mockup: 12 and 10 apart; at least 270 wide (its three buttons fit) and 200.
+    if (Rml::Element* column = page_.GetElementById("all-grid")) {
         const float space = column->GetClientWidth() / ratio;
-        model_.setCardWidths(gridCardWidth(space, 260.0F, 12.0F), gridCardWidth(space, 200.0F, 10.0F));
+        model_.setCardWidths(gridCardWidth(space, 270.0F, 12.0F), gridCardWidth(space, 200.0F, 10.0F));
     }
     if (focusName_) {
         focusName_ = false;
