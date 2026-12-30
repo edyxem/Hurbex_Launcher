@@ -248,7 +248,7 @@ void OnlineFriends::answered(const HttpResponse& response, const std::string& ac
         each(root, "friends", [&](yyjson_val* v) {
             Friend f{.id = textOf(v, "id"), .name = textOf(v, "name"), .online = yyjson_get_bool(yyjson_obj_get(v, "online")),
                      .playing = textOf(v, "playing"), .since = timeOf(v, "since"), .lastSeen = timeOf(v, "last_seen"),
-                     .unread = static_cast<int>(numberOf(v, "unread"))};
+                     .unread = static_cast<int>(numberOf(v, "unread")), .byLink = yyjson_get_bool(yyjson_obj_get(v, "by_link"))};
             if (!f.playing.empty()) {
                 f.games.push_back({.name = f.playing}); // the only game of theirs that is known
             }
@@ -320,6 +320,7 @@ void OnlineFriends::answered(const HttpResponse& response, const std::string& ac
     }
     flush();
     tellPlaying();
+    lookInvitation();
     wake(pace_ ? pace_() : kUsualPace);
     if (askAgain_) {
         sync();
@@ -369,6 +370,16 @@ void OnlineFriends::rebuild() {
             f->messages.push_back({.id = echoId, .mine = true, .text = e.text, .at = e.at});
         }
     }
+    // The person whose link was opened is one more request, unless they are there already.
+    s.linkWaiting = !invitation_.code.empty() && invitation_.id.empty();
+    if (!invitation_.id.empty()) {
+        const auto same = [this](const auto& other) { return other.id == invitation_.id; };
+        if (std::ranges::any_of(s.friends, same) || std::ranges::any_of(s.requests, same)) {
+            invitation_ = {};
+        } else {
+            s.requests.insert(s.requests.begin(), {.id = invitation_.id, .name = invitation_.name, .byLink = true});
+        }
+    }
     state_ = std::move(s);
     for (const auto& listener : listeners_) {
         listener();
@@ -395,6 +406,7 @@ void OnlineFriends::forget() {
     lastMessage_ = lastGroupMessage_ = 0;
     serverPlaying_.reset();
     failures_ = 0;
+    invitation_ = {.code = invitation_.code, .id = {}, .name = {}}; // a link opened before the sign-in waits for it
 }
 
 void OnlineFriends::tell(const std::string& key, const std::string& name) const {
@@ -460,10 +472,98 @@ void OnlineFriends::ask(const std::string& name) {
     });
 }
 
-void OnlineFriends::accept(const FriendId& request) { act("accept_friend", Json().text("player", request).str()); }
-void OnlineFriends::decline(const FriendId& request) { act("end_friendship", Json().text("player", request).str()); }
+void OnlineFriends::accept(const FriendId& request) {
+    if (!invitation_.id.empty() && request == invitation_.id) {
+        acceptInvitation();
+        return;
+    }
+    act("accept_friend", Json().text("player", request).str());
+}
+void OnlineFriends::decline(const FriendId& request) {
+    if (!invitation_.id.empty() && request == invitation_.id) {
+        invitation_ = {}; // the server knows nothing about it: nobody is told
+        rebuild();
+        return;
+    }
+    act("end_friendship", Json().text("player", request).str());
+}
 void OnlineFriends::cancel(const FriendId& sentRequest) { act("end_friendship", Json().text("player", sentRequest).str()); }
 void OnlineFriends::askSuggested(const FriendId&) {} // no suggestion yet (friends of the stores: F-AM-03)
+
+// ---------- The invitation link ----------
+
+void OnlineFriends::makeInviteLink(std::function<void(const std::string&)> then) {
+    call("my_invite_link", "{}", [this, then = std::move(then)](const HttpResponse& r) {
+        const std::string code = good(r) ? wordOf(r) : std::string();
+        if (code.empty()) {
+            tell(passing(r) ? "action_offline" : "action_failed");
+        } else {
+            then(code);
+        }
+    });
+}
+
+void OnlineFriends::stopInviteLink() {
+    call("stop_invite_link", "{}", [this](const HttpResponse& r) {
+        tell(good(r) ? "invite_stopped" : passing(r) ? "action_offline" : "action_failed");
+    });
+}
+
+void OnlineFriends::openInviteLink(const std::string& code) {
+    if (code.empty()) {
+        return;
+    }
+    invitation_ = {.code = code, .id = {}, .name = {}};
+    rebuild(); // signed out, the page now says that an invitation waits
+    lookInvitation();
+}
+
+// Asks whose link it is. Not possible now (signed out, no name, no network): tried again after
+// each answer of the server.
+void OnlineFriends::lookInvitation() {
+    if (server_.link != FriendsLink::Ready || invitation_.code.empty() || !invitation_.id.empty() || invitation_.looking) {
+        return;
+    }
+    invitation_.looking = true;
+    call("look_invite_link", Json().text("link", invitation_.code).str(), [this, code = invitation_.code, account = account_](const HttpResponse& r) {
+        if (code != invitation_.code || account != account_) {
+            return; // another link, or another account, since
+        }
+        invitation_.looking = false;
+        if (passing(r)) {
+            return;
+        }
+        const Doc doc = parse(r.body);
+        yyjson_val* root = good(r) && doc ? yyjson_doc_get_root(doc.get()) : nullptr;
+        const std::string state = textOf(root, "state"), name = textOf(root, "name");
+        if (state == "open") {
+            invitation_.id = textOf(root, "id");
+            invitation_.name = name;
+        } else {
+            invitation_ = {};
+            tell(state == "yourself" ? "invite_yourself" : state == "friends" ? "already_friend" : "invite_unknown", name);
+        }
+        rebuild();
+    });
+}
+
+void OnlineFriends::acceptInvitation() {
+    call("accept_invite_link", Json().text("link", invitation_.code).str(), [this, code = invitation_.code](const HttpResponse& r) {
+        const std::string word = good(r) ? wordOf(r) : std::string();
+        if (passing(r)) {
+            tell("action_offline"); // the request stays there
+        } else {
+            if (code == invitation_.code) {
+                invitation_ = {};
+            }
+            if (word != "accepted" && word != "already") {
+                tell(word == "unknown" ? "invite_unknown" : "action_failed");
+            }
+            rebuild();
+        }
+        sync();
+    });
+}
 
 // ---------- Messages ----------
 

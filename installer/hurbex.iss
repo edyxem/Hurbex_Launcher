@@ -68,6 +68,15 @@ Type: filesandordirs; Name: "{app}\assets"
 Name: "{autoprograms}\Hurbex"; Filename: "{app}\hurbex.exe"
 Name: "{autodesktop}\Hurbex"; Filename: "{app}\hurbex.exe"; Tasks: desktopicon
 
+[Registry]
+; hurbex:// links (the invitation page of hurbex.games). Windows replaces %1 with the link, which any
+; website can write: Hurbex reads what follows "--link" as a text to check, never as options.
+; HKA: for this player only, like the rest of the installation. Removed with Hurbex.
+Root: HKA; Subkey: "Software\Classes\hurbex"; ValueType: string; ValueData: "URL:Hurbex"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\hurbex"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\hurbex\DefaultIcon"; ValueType: string; ValueData: "{app}\hurbex.exe,0"
+Root: HKA; Subkey: "Software\Classes\hurbex\shell\open\command"; ValueType: string; ValueData: """{app}\hurbex.exe"" --link ""%1"""
+
 [Run]
 Filename: "{app}\hurbex.exe"; Description: "{cm:LaunchProgram,Hurbex}"; Flags: nowait postinstall skipifsilent
 ; An update started by Hurbex runs silent (/SILENT): open the new version when it is installed.

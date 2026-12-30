@@ -194,6 +194,7 @@ The Version column says when a requirement arrives.
 | F-AM-13 | Groups of friends (20 people at most), to talk or to play: common chat, invitation of the whole group to a multiplayer game, planned games; any member may leave; friends are found by typing a part of their name | v1.1 |
 | F-AM-15 | Friends' activity says only what Hurbex can know without looking inside the games: first launch with Hurbex, time played, longest session, round number of hours, badge, and "finished" when the player said so. The Profile shows the player the same lines | v1.1 |
 | F-AM-16 | With many friends (tried with 1,000): the Home column shows as many as the height allows, then "+92"; the Friends page shows 6 friends playing and 24 friends, then "Show more" | v1.1 |
+| F-AM-17 | "Invite a friend to Hurbex": the player copies their own link (`https://hurbex.games/invitation#<code>`) and sends it themself, wherever they like; Hurbex contacts nobody. The page explains how to install Hurbex and hands the code over to it (`hurbex://invite/<code>`); the link can also be pasted in "Add a friend". Whoever opens it, once signed in, finds the player among their friend requests: accepted, they are friends at once and the player is notified; until then nobody is told anything. The link shows no name on the website, works for 30 days after it was last copied, and stops when the player turns it off or ends a friendship | v1.1 |
 
 #### 6.8.1 What "Join" means
 
@@ -220,7 +221,7 @@ the game cannot keep.
 | F-NO-02 | The close button minimizes Hurbex to the tray (setting: Minimize or Quit), with a notification the first time | v1 |
 | F-NO-03 | Tray icon: click opens; right click shows profile, 3 last games, "launchers open for nothing" when needed, Friends, Notifications, Offline, Settings, Quit | v1 |
 | F-NO-04 | Windows notifications when Hurbex is minimized: friend requests, messages, invitations, planned games (15 min before), deals. They show who, never the text of a message; none during a game; can be turned off | v1.1 |
-| F-NO-05 | One instance only; hurbex:// links to launch a game; desktop shortcuts | v1 |
+| F-NO-05 | One instance only (started again, it brings the open one to the front); hurbex:// links to open an invitation (v1.1) and to launch a game; desktop shortcuts | v1 |
 | F-NO-06 | Discord status "Playing X · via Hurbex", can be turned off | v1 |
 
 ### 6.10 Wishlist (v1.1)

@@ -255,3 +255,85 @@ TEST_CASE("Online friends: a server without this service is asked rarely") {
     CHECK(s.friends->state().link == FriendsLink::Unavailable);
     CHECK(s.wake == 600s);
 }
+
+namespace {
+const std::string kCode = "0a1b2c3d4e5f6789";
+const std::string kOpen = R"({"state":"open","id":"zoe","name":"zoe"})";
+} // namespace
+
+TEST_CASE("Online friends: the invitation link is asked to the server, a problem is told") {
+    Setup s;
+    s.syncWith(world("m1", ""));
+    std::string code;
+    s.answer("my_invite_link", 200, '"' + kCode + '"');
+    s.friends->makeInviteLink([&](const std::string& c) { code = c; });
+    s.run();
+    CHECK(code == kCode);
+    s.answer("stop_invite_link", 204);
+    s.friends->stopInviteLink();
+    s.run();
+    s.answer("my_invite_link", 0);
+    s.friends->makeInviteLink([&](const std::string&) { FAIL("no link was made"); });
+    s.run();
+    CHECK(s.told == std::vector<std::string>{"invite_stopped", "action_offline"});
+}
+
+TEST_CASE("Online friends: an opened link becomes a request, accepted or forgotten") {
+    Setup s;
+    s.syncWith(world("m1", ""));
+    s.answer("look_invite_link", 200, kOpen);
+    s.friends->openInviteLink(kCode);
+    CHECK(s.friends->state().linkWaiting);
+    s.run();
+    CHECK_FALSE(s.friends->state().linkWaiting);
+    REQUIRE(s.friends->state().requests.size() == 1);
+    CHECK(s.friends->state().requests[0].name == "zoe");
+    CHECK(s.friends->state().requests[0].byLink);
+
+    s.answer("accept_invite_link", 0); // no network: it stays
+    s.friends->accept("zoe");
+    s.run();
+    CHECK(s.told == std::vector<std::string>{"action_offline"});
+    CHECK(s.friends->state().requests.size() == 1);
+
+    s.answer("accept_invite_link", 200, R"("accepted")");
+    s.friends->accept("zoe");
+    s.run();
+    CHECK(s.lastBodyOf("accept_invite_link") == R"({"link":")" + kCode + R"("})");
+    CHECK(s.friends->state().requests.empty());
+
+    s.friends->openInviteLink(kCode);
+    s.run();
+    s.friends->decline("zoe");
+    s.run();
+    CHECK(s.friends->state().requests.empty());
+    CHECK(s.lastBodyOf("end_friendship").empty()); // the server is told nothing
+}
+
+TEST_CASE("Online friends: a link opened before the sign-in waits for it; a dead one is told") {
+    Setup s(false);
+    s.friends->sync();
+    s.run();
+    s.friends->openInviteLink(kCode);
+    CHECK(s.friends->state().linkWaiting);
+    CHECK(s.network.asked.empty());
+
+    s.answer("look_invite_link", 200, kOpen);
+    s.store.save(kSession);
+    s.accounts.restore();
+    s.syncWith(R"({"name":null})");
+    CHECK(s.lastBodyOf("look_invite_link").empty()); // no Hurbex name yet
+    s.syncWith(world("m1", ""));
+    REQUIRE(s.friends->state().requests.size() == 1);
+
+    // They asked the usual way meanwhile: one request, not two.
+    s.syncWith(world("m2", "", 0, R"(,"requests":[{"id":"zoe","name":"zoe"}])"));
+    REQUIRE(s.friends->state().requests.size() == 1);
+    CHECK_FALSE(s.friends->state().requests[0].byLink);
+
+    s.answer("look_invite_link", 200, R"({"state":"unknown"})");
+    s.friends->openInviteLink(kCode);
+    s.run();
+    CHECK(s.told == std::vector<std::string>{"invite_unknown"});
+    CHECK_FALSE(s.friends->state().linkWaiting);
+}

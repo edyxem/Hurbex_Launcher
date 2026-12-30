@@ -27,7 +27,29 @@ std::string plainName(std::string_view name) {
     return plain;
 }
 
+constexpr std::string_view kInvitePage = "hurbex.games/invitation#";
+constexpr std::string_view kInviteApp = "hurbex://invite/";
+constexpr std::size_t kInviteCode = 16; // letters (supabase: invite_links.code)
+
 } // namespace
+
+std::string inviteLink(std::string_view code) { return "https://" + std::string(kInvitePage) + std::string(code); }
+
+std::string inviteCodeIn(std::string_view text) {
+    for (const auto before : {kInvitePage, kInviteApp}) {
+        const auto start = text.find(before);
+        if (start == std::string_view::npos) {
+            continue;
+        }
+        const auto rest = text.substr(start + before.size());
+        const auto length = std::min(rest.find_first_not_of("0123456789abcdef"), rest.size());
+        const bool goesOn = length < rest.size() && ((rest[length] >= 'g' && rest[length] <= 'z') || (rest[length] >= 'A' && rest[length] <= 'Z'));
+        if (length == kInviteCode && !goesOn) {
+            return std::string(rest.substr(0, length));
+        }
+    }
+    return {};
+}
 
 bool sameGame(std::string_view a, std::string_view b) {
     if (a.empty() || b.empty()) {

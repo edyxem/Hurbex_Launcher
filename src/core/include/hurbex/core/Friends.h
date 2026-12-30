@@ -56,6 +56,7 @@ struct Friend {
     std::vector<FriendGame> games;
     std::vector<FriendMessage> messages; // oldest first
     int unread = 0;
+    bool byLink = false; // came through the player's own invitation link, not long ago
 };
 
 // Someone who asks to be the player's friend.
@@ -64,6 +65,7 @@ struct FriendRequest {
     std::string name;
     int mutualFriends = 0;
     std::string playing;
+    bool byLink = false; // the player opened this person's invitation link; they are told only if it is accepted
 };
 
 // A request the player sent, not answered yet.
@@ -141,6 +143,7 @@ struct FriendsState {
     FriendsLink link = FriendsLink::Ready;
     std::string me;      // the player's own Hurbex name
     bool sharing = true; // friends see what the player plays (F-AM-11)
+    bool linkWaiting = false; // an invitation link was opened, but not read yet (signed out, no name…)
     std::vector<Friend> friends;
     std::vector<FriendRequest> requests;
     std::vector<SentRequest> sent;

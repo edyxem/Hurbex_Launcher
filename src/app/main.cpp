@@ -406,7 +406,14 @@ hurbex::AccountActions makeAccountActions(hurbex::AccountService& accounts, hurb
 } // namespace
 
 int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
-    const std::string_view arguments = commandLine != nullptr ? commandLine : "";
+    std::string_view arguments = commandLine != nullptr ? commandLine : "";
+    // A click on a hurbex:// link starts: hurbex.exe --link "<the link>" (installer/hurbex.iss).
+    // Any website can write that link: what follows "--link" is a text to check, never options.
+    std::string openedLink;
+    if (const auto at = arguments.find("--link "); at != std::string_view::npos) {
+        openedLink = arguments.substr(at + 7, 500);
+        arguments = arguments.substr(0, at);
+    }
     // Trials of the online part, in debug builds only (docs/development.md): several Hurbex on one
     // PC, each with its own data (--try-folder=aya), talking through a server of this PC
     // (--try-online=http://127.0.0.1:54400).
@@ -417,7 +424,8 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
 #endif
     hurbex::SingleInstance instance(hurbex::pathFromUtf8(trialFolder).wstring());
     if (!instance.isFirst()) {
-        return 0; // Hurbex est déjà ouvert
+        instance.callFirst(openedLink); // Hurbex is already open: it comes to the front
+        return 0;
     }
     if (!trialFolder.empty()) {
         hurbex::paths::useDataDir(hurbex::paths::dataDir() / "trials" / hurbex::pathFromUtf8(trialFolder));
@@ -2068,6 +2076,35 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
             },
             [&running] { running = false; });
         benchmark->start();
+    }
+
+    // An invitation link (F-AM-17), clicked before Hurbex started or while it is open. During the
+    // welcome screen it waits: the Friends page comes right after it.
+    bool friendsAfterWelcome = false;
+    screens.onScreenChanged([&dispatcher, &screens, &friendsAfterWelcome](hurbex::Screen s) {
+        if (s == hurbex::Screen::Home && std::exchange(friendsAfterWelcome, false)) {
+            dispatcher.post([&screens] { screens.show(hurbex::Screen::Friends); });
+        }
+    });
+    const auto openLink = [&friendsPage, &screens, &friendsAfterWelcome](const std::string& link) {
+        const std::string code = hurbex::inviteCodeIn(link);
+        if (code.empty() || !friendsPage) {
+            return;
+        }
+        friendsAfterWelcome = screens.current() == hurbex::Screen::Welcome;
+        if (!friendsAfterWelcome) {
+            screens.show(hurbex::Screen::Friends);
+        }
+        friendsPage->openInvitation(code);
+    };
+    if (!bench) {
+        openLink(openedLink);
+        instance.onCalled([&dispatcher, &windowSleep, openLink](const std::string& link) {
+            dispatcher.post([&windowSleep, openLink, link] {
+                windowSleep.wake();
+                openLink(link);
+            });
+        });
     }
 
     motion.applyClasses(*context); // every document is loaded now

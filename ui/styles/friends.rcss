@@ -29,7 +29,11 @@
 #top .add .icon { width: 16dp; height: 16dp; margin: 0 8dp 0 0; transition: transform 0.25s back-out; }
 #top .add.active .icon { transform: rotate(45deg); }
 
-#add-form { display: flex; gap: 8dp; max-width: 520dp; margin-bottom: 28dp; }
+#add-form { max-width: 520dp; margin-bottom: 28dp; }
+#add-form .line { display: flex; gap: 8dp; }
+#add-form .by-link { margin-top: 12dp; padding: 18dp 20dp; border-radius: 18dp; background-color: #111111; }
+#add-form .by-link .nm { font-size: 14dp; font-weight: bold; color: #f2f2f2; }
+#add-form .by-link .sub { margin: 6dp 0 14dp 0; font-size: 13dp; line-height: 19dp; color: #a3a3a3; }
 input.box {
     display: block;
     flex: 1;

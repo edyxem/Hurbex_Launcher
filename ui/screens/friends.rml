@@ -40,10 +40,22 @@
                     </div>
                 </div>
             </div>
+            <!-- By name, or with a link for somebody who does not have Hurbex. An invitation link
+                 received can be pasted in the box too: it is longer than a name. -->
             <div id="add-form" class="pop" data-if="adding && known">
-                <input id="new-name" type="text" class="box" maxlength="20" data-attr-placeholder="name_placeholder"
-                       data-value="new_name" data-event-change="name_typed(ev.linebreak)"/>
-                <div class="bt p tall" data-event-click="ask()"><span>friends.send_request</span></div>
+                <div class="line">
+                    <input id="new-name" type="text" class="box" maxlength="300" data-attr-placeholder="name_placeholder"
+                           data-value="new_name" data-event-change="name_typed(ev.linebreak)"/>
+                    <div class="bt p tall" data-event-click="ask()"><span>friends.send_request</span></div>
+                </div>
+                <div class="by-link">
+                    <div class="nm">friends.invite_link_title</div>
+                    <div class="sub">friends.invite_link_help</div>
+                    <div class="line">
+                        <div class="bt p" data-event-click="copy_link()"><span>friends.invite_copy</span></div>
+                        <div class="bt" data-event-click="stop_link()"><span>friends.invite_stop</span></div>
+                    </div>
+                </div>
             </div>
 
             <div id="columns" data-if="known">

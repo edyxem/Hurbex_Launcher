@@ -60,6 +60,9 @@ public:
     void decline(const FriendId& request) override;
     void cancel(const FriendId& sentRequest) override;
     void askSuggested(const FriendId& suggestion) override;
+    void makeInviteLink(std::function<void(const std::string& code)> then) override;
+    void stopInviteLink() override;
+    void openInviteLink(const std::string& code) override;
     void send(const FriendId& to, const std::string& text) override;
     void markRead(const FriendId& from) override;
     void invite(const FriendId& to, const std::string& game) override;
@@ -90,6 +93,14 @@ private:
         std::int64_t text = 0, invite = 0;
     };
 
+    // The link the player opened: first its code, then who is behind it, once the server said it.
+    struct Invitation {
+        std::string code;
+        FriendId id;
+        std::string name;
+        bool looking = false; // the question is on its way
+    };
+
     using Then = std::function<void(HttpResponse)>;
     void call(const std::string& function, std::string body, Then then, bool quietly = false);
     // An action: then a sync, or "action_failed" told to the player.
@@ -101,6 +112,8 @@ private:
     void write(std::string with, bool group, const std::string& text);
     void rebuild(); // state_ = what the server said + the echoes; then the listeners
     void tellPlaying();
+    void lookInvitation();
+    void acceptInvitation();
     void tell(const std::string& key, const std::string& name = {}) const;
 
     INetwork& network_;
@@ -119,6 +132,7 @@ private:
     std::string account_;              // whose friends these are
     std::string mark_;                 // of the last answer
     std::int64_t lastMessage_ = 0, lastGroupMessage_ = 0;
+    Invitation invitation_;
     std::string playing_;
     std::optional<std::string> serverPlaying_; // what the server believes; nothing = not known
     Clock::time_point playingSince_{};

@@ -92,6 +92,7 @@ public:
 
     // The friends' column of Home: called each time they change, the ones playing first.
     void setOnFriends(std::function<void(const std::vector<FriendVM>&)> told);
+    void openInvitation(const std::string& code); // somebody's invitation link was opened. The page is already shown.
     void startAdding(); // "+" of that column: the box "Add a friend" open. The page is already shown.
 
     void show();    // the page is on screen: fresh data, then every minute ("depuis 43 min")
@@ -113,6 +114,7 @@ private:
     void open(const FriendId& id, const Rml::String& tab);
     void openTab(const Rml::String& tab);
     void ask();
+    void copyInviteLink();
     void chooseName();
     void refreshLink();
     void sendDraft();

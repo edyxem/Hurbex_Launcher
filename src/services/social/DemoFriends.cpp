@@ -179,6 +179,20 @@ void DemoFriends::askSuggested(const FriendId& suggestion) {
     }
 }
 
+void DemoFriends::stopInviteLink() {
+    if (told_) {
+        told_("invite_stopped", {});
+    }
+}
+
+void DemoFriends::openInviteLink(const std::string&) {
+    const FriendRequest nora{.id = "nora", .name = "Nora P.", .byLink = true};
+    if (find(nora.id) == nullptr && std::ranges::find(state_.requests, nora.id, &FriendRequest::id) == state_.requests.end()) {
+        state_.requests.insert(state_.requests.begin(), nora);
+        notify();
+    }
+}
+
 void DemoFriends::send(const FriendId& to, const std::string& text) {
     if (Friend* f = find(to)) {
         add(*f, {.mine = true, .text = text, .at = now_()});

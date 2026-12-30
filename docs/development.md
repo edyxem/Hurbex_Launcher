@@ -228,3 +228,7 @@ build\debug\src\app\hurbex.exe --demo --try-online=http://127.0.0.1:54400 --try-
 
 Create an account in each (any address, any password of 8 characters), choose a name, add the other
 one. Nothing leaves the PC. These two options do not exist in the published version.
+
+An invitation link, as a click on it would open it (the installer declares `hurbex://` to Windows; a
+build of yours is not declared): `build\debug\src\app\hurbex.exe --try-folder=bob --link
+"hurbex://invite/<code>"` while bob's Hurbex is open. `--link` must come last.

@@ -112,7 +112,7 @@ seul (F-AM-11, F-AM-12). Un jeu masqué est filtré sur le PC avant tout envoi :
 connaît jamais, les amis voient seulement « en ligne ».
 
 **Étapes (une par session)** : 1. connexion e-mail · 2. connexion Discord · 3. profil et pseudo ·
-4. demandes d'ami, retirer, bloquer · 5. présence « Joue à », avec les jeux masqués aux amis ·
+4. demandes d'ami, lien d'invitation, retirer, bloquer · 5. présence « Joue à », avec les jeux masqués aux amis ·
 6. hub Amis et colonne des amis ·
 7. chat · 8. invitations · 9. parties prévues · 10. amis Discord et Steam · 11. wishlist et
 offres · 12. vue Étagère · 13. lien public · 14. suppression du compte · 15. recette. (La

@@ -41,6 +41,14 @@ inline constexpr std::size_t kMessageMax = 2000;  // letters (supabase: messages
 // A Hurbex name (supabase: profiles.username): 3 to 20 small letters, digits, "." and "_".
 [[nodiscard]] bool validPlayerName(std::string_view name);
 
+// The invitation link (F-AM-17): the address of a page of the website, with the player's code
+// after "#" (what follows it stays in the browser: the website never receives it).
+[[nodiscard]] std::string inviteLink(std::string_view code);
+// The code of the first invitation link found in a text: pasted by the player, or given by the
+// website (hurbex://invite/<code>). Empty: none. The text can come from anywhere: a code is
+// 16 characters 0-9 a-f, nothing else gets through.
+[[nodiscard]] std::string inviteCodeIn(std::string_view text);
+
 // How many letters a text has ("é" is one letter, but two bytes).
 [[nodiscard]] std::size_t letterCount(std::string_view utf8);
 

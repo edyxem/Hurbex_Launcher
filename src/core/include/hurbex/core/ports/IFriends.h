@@ -35,6 +35,14 @@ public:
     // A suggestion: asks this player, or invites them to try Hurbex.
     virtual void askSuggested(const FriendId& suggestion) = 0;
 
+    // The invitation link (F-AM-17). makeInviteLink() gives the code of the player's own link
+    // (inviteLink(), FriendsRules.h), good for 30 more days; when it cannot, onTold says why.
+    virtual void makeInviteLink(std::function<void(const std::string& code)> then) = 0;
+    virtual void stopInviteLink() = 0; // the link already sent no longer works
+    // The player opened somebody's link: that person appears among the requests (byLink), to be
+    // accepted or declined like the others.
+    virtual void openInviteLink(const std::string& code) = 0;
+
     // Conversation.
     virtual void send(const FriendId& to, const std::string& text) = 0;
     virtual void markRead(const FriendId& from) = 0;

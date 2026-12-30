@@ -81,3 +81,17 @@ TEST_CASE("Friends rules: what prevents a group") {
     CHECK(groupProblem(s, accents, two, "").empty());
     CHECK(groupProblem(s, accents + "e", two, "") == "group_name_too_long");
 }
+
+TEST_CASE("Invitation link: its code is found in what is pasted, and nothing else gets through") {
+    const std::string code = "0a1b2c3d4e5f6789";
+    CHECK(inviteLink(code) == "https://hurbex.games/invitation#" + code);
+    CHECK(inviteCodeIn(inviteLink(code)) == code);
+    CHECK(inviteCodeIn("Viens ! https://hurbex.games/invitation#" + code + " :)") == code);
+    CHECK(inviteCodeIn("\"hurbex://invite/" + code + "/\"") == code); // as Windows hands it over
+    CHECK(inviteCodeIn(code).empty()); // alone, it may be the name of a player
+    CHECK(inviteCodeIn("https://hurbex.games/invitation#" + code + "0").empty());
+    CHECK(inviteCodeIn("https://hurbex.games/invitation#" + code + "z").empty());
+    CHECK(inviteCodeIn("hurbex://invite/0a1b\" --demo").empty());
+    CHECK(inviteCodeIn("hurbex://invite/").empty());
+    CHECK(inviteCodeIn("").empty());
+}

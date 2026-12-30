@@ -194,6 +194,7 @@ La colonne Version dit quand une exigence arrive.
 | F-AM-13 | Groupes d'amis (20 personnes au plus), pour discuter ou pour jouer : chat commun, invitation de tout le groupe à un jeu multijoueur, parties prévues ; chaque membre peut partir ; on trouve ses amis en tapant une partie de leur nom | v1.1 |
 | F-AM-15 | L'activité des amis dit seulement ce que Hurbex peut savoir sans regarder dans les jeux : premier lancement avec Hurbex, temps joué, plus longue partie, nombre rond d'heures, badge, et « terminé » quand le joueur l'a dit. Le Profil montre au joueur les mêmes lignes | v1.1 |
 | F-AM-16 | Avec beaucoup d'amis (essayé avec 1 000) : la colonne de l'accueil en montre autant que la hauteur le permet, puis « +92 » ; la page Amis montre 6 amis en jeu et 24 amis, puis « Voir plus » | v1.1 |
+| F-AM-17 | « Inviter un ami sur Hurbex » : le joueur copie son propre lien (`https://hurbex.games/invitation#<code>`) et l'envoie lui-même, où il veut ; Hurbex ne contacte personne. La page explique comment installer Hurbex et lui passe le code (`hurbex://invite/<code>`) ; le lien peut aussi être collé dans « Ajouter un ami ». Celui qui l'ouvre, une fois connecté, trouve le joueur dans ses demandes d'ami : s'il accepte, ils sont amis aussitôt et le joueur reçoit une notification ; avant cela, personne n'apprend rien. Le lien ne montre aucun nom sur le site, marche 30 jours après la dernière copie, et s'arrête quand le joueur le désactive ou met fin à une amitié | v1.1 |
 
 #### 6.8.1 Ce que veut dire « Rejoindre »
 
@@ -220,7 +221,7 @@ jamais une promesse que le jeu ne peut pas tenir.
 | F-NO-02 | La croix réduit Hurbex dans la barre des tâches (réglable : Réduire ou Quitter), avec une notification la première fois | v1 |
 | F-NO-03 | Icône : clic pour ouvrir ; clic droit pour profil, 3 derniers jeux, « launchers ouverts pour rien » si besoin, Amis, Notifications, Hors ligne, Paramètres, Quitter | v1 |
 | F-NO-04 | Notifications Windows quand Hurbex est réduit : demandes d'ami, messages, invitations, parties prévues (15 min avant), promos. Elles montrent qui, jamais le texte d'un message ; aucune pendant une partie ; désactivables | v1.1 |
-| F-NO-05 | Une seule instance ; liens hurbex:// pour lancer un jeu ; raccourcis bureau | v1 |
+| F-NO-05 | Une seule instance (relancé, Hurbex remet devant la fenêtre ouverte) ; liens hurbex:// pour ouvrir une invitation (v1.1) et pour lancer un jeu ; raccourcis bureau | v1 |
 | F-NO-06 | Statut Discord « Joue à X · via Hurbex », désactivable | v1 |
 
 ### 6.10 Wishlist (v1.1)

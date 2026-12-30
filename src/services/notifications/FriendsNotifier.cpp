@@ -130,6 +130,13 @@ void FriendsNotifier::check() {
         if (asked && !keys.contains(byId) && !keys.contains(byName)) {
             news.push_back({.kind = NotificationKind::FriendAccepted, .detail = f.name, .source = f.id});
         }
+        // Came through the player's invitation link: told once.
+        if (const std::string key = keyOf("by-link", f.id); f.byLink) {
+            keys.insert(key);
+            if (!asked && !told_.contains(key)) {
+                news.push_back({.kind = NotificationKind::FriendAccepted, .detail = f.name, .source = f.id});
+            }
+        }
         // The player's own invitations: remembered while they wait, told when the friend says yes.
         for (const auto& m : f.messages) {
             if (!m.mine || m.inviteGame.empty()) {

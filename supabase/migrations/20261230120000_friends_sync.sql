@@ -12,6 +12,8 @@ create unique index messages_once       on public.messages       (sender, client
 create unique index group_messages_once on public.group_messages (sender, client_key);
 grant insert (client_key) on public.messages, public.group_messages to authenticated;
 alter table public.chat_reads add column last_invite bigint not null default 0; -- like last_message
+-- Friends thanks to the requester's invitation link (…_invite_links.sql).
+alter table public.friendships add column by_link boolean not null default false;
 
 -- presence.updated_at: the last sign of life of a player's Hurbex; online = less than 3 minutes ago.
 -- F-AM-11: a player who does not share is seen online, without a game. Their Hurbex sends none;
@@ -79,7 +81,9 @@ begin
     with friend as (
         select p.id, p.username, s.game_name, s.since, s.updated_at,
                coalesce(s.updated_at > now() - interval '3 minutes', false) as online,
-               coalesce(r.last_message, 0) as last_message, coalesce(r.last_invite, 0) as last_invite
+               coalesce(r.last_message, 0) as last_message, coalesce(r.last_invite, 0) as last_invite,
+               -- Came through this player's link, not long ago: their Hurbex tells them.
+               f.by_link and f.requester = me and f.created_at > now() - interval '30 days' as by_link
         from public.friendships f
         join public.profiles p on p.id = case when f.requester = me then f.addressee else f.requester end
         left join public.presence s on s.user_id = p.id
@@ -117,7 +121,7 @@ begin
                 'id', f.id, 'name', f.username, 'online', f.online,
                 'playing', case when f.online then f.game_name end,
                 'since', case when f.online then private.millis(f.since) end,
-                'last_seen', case when not f.online then private.millis(f.updated_at) end,
+                'last_seen', case when not f.online then private.millis(f.updated_at) end, 'by_link', f.by_link,
                 'unread', (select count(*) from (select 1 from public.messages x
                                where x.sender = f.id and x.recipient = me and x.id > f.last_message limit 99) u)
                         + (select count(*) from public.invites x

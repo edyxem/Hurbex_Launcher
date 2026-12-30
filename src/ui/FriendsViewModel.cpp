@@ -4,9 +4,11 @@
 #include "hurbex/ui/Format.h"
 
 #include <RmlUi/Core/Context.h>
+#include <RmlUi/Core/Core.h>
 #include <RmlUi/Core/DataModelHandle.h>
 #include <RmlUi/Core/Event.h>
 #include <RmlUi/Core/Input.h>
+#include <RmlUi/Core/SystemInterface.h>
 
 #include <algorithm>
 #include <format>
@@ -198,6 +200,8 @@ bool FriendsViewModel::bind(Rml::Context& context) {
     };
     on("toggle_add", [this](const Rml::VariantList&) { setAdding(!adding_); });
     on("ask", [this](const Rml::VariantList&) { ask(); });
+    on("copy_link", [this](const Rml::VariantList&) { copyInviteLink(); });
+    on("stop_link", [this](const Rml::VariantList&) { friends_.stopInviteLink(); });
     // In a text box: Enter sends ("linebreak" of RmlUi's change event). A moment later: right after
     // this event RmlUi copies the text of the box into draft_ again, so a box emptied here would
     // be full again and the next message would start with this one.
@@ -299,6 +303,15 @@ void FriendsViewModel::setAdding(bool on) {
 
 void FriendsViewModel::startAdding() { setAdding(true); }
 
+void FriendsViewModel::openInvitation(const std::string& code) { friends_.openInviteLink(code); }
+
+void FriendsViewModel::copyInviteLink() {
+    friends_.makeInviteLink([this](const std::string& code) {
+        Rml::GetSystemInterface()->SetClipboardText(inviteLink(code));
+        toast(kit_.text("invite_copied"));
+    });
+}
+
 void FriendsViewModel::setOnFriends(std::function<void(const std::vector<FriendVM>&)> told) {
     friendsTold_ = std::move(told);
     tellFriends();
@@ -393,7 +406,7 @@ void FriendsViewModel::refreshLink() {
     };
     switch (s.link) {
     case FriendsLink::Ready: link_.clear(); break;
-    case FriendsLink::SignedOut: show("signed_out", "link_out_title", "link_out"); break;
+    case FriendsLink::SignedOut: show("signed_out", s.linkWaiting ? "link_invited_title" : "link_out_title", s.linkWaiting ? "link_invited" : "link_out"); break;
     case FriendsLink::NameNeeded: show("name_needed", "link_name_title", "link_name"); break;
     case FriendsLink::Connecting: show("connecting", "link_connecting", ""); break;
     case FriendsLink::Offline: show("offline", "link_offline_title", "link_offline"); break;
@@ -440,7 +453,8 @@ void FriendsViewModel::refreshPage(TimePoint now) {
     requests_.clear();
     for (const auto& r : s.requests) {
         requests_.push_back(card(r.id, r.name,
-                                 !r.playing.empty()      ? kit_.text("plays", {{"game", r.playing}})
+                                 r.byLink               ? kit_.text("invites_by_link")
+                                 : !r.playing.empty()   ? kit_.text("plays", {{"game", r.playing}})
                                  : r.mutualFriends == 0 ? kit_.text("wants_to_be_friend")
                                                         : kit_.text(plural(static_cast<std::size_t>(r.mutualFriends), "mutual_one", "mutual_many").c_str(),
                                                                {{"n", std::to_string(r.mutualFriends)}})));
@@ -695,6 +709,11 @@ void FriendsViewModel::closePanel() {
 void FriendsViewModel::ask() {
     const std::string name = trimmed(newName_);
     if (name.empty()) {
+        return;
+    }
+    if (const std::string code = inviteCodeIn(name); !code.empty()) { // an invitation link, pasted here
+        setAdding(false);
+        openInvitation(code);
         return;
     }
     if (letterCount(name) > kMaxName) {

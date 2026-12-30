@@ -83,7 +83,7 @@ target_link_libraries(hurbex_tests PRIVATE
     yyjson::yyjson) # test_export.cpp reads the exported JSON back
 if(WIN32)
     # Windows adapters tested for real (folder watcher on a temporary folder).
-    target_sources(hurbex_tests PRIVATE test_folder_watcher.cpp test_startup_windows.cpp test_sounds_windows.cpp test_elevation_fallback.cpp test_offline_windows.cpp test_update_windows.cpp test_secret_store_windows.cpp)
+    target_sources(hurbex_tests PRIVATE test_folder_watcher.cpp test_startup_windows.cpp test_sounds_windows.cpp test_elevation_fallback.cpp test_offline_windows.cpp test_update_windows.cpp test_secret_store_windows.cpp test_single_instance_windows.cpp)
     target_link_libraries(hurbex_tests PRIVATE hurbex_adapter_windows hurbex_adapter_audio)
     target_compile_definitions(hurbex_tests PRIVATE HURBEX_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 endif()

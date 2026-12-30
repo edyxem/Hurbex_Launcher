@@ -172,6 +172,9 @@ struct GivenFriends final : IFriends {
     void decline(const FriendId&) override {}
     void cancel(const FriendId&) override {}
     void askSuggested(const FriendId&) override {}
+    void makeInviteLink(std::function<void(const std::string&)>) override {}
+    void stopInviteLink() override {}
+    void openInviteLink(const std::string&) override {}
     void send(const FriendId&, const std::string&) override {}
     void markRead(const FriendId&) override {}
     void invite(const FriendId&, const std::string&) override {}
@@ -256,4 +259,18 @@ TEST_CASE("Friends notifier: an invitation the friend accepts is told once, a re
     CHECK(list[0].kind == Kind::InviteAccepted);
     CHECK(list[0].game == "G");
     CHECK(list[0].source == "a");
+}
+
+TEST_CASE("Friends notifier: somebody who came through the player's link is told once") {
+    test::MemoryStorage storage;
+    EventBus bus;
+    NotificationService service(storage, bus);
+    GivenFriends friends;
+    friends.s.friends = {{.id = "zoe", .name = "Zoe", .byLink = true}, {.id = "bob", .name = "Bob"}};
+    FriendsNotifier(friends, service, storage).check();
+    FriendsNotifier(friends, service, storage).check(); // Hurbex restarted
+    const auto list = service.latest();
+    REQUIRE(list.size() == 1);
+    CHECK(list[0].kind == Kind::FriendAccepted);
+    CHECK(list[0].detail == "Zoe");
 }

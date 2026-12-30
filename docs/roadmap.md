@@ -105,7 +105,7 @@ only (F-AM-11, F-AM-12). A hidden game is filtered on the PC before anything is 
 never knows it, friends just see "online".
 
 **Steps (one per session)**: 1. e-mail login · 2. Discord login · 3. profile and username ·
-4. friend requests, remove, block · 5. "Playing" presence, with the games hidden from friends ·
+4. friend requests, invitation link, remove, block · 5. "Playing" presence, with the games hidden from friends ·
 6. Friends hub and friends column ·
 7. chat · 8. invitations · 9. planned games · 10. Discord and Steam friends · 11. wishlist and
 deals · 12. Shelf view · 13. public link · 14. account deletion · 15. acceptance. (The
