@@ -37,22 +37,24 @@ budget and `pass` = yes / NO). This folder is not committed.
 ## Reference numbers
 
 Reference PC: Intel UHD Graphics 600 (Celeron N4120), 60 Hz screen, 1600 × 900. Release build,
-full screen, 2026-12-29. Demo: 50 games without pictures. Showcase (`-Showcase`): real covers,
+full screen, 2026-12-30. Demo: 50 games without pictures. Showcase (`-Showcase`): real covers,
 their reflections and the selected game's banner behind Home.
 
 | Metric | Demo | Showcase | Budget | Verdict |
 |---|---|---|---|---|
-| First frame | 892 ms (1669 ms cold) | 1026 ms | < 1 s | ✅ demo warm, ❌ cold and showcase |
-| Frames per second, moving | 59.6 (19 dropped over 20 s) | 59.3 (75 dropped) | 60 | ✅ |
-| CPU while moving (one core) | 15.4 % | 15.4 % | ≤ 5 % | ❌ still open |
+| First frame | 1041 ms (1815 ms cold) | 927 to 1018 ms (2230 ms cold) | < 1 s | ❌ cold, about the limit warm |
+| Frames per second, moving | 59.6 (28 dropped over 20 s) | 59.4 (61 dropped) | 60 | ✅ |
+| CPU while moving (one core) | 18 to 27 % | 13 to 28 % | ≤ 5 % | ❌ still open |
 | Frames drawn while idle | 0 | 0 | 0 | ✅ |
-| CPU while idle | 0.000 % | 0.000 % | 0 % | ✅ |
-| Working set, idle | 89.6 MiB | 152.1 MiB | ≤ 140 MiB (90 aimed) | ✅ demo, ❌ showcase (still open) |
-| Private bytes, idle | 68.3 MiB | 131.1 MiB | ≤ 140 MiB | ✅ |
+| Working set, idle | 97.6 MiB | 119 MiB | ≤ 140 MiB (90 aimed) | ✅ |
+| Private bytes, idle | 76.3 MiB | 96.4 MiB | ≤ 140 MiB | ✅ |
 
-The table is a build without the social module. With it (`-DHURBEX_WITH_SOCIAL=ON`), the demo shows
-the friends' column of Home (2026-12-29): first frame 1070 ms (1715 ms cold), 59.5 fps (28 dropped),
-CPU while moving 20.6 %, 0 frame while idle, 96.2 MiB of working set.
+The table is a build with the social module (`-DHURBEX_WITH_SOCIAL=ON`), as version 1.1 will be; the
+demo shows the friends' column of Home. The showcase took 156.3 MiB idle just before the pictures
+were freed at rest (see below). The CPU figure varies a lot from one run to the next.
+
+Without the social module, 2026-12-29: 892 ms (1669 ms cold), 59.6 fps, 89.6 MiB idle (demo);
+1026 ms, 59.3 fps, 152.1 MiB idle (showcase).
 
 The rate is the screen's: 60 fps on a 60 Hz screen (vsync, `Present(1)` in the RmlUi backend).
 
@@ -102,6 +104,17 @@ there), 30 fps and 39 MiB more. So the band, and MSAA stays off.
 The backend drew in a picture of its own, copied it into a second one, then drew that onto the
 window: two more full-screen layers at every frame. The first layer is now the window itself
 (`DrawOnto`): 15.2 → 10.8 ms and 12 MiB less, 2026-12-29.
+
+Memory (2026-12-30, showcase, idle: 156 → 119 MiB):
+
+- RmlUi keeps every picture it has drawn, so memory grew with the library. Once Home has been still
+  for 1.5 s, the pictures that are neither shown nor next to the selected card are freed
+  (`PictureMemory.h`, `HomeView::freePictures`);
+- freeing them is not enough: Direct3D lets go of them at the next frame, and the driver then keeps
+  that memory in reserve. One more frame is drawn, then `Backend::TrimGraphicsMemory` asks the driver
+  for its reserve (`IDXGIDevice3::Trim`): 10 MiB of the 37;
+- the stencil buffer (the mask of the round shapes) takes 4 bytes per pixel instead of 8;
+- the big pictures (1600 pixels wide or more) have no smaller copies: they are never drawn small.
 
 Start-up (2026-12-29, about 0.45 s less): the audio device (370 ms) and the network (80 ms) are
 opened by their own threads, and a drawing program of RmlUi is compiled at its first use instead of

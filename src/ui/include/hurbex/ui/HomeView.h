@@ -16,6 +16,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <string>
 #include <vector>
 
 namespace Rml {
@@ -52,6 +53,12 @@ public:
     // Told how many friends fit in the column on the right each time it changes.
     void setOnFriendsRoom(std::function<void(int)> told) { friendsRoomTold_ = std::move(told); }
 
+    // Where the pictures of the games are (UTF-8): those no longer used leave the memory once Home
+    // is still (PictureMemory.h). Not told: they all stay.
+    void setPicturesFolder(std::string folderUtf8) { picturesFolder_ = std::move(folderUtf8); }
+    // Called then: the graphics driver keeps the freed memory for itself until it is asked for it.
+    void setOnPicturesFreed(std::function<void()> freed) { picturesFreed_ = std::move(freed); }
+
     // Stops listening to the document. To call before Rml::Shutdown(), which destroys the
     // document: the destructor would otherwise touch it after it is gone (crash on exit).
     void detach();
@@ -76,6 +83,13 @@ private:
     // The game's colour and the vignette, or the banner's shade (home.rml): only what is seen.
     void showBehindBanner(bool banner, float seconds);
     std::uint64_t behindChanges_ = 0; // a later change cancels the end of an earlier one
+    void freePicturesAtRest(); // a while after the last move; asked at each move
+    void waitForRest(double seconds);
+    void freePictures();
+    std::string picturesFolder_;
+    std::function<void()> picturesFreed_;
+    double lastMove_ = 0;      // RmlUi clock
+    bool restPending_ = false;
     void fitCarousel();
     void fitFriends(); // the friends' column: as many as the height allows, none in a narrow window
     int friendsRoom_ = -1;

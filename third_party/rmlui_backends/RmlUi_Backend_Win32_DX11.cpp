@@ -470,6 +470,17 @@ void Backend::RequestExit()
 	data->running = false;
 }
 
+void Backend::TrimGraphicsMemory()
+{
+	RMLUI_ASSERT(data);
+	IDXGIDevice3* dxgi_device = nullptr;
+	if (SUCCEEDED(data->device_resources.pd3dDevice->QueryInterface(IID_PPV_ARGS(&dxgi_device))))
+	{
+		dxgi_device->Trim();
+		dxgi_device->Release();
+	}
+}
+
 void Backend::BeginFrame()
 {
 	RMLUI_ASSERT(data);

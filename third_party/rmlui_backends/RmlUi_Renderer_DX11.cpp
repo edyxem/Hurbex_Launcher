@@ -704,7 +704,7 @@ static bool CreateRenderTarget(ID3D11Device* p_device, RenderTargetData& out_rt,
 			depth_desc.MipLevels = 1;
 			depth_desc.ArraySize = 1;
 			depth_desc.Format =
-				(attachment == RenderTargetAttachment::DepthStencil) ? DXGI_FORMAT_D32_FLOAT_S8X24_UINT : DXGI_FORMAT_D24_UNORM_S8_UINT;
+				DXGI_FORMAT_D24_UNORM_S8_UINT; // Hurbex: only the stencil is used. The official D32_FLOAT_S8X24 takes 8 bytes per pixel, not 4
 			depth_desc.SampleDesc = texture_desc.SampleDesc;
 			depth_desc.Usage = D3D11_USAGE_DEFAULT;
 			depth_desc.BindFlags = D3D11_BIND_DEPTH_STENCIL;
@@ -1567,7 +1567,11 @@ Rml::TextureHandle RenderInterface_DX11::GenerateTexture(Rml::Span<const Rml::by
 	D3D11_TEXTURE2D_DESC textureDesc{};
 	textureDesc.Width = source_dimensions.x;
 	textureDesc.Height = source_dimensions.y;
-	textureDesc.MipLevels = 0;
+	// Hurbex: smaller copies (a third more memory) only for what is drawn smaller than it is. Not for a
+	// picture as wide as the screen (the background behind Home), nor for one filled in later (their
+	// smaller copies were never made).
+	const bool smaller_copies = !source.empty() && source_dimensions.x < 1600;
+	textureDesc.MipLevels = smaller_copies ? 0 : 1;
 	textureDesc.ArraySize = 1;
 	textureDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
 	textureDesc.SampleDesc.Count = 1;
@@ -1575,7 +1579,7 @@ Rml::TextureHandle RenderInterface_DX11::GenerateTexture(Rml::Span<const Rml::by
 	textureDesc.Usage = D3D11_USAGE_DEFAULT;
 	textureDesc.BindFlags = D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET;
 	textureDesc.CPUAccessFlags = 0;
-	textureDesc.MiscFlags = D3D11_RESOURCE_MISC_GENERATE_MIPS;
+	textureDesc.MiscFlags = smaller_copies ? D3D11_RESOURCE_MISC_GENERATE_MIPS : 0;
 
 	HRESULT result = m_d3d_device->CreateTexture2D(&textureDesc, nullptr, &gpu_texture);
 	RMLUI_DX_ASSERTMSG(result, "failed to CreateTexture2D");
@@ -1611,7 +1615,7 @@ Rml::TextureHandle RenderInterface_DX11::GenerateTexture(Rml::Span<const Rml::by
 	Dx11CleanupResourceIfCreated(gpu_texture);
 
 	// Generate mipmaps for this texture.
-	if (source.size() > 0)
+	if (smaller_copies)
 	{
 		m_d3d_context->GenerateMips(gpu_texture_view);
 	}

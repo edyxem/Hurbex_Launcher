@@ -3,6 +3,7 @@
 #include "hurbex/ui/CardDrag.h"
 #include "hurbex/ui/HomeSheet.h"
 #include "hurbex/ui/MenuPlacement.h"
+#include "hurbex/ui/PictureMemory.h"
 
 #include <RmlUi/Core/Element.h>
 #include <RmlUi/Core/Context.h>
@@ -25,6 +26,9 @@ namespace {
 // Opacity of the ambient glow (0-255). The shade on top of it (home.rcss) keeps
 // the edges black, so the screen stays mostly black and white.
 constexpr Rml::byte kAmbientAlpha = 150;
+// Home is still after this long, in seconds: the fades are over (1 s at most). The pictures no longer
+// used leave the memory then, never while the player keeps moving: reading one again takes a frame.
+constexpr double kRest = 1.5;
 // Show (`visible`) or hide an element of Home's background. Hidden, RmlUi does not draw it: at
 // opacity 0 it still would, and each of those full-screen layers costs about 2 ms per frame on a
 // modest graphics chip (bench/README.md).
@@ -290,6 +294,7 @@ void HomeView::glide() {
 }
 
 void HomeView::showAmbient(Rgb colour, float seconds) {
+    freePicturesAtRest(); // another game is selected
     Rml::Element* ambient = document_.GetElementById("ambient-colour");
     if (ambient == nullptr) {
         return;
@@ -338,6 +343,71 @@ void HomeView::showBackdrop(const std::string& bannerUtf8, float seconds) {
     const bool bannerAfter = backdrop_.front() >= 0;
     if (bannerAfter != bannerBefore) {
         showBehindBanner(bannerAfter, seconds);
+    }
+}
+
+void HomeView::freePicturesAtRest() {
+    lastMove_ = Rml::GetSystemInterface()->GetElapsedTime();
+    if (!restPending_ && !picturesFolder_.empty()) {
+        restPending_ = true;
+        waitForRest(kRest);
+    }
+}
+
+void HomeView::waitForRest(double seconds) {
+    later(static_cast<float>(seconds), [this] {
+        const double left = lastMove_ + kRest - Rml::GetSystemInterface()->GetElapsedTime();
+        if (left > 0.01) {
+            waitForRest(left); // moved meanwhile
+            return;
+        }
+        restPending_ = false;
+        freePictures();
+        // The pictures leave with the next frame, asked here since nothing else would draw one.
+        later(0.1F, [this] {
+            if (picturesFreed_) {
+                picturesFreed_();
+            }
+        });
+    });
+}
+
+void HomeView::freePictures() {
+    std::vector<std::string> used;
+    const auto uses = [&used](Rml::Element* element) {
+        if (const Rml::Property* decorator = element->GetLocalProperty(Rml::PropertyId::Decorator)) {
+            used.push_back(decorator->ToString());
+        }
+    };
+    // Everything on the screen, in every document (the friends' column, a game's page…)…
+    Rml::Context* context = document_.GetContext();
+    for (int d = 0; d < context->GetNumDocuments(); ++d) {
+        Rml::ElementDocument* document = context->GetDocument(d);
+        if (!document->IsVisible()) {
+            continue;
+        }
+        Rml::ElementList elements;
+        document->QuerySelectorAll(elements, "*");
+        for (Rml::Element* element : elements) {
+            if (element->GetLocalProperty(Rml::PropertyId::Decorator) != nullptr && element->IsVisible(true)) {
+                uses(element);
+            }
+        }
+    }
+    // …and the cards next to those of the carousel, hidden but ready.
+    Rml::ElementList cards;
+    document_.QuerySelectorAll(cards, ".cv");
+    for (Rml::Element* card : cards) {
+        if (std::abs(card->GetAttribute<int>("pos", 0)) <= kCardsKept) {
+            for (const char* part : {".in", ".reflect"}) {
+                if (Rml::Element* face = card->QuerySelector(part)) {
+                    uses(face);
+                }
+            }
+        }
+    }
+    for (const std::string& file : picturesToFree(Rml::GetTextureSourceList(), picturesFolder_, used)) {
+        Rml::ReleaseTexture(file);
     }
 }
 

@@ -52,6 +52,9 @@ void SetOnFullScreenChanged(std::function<void(bool full_screen)> changed);
 void Minimize();
 void Close();
 
+// Hurbex: asks the graphics driver for the memory it keeps in reserve (pictures freed since).
+void TrimGraphicsMemory();
+
 // Prepares the render state to accept rendering commands from RmlUi, call before rendering the RmlUi context.
 void BeginFrame();
 // Presents the rendered frame to the screen, call after rendering the RmlUi context.

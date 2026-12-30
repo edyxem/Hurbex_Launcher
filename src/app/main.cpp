@@ -772,6 +772,8 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     // colour gradient on the cards and the game page.
     hurbex::WicCoverImages coverImages;
     hurbex::CoverService covers(*app.storage, coverImages, hurbex::paths::dataDir() / "covers");
+    homeView.setPicturesFolder(hurbex::pathToUtf8(hurbex::paths::dataDir() / "covers"));
+    homeView.setOnPicturesFreed([] { Backend::TrimGraphicsMemory(); });
     // A cover the screen could not read (file busy for a moment) is asked for again a little
     // later, under a slightly different name (CoverRetry.h): otherwise its card stays empty.
     hurbex::CoverRetry coverRetry;
