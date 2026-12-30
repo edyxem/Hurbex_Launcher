@@ -16,6 +16,7 @@ the player's PC for everything personal, and Supabase (Postgres, free tier, EU r
 | `config.toml` | The login settings of the online project (`supabase config diff`, then `supabase config push`) |
 | `templates/` | The two e-mails of the account: confirmation code, new password code |
 | `migrations/` | SQL schema of the online tables, with Row Level Security on every table |
+| `tests/` | Plays the rules of `migrations/` with several test players, on this PC only (see below) |
 | `functions/metadata/` | Name, description, genres, cover and banner of a game (Steam store API, IGDB, SteamGridDB "grids" and "heroes") |
 | `functions/deals/` | Best legal deal of a game (GG.deals, credited with a link) — v1.1 |
 | `.env.example` | Names of the secrets to set (the real `.env` is never committed) |
@@ -29,6 +30,20 @@ supabase db push                                  # applies migrations/
 supabase secrets set --env-file supabase/.env     # file ignored by git
 supabase functions deploy metadata
 ```
+
+## Testing the rules with several players
+
+```powershell
+powershell -ExecutionPolicy Bypass -File supabase/tests/run.ps1
+powershell -ExecutionPolicy Bypass -File supabase/tests/run.ps1 -OpenTables
+```
+
+It starts a throw-away PostgreSQL server in a temporary folder, applies every migration, then test
+players become friends, talk, create a group and try what is forbidden. The online project is never
+contacted. It needs the programs of PostgreSQL (https://www.postgresql.org/download/windows/).
+`-OpenTables` does the same as if Supabase opened every new table to signed-in players, as older
+projects do: the rules must hold both ways. Run both after any change in `migrations/`.
+It checks the database only: neither the login nor the app.
 
 ## Covers and game information (v1)
 
