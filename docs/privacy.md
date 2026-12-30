@@ -105,6 +105,7 @@ unless you make them public yourself (Settings → Account): both are private at
 | Your figures, only if you make them public: level, total playtime, number of badges | Your friends, nobody else. Back to private: erased from the server |
 | Messages and invitations, planned games | The players they are between; in a group, its members |
 | The players you blocked | Only you. Hurbex does not tell them |
+| Against abuse: how many messages, requests or invitations you sent in the last minute, hour or day. Numbers only, neither the texts nor who received them | Nobody |
 
 - **Where**: at Supabase, in the European Union. The server checks each reading: a player only gets
   their own data and what their friends share.
@@ -113,7 +114,7 @@ unless you make them public yourself (Settings → Account): both are private at
   showing them to the players concerned. Do not send a password or a bank card number in them.
 - **How long**: until you delete them or your account. Deleting an account deletes at once its
   profile, photo, friendships, messages (also for those who received them), invitations, planned
-  games and blocks.
+  games, blocks and these numbers.
 - **Deleting your account**: Settings → Account → "Delete my account". What is on your PC does not
   change. The permission you gave Hurbex at Discord is removed in Discord's own settings. If you
   cannot open Hurbex, write to **contact.hurbex@protonmail.com** from the e-mail address of the account.

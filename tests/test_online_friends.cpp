@@ -28,13 +28,14 @@ struct Setup {
     std::deque<std::function<void()>> ui; // the UI thread: what waits to run there
     std::chrono::seconds wake{0};
     int keys = 0, changes = 0;
+    Clock::time_point clock{5000s};
     std::vector<std::string> told;
     std::unique_ptr<OnlineFriends> friends = std::make_unique<OnlineFriends>(
         network, accounts,
         OnlineFriendsConfig{.baseUrl = kBase, .anonKey = "anon",
                             .onUi = [this](std::function<void()> work, bool) { ui.push_back(std::move(work)); },
                             .wakeAfter = [this](std::chrono::seconds s) { wake = s; },
-                            .now = [] { return Clock::time_point(5000s); },
+                            .now = [this] { return clock; },
                             .newKey = [this] { return "key-" + std::to_string(++keys); }});
 
     explicit Setup(bool signedIn = true) {
@@ -587,4 +588,46 @@ TEST_CASE("Online friends: deleting the account signs out and forgets everything
     CHECK_FALSE(s.store.load()); // the session kept on the PC too
     CHECK(s.friends->state().link == FriendsLink::SignedOut);
     CHECK(s.friends->state().friends.empty());
+}
+
+TEST_CASE("Online friends: written too fast, the messages wait and leave by themselves, in order") {
+    Setup s;
+    s.syncWith(world("m1", ""));
+    s.answer("send_message", 429, R"({"code":"PT429","message":"too_fast"})");
+    s.friends->send("bob", "one");
+    s.friends->send("bob", "two");
+    s.run();
+    CHECK(s.told == std::vector<std::string>{"message_too_fast"}); // once, not for each message
+    CHECK(s.friends->state().link == FriendsLink::Ready);          // not "no connection"
+    CHECK(s.first().messages.size() == 2);                        // nothing written is lost
+
+    const auto sent = [&s] { return std::ranges::count(s.network.asked, kRpc + "send_message"); };
+    const auto before = sent();
+    s.answer("send_message", 204);
+    s.syncWith(world("m2", ""));
+    s.friends->send("bob", "three");
+    s.run();
+    CHECK(sent() == before); // too early, for the new one as well
+    s.clock += 31s;
+    s.syncWith(world("m3", ""));
+    CHECK(sent() == before + 3);
+    const std::string last = R"({"player":"bob","message":"three","key":"key-3"})";
+    CHECK(s.lastBodyOf("send_message") == last);
+}
+
+TEST_CASE("Online friends: any other action done too fast says so, and is not taken for a lost connection") {
+    Setup s;
+    s.syncWith(world("m1", ""));
+    for (const char* function : {"ask_friend", "send_invite", "choose_name"}) {
+        s.answer(function, 429, R"({"code":"PT429","message":"too_fast"})");
+    }
+    s.friends->ask("carl");
+    s.friends->invite("bob", "Iron Vale");
+    s.run();
+    CHECK(s.told == std::vector<std::string>{"too_fast", "too_fast"});
+    std::string said;
+    s.friends->chooseName("aya2", true, [&said](const std::string& error) { said = error; });
+    s.run();
+    CHECK(said == "too_fast");
+    CHECK(s.friends->state().link == FriendsLink::Ready);
 }

@@ -63,6 +63,7 @@ declare
     them uuid;
     state text;
 begin
+    perform private.spend('request'); -- every name tried counts (..._limits.sql)
     select p.id into them from public.profiles p where p.username = lower(trim(ask_friend.name));
     if me is null or them is null then return 'unknown'; end if;
     if them = me then return 'yourself'; end if;
@@ -240,6 +241,7 @@ begin
     perform 1 from public.groups where id = the_group for update; -- two adds at once cannot pass 20
     if me is null or private.joined_at(the_group, me) is null then raise exception 'not_in_group'; end if;
     if not private.are_friends(me, player) then raise exception 'not_a_friend'; end if;
+    perform private.spend('member');
     if private.joined_at(the_group, player) is null
        and (select count(*) from public.group_members where group_id = the_group) >= 20 then
         raise exception 'group_too_big';

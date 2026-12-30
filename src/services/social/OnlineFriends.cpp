@@ -17,6 +17,7 @@ using std::chrono::seconds;
 
 constexpr seconds kUsualPace{20};
 constexpr seconds kFirstRetry{10}, kLongestRetry{300}; // the network is down: less and less often
+constexpr seconds kBreath{30};                         // messages written too fast wait this long
 constexpr seconds kUnavailableRetry{600};
 
 // ---------- Writing and reading JSON ----------
@@ -149,6 +150,13 @@ bool passing(const HttpResponse& r) {
     return r.status == 0 || r.status >= 500 || r.status == 401 || r.status == 408 || r.status == 429;
 }
 
+// More than a player does by hand (supabase/migrations/…_limits.sql): nothing was done.
+bool tooFast(const HttpResponse& r) { return r.status == 429; }
+// Why something was not done: the text of a toast ("friends." + key)…
+const char* problem(const HttpResponse& r) { return tooFast(r) ? "too_fast" : passing(r) ? "action_offline" : "action_failed"; }
+// …or the answer for the screen that asked: "" = done.
+std::string answerFor(const HttpResponse& r) { return good(r) ? "" : passing(r) && !tooFast(r) ? "offline" : problem(r); }
+
 // The texts and the invitations of a friend are in two tables, each with its own numbers. Here
 // they are lines of the same conversation, so: even numbers for the texts, odd for the invitations.
 std::int64_t textId(std::int64_t id) { return id * 2; }
@@ -212,7 +220,7 @@ void OnlineFriends::call(const std::string& function, std::string body, Then the
 void OnlineFriends::act(const std::string& function, std::string body) {
     call(function, std::move(body), [this](const HttpResponse& r) {
         if (!good(r)) {
-            tell(passing(r) ? "action_offline" : "action_failed");
+            tell(problem(r));
         }
         sync();
     });
@@ -461,6 +469,8 @@ void OnlineFriends::forget() {
     texts_.clear();
     groupTexts_.clear();
     echoes_.clear();
+    holdUntil_ = {};
+    toldTooFast_ = false;
     read_.clear();
     account_.clear();
     mark_.clear();
@@ -492,7 +502,7 @@ void OnlineFriends::chooseName(const std::string& name, bool sharing) {
 void OnlineFriends::chooseName(const std::string& name, bool sharing, std::function<void(std::string)> done) {
     call("choose_name", Json().text("name", name).yes("sharing", sharing).str(),
          [this, name, sharing, account = account_, done = std::move(done)](const HttpResponse& r) {
-        const std::string answer = good(r) ? wordOf(r) : passing(r) ? "offline" : "action_failed";
+        const std::string answer = good(r) ? wordOf(r) : answerFor(r);
         if (answer == "ok" && account == account_) { // at once, without waiting for the next sync
             server_.me = name;
             server_.sharing = sharing;
@@ -512,7 +522,7 @@ void OnlineFriends::sendPhoto(const std::string& jpeg, std::function<void(std::s
             server_.myPhoto = wordOf(r); // at once, like the name
             rebuild();
         }
-        done(good(r) ? "" : passing(r) ? "offline" : "action_failed");
+        done(answerFor(r));
     });
 }
 
@@ -541,7 +551,7 @@ void OnlineFriends::setSharing(bool on) {
         if (!good(r) && account == account_) {
             server_.sharing = !on; // the screen must say what is true
             rebuild();
-            tell(passing(r) ? "action_offline" : "action_failed");
+            tell(problem(r));
         }
         sync();
     });
@@ -569,7 +579,7 @@ void OnlineFriends::setShown(ShownToFriends shown, std::function<void(std::strin
             }
             sync(); // its answer sends what is now shown
         }
-        done(good(r) ? "" : passing(r) ? "offline" : "action_failed");
+        done(answerFor(r));
     });
 }
 
@@ -653,7 +663,7 @@ void OnlineFriends::ask(const std::string& name) {
         static constexpr std::pair<std::string_view, const char*> kSaid[] = {
             {"asked", "asked_toast"}, {"accepted", "accepted"}, {"already", "already_friend"},
             {"unknown", "unknown_player"}, {"blocked", "blocked_first"}, {"yourself", "yourself"}, {"too_many", "too_many_requests"}};
-        const char* key = passing(r) ? "action_offline" : "action_failed";
+        const char* key = problem(r);
         if (good(r)) {
             const std::string word = wordOf(r);
             for (const auto& [answer, text] : kSaid) {
@@ -687,7 +697,7 @@ void OnlineFriends::askSuggested(const FriendId&) {} // no suggestion yet (frien
 
 void OnlineFriends::actOn(const std::string& function, const FriendId& who, const char* told) {
     call(function, Json().text("player", who).str(), [this, told, name = nameOf(state_, who)](const HttpResponse& r) {
-        tell(good(r) ? told : passing(r) ? "action_offline" : "action_failed", name);
+        tell(good(r) ? told : problem(r), name);
         sync();
     });
 }
@@ -711,7 +721,7 @@ void OnlineFriends::unblock(const FriendId& who, std::function<void(std::string)
             rebuild();
             sync();
         }
-        done(good(r) ? "" : passing(r) ? "offline" : "action_failed");
+        done(answerFor(r));
     });
 }
 
@@ -723,7 +733,7 @@ void OnlineFriends::deleteAccount(std::function<void(std::string)> done) {
             }
             sync(); // signed out: everything received is forgotten
         }
-        done(good(r) ? "" : passing(r) ? "offline" : "action_failed");
+        done(answerFor(r));
     });
 }
 
@@ -733,7 +743,7 @@ void OnlineFriends::makeInviteLink(std::function<void(const std::string&)> then)
     call("my_invite_link", "{}", [this, then = std::move(then)](const HttpResponse& r) {
         const std::string code = good(r) ? wordOf(r) : std::string();
         if (code.empty()) {
-            tell(passing(r) ? "action_offline" : "action_failed");
+            tell(problem(r));
         } else {
             then(code);
         }
@@ -742,7 +752,7 @@ void OnlineFriends::makeInviteLink(std::function<void(const std::string&)> then)
 
 void OnlineFriends::stopInviteLink() {
     call("stop_invite_link", "{}", [this](const HttpResponse& r) {
-        tell(good(r) ? "invite_stopped" : passing(r) ? "action_offline" : "action_failed");
+        tell(good(r) ? "invite_stopped" : problem(r));
     });
 }
 
@@ -788,7 +798,7 @@ void OnlineFriends::acceptInvitation() {
     call("accept_invite_link", Json().text("link", invitation_.code).str(), [this, code = invitation_.code](const HttpResponse& r) {
         const std::string word = good(r) ? wordOf(r) : std::string();
         if (passing(r)) {
-            tell("action_offline"); // the request stays there
+            tell(problem(r)); // the request stays there
         } else {
             if (code == invitation_.code) {
                 invitation_ = {};
@@ -811,6 +821,9 @@ void OnlineFriends::write(std::string with, bool group, const std::string& text)
 }
 
 void OnlineFriends::flush() {
+    if (config_.now() < holdUntil_) {
+        return; // all of them wait, or they would leave in the wrong order
+    }
     for (Echo& e : echoes_) {
         if (std::exchange(e.leaving, true)) {
             continue;
@@ -819,7 +832,16 @@ void OnlineFriends::flush() {
         body.text(e.group ? "the_group" : "player", e.with).text("message", e.text).text("key", e.key);
         call(e.group ? "send_group_message" : "send_message", body.str(), [this, key = e.key](const HttpResponse& r) {
             const auto it = std::ranges::find(echoes_, key, &Echo::key);
-            if (it != echoes_.end() && passing(r)) {
+            if (good(r)) {
+                toldTooFast_ = false;
+            }
+            if (it != echoes_.end() && tooFast(r)) {
+                it->leaving = false; // it stays on the screen, and leaves a little later
+                holdUntil_ = config_.now() + kBreath;
+                if (!std::exchange(toldTooFast_, true)) {
+                    tell("message_too_fast");
+                }
+            } else if (it != echoes_.end() && passing(r)) {
                 it->leaving = false; // it leaves again with the next answer of the server
                 setLink(FriendsLink::Offline);
             } else if (it != echoes_.end() && !good(r)) {

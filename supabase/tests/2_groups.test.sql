@@ -73,7 +73,9 @@ select test.did('fatou', format('select leave_group(%L)', test.the_group()));
 select test.expect('The last one leaves: the group and its messages are gone', (select (select count(*) from groups) || ' ' || (select count(*) from group_messages)), '0 0');
 
 -- ---- Twenty people at most ----
-select test.join_hurbex('many' || i), test.befriend('chloe', 'many' || i) from generate_series(1, 20) i;
+select test.join_hurbex('many' || i) from generate_series(1, 20) i;
+select test.did('many' || i, 'select ask_friend(''chloe'')') from generate_series(1, 20) i; -- they ask, she accepts: she does not reach her own limit (test 9)
+select test.did('chloe', format('select accept_friend(%L)', test.id('many' || i))) from generate_series(1, 20) i;
 select test.expect('21 people: refused', test.create_with('chloe', 'Trop', (select array_agg('many' || i) from generate_series(1, 20) i)), 'refused: group_too_big');
 select test.create_with('chloe', 'Les nocturnes', (select array_agg('many' || i) from generate_series(1, 19) i));
 select test.expect('20 people: accepted', (select count(*)::text from group_members where group_id = test.the_group()), '20');

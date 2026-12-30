@@ -427,6 +427,8 @@
     "too_many_requests": "Tu as déjà 50 demandes en attente. Attends des réponses, ou annules-en.",
     "action_offline": "Pas de connexion : ça n'a pas été envoyé. Réessaie dans un moment.",
     "action_failed": "Le serveur a refusé. Réessaie un peu plus tard.",
+    "too_fast": "Tu vas trop vite : ce n'est pas passé. Attends un peu, puis réessaie.",
+    "message_too_fast": "Tu écris trop vite : tes messages partiront dans un instant.",
     "message_not_sent": "Ce message n'a pas pu être envoyé.",
     "group_new": "Nouveau groupe",
     "group_new_sub": "Pour discuter ou jouer à plusieurs",

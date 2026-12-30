@@ -58,16 +58,16 @@ public:
     void onTold(std::function<void(const std::string&, const std::string&)> listener) override { told_ = std::move(listener); }
 
     void chooseName(const std::string& name, bool sharing) override;
-    // The same, the answer for the caller only: "", "name_bad", "name_taken", "offline" or
+    // The same, the answer for the caller only: "", "name_bad", "name_taken", "offline", "too_fast" or
     // "action_failed". The state already has the new name when `done` is called.
     void chooseName(const std::string& name, bool sharing, std::function<void(std::string)> done);
-    // The player's photo: a small JPEG, empty = none. done: "", "offline" or "action_failed".
+    // The player's photo: a small JPEG, empty = none. done: "", "offline", "too_fast" or "action_failed".
     void sendPhoto(const std::string& jpeg, std::function<void(std::string)> done);
     // The photos of these players, at most 20; nothing = the server could not be reached.
     void askPhotos(const std::vector<FriendId>& who, std::function<void(std::optional<std::vector<OnlinePhoto>>)> done);
     void setSharing(bool on) override;
     // Shows the library or the figures to the friends, or takes them back: the server then erases
-    // them. done: "", "offline" or "action_failed" (nothing changed).
+    // them. done: "", "offline", "too_fast" or "action_failed" (nothing changed).
     void setShown(ShownToFriends shown, std::function<void(std::string)> done);
     void askLibrary(const FriendId& who) override;
     void ask(const std::string& name) override;
@@ -77,10 +77,10 @@ public:
     void askSuggested(const FriendId& suggestion) override;
     void remove(const FriendId& who) override;
     void block(const FriendId& who) override;
-    // They can ask again; they do not become friends for all that. done: "", "offline" or "action_failed".
+    // They can ask again; they do not become friends for all that. done: "", "offline", "too_fast" or "action_failed".
     void unblock(const FriendId& who, std::function<void(std::string)> done);
     // Deletes the online account and everything the server keeps about the player, for good, then
-    // signs out. done: "", "offline" or "action_failed" (still signed in, to try again).
+    // signs out. done: "", "offline", "too_fast" or "action_failed" (still signed in, to try again).
     void deleteAccount(std::function<void(std::string)> done);
     void makeInviteLink(std::function<void(const std::string& code)> then) override;
     void stopInviteLink() override;
@@ -132,7 +132,7 @@ private:
 
     using Then = std::function<void(HttpResponse)>;
     void call(const std::string& function, std::string body, Then then, bool quietly = false);
-    // An action: then a sync, or "action_failed" told to the player.
+    // An action: then a sync; or why it was not done, told to the player.
     void act(const std::string& function, std::string body);
     void answered(const HttpResponse& response, const std::string& account);
     // An action about one person: `told` says it is done, with their name.
@@ -160,6 +160,8 @@ private:
     std::map<std::string, std::vector<FriendMessage>> texts_;     // …all those received, by friend
     std::map<std::string, std::vector<GroupMessage>> groupTexts_; // …and by group
     std::vector<Echo> echoes_;
+    Clock::time_point holdUntil_{}; // the server said "too fast": no message leaves before
+    bool toldTooFast_ = false;      // the player knows it already
     std::map<std::string, Read> read_; // by friend or group
     std::map<FriendId, Library> libraries_;
     std::function<std::vector<std::string>()> myGames_;

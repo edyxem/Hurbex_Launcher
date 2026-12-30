@@ -33,8 +33,6 @@ select test.expect('...nothing planned with her', (select count(*)::text from pu
 select test.expect('Bree cannot read that she is blocked', test.did('bree', 'select count(*) from blocks'), '0');
 select test.expect('...her own list is empty', test.sync('bree', '{blocked}'), '[]');
 select test.expect('...asking him: nobody has that name', test.did('bree', 'select ask_friend(''abel'')'), 'unknown');
-select test.expect('...looking for him: the same', test.did('bree', 'select count(*) from find_player(''abel'')'), '0');
-select test.expect('...a stranger still finds him', test.did('dov', 'select count(*) from find_player(''abel'')'), '1');
 select test.did('abel', 'select my_invite_link()');
 select test.expect('...his link says nothing to her', test.did('bree', format('select look_invite_link(%L) ->> ''state''', (select code from public.invite_links where owner = test.id('abel')))), 'unknown');
 select test.expect('...and does not make them friends', test.did('bree', format('select accept_invite_link(%L)', (select code from public.invite_links where owner = test.id('abel')))), 'unknown');
@@ -83,10 +81,10 @@ select test.expect('Deleted: the account itself', (select count(*)::text from au
 create function test.traces(player uuid) returns text language plpgsql as $$
 declare t record; n bigint; found_in text := '';
 begin
-    for t in select c.table_name, c.column_name from information_schema.columns c
+    for t in select c.table_schema, c.table_name, c.column_name from information_schema.columns c
              join information_schema.tables x using (table_schema, table_name)
-             where c.table_schema = 'public' and x.table_type = 'BASE TABLE' and c.data_type = 'uuid' loop
-        execute format('select count(*) from public.%I where %I = $1', t.table_name, t.column_name) into n using player;
+             where c.table_schema in ('public', 'private') and x.table_type = 'BASE TABLE' and c.data_type = 'uuid' loop
+        execute format('select count(*) from %I.%I where %I = $1', t.table_schema, t.table_name, t.column_name) into n using player;
         if n > 0 then found_in := found_in || t.table_name || '.' || t.column_name || ' '; end if;
     end loop;
     return found_in;

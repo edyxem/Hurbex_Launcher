@@ -3,10 +3,9 @@
 select test.join_hurbex(p) from unnest(array['alice', 'bruno', 'eve']) p;
 
 -- ---- Friend request ----
-select test.expect('Alice finds Bruno by his exact name', test.did('alice', $$select username from find_player(' Bruno ')$$), 'bruno');
-select test.expect('...but not with a part of it', test.did('alice', $$select count(*) from find_player('bru')$$), '0');
+select test.expect('Alice does not find Bruno with a part of his name', test.did('alice', $$select ask_friend('bru')$$), 'unknown');
 select test.expect('Before the request, Alice cannot read his profile', test.did('alice', $$select count(*) from profiles where username = 'bruno'$$), '0');
-select test.expect('Alice asks Bruno', test.did('alice', $$select ask_friend('Bruno')$$), 'asked');
+select test.expect('Alice asks Bruno', test.did('alice', $$select ask_friend(' Bruno ')$$), 'asked');
 select test.expect('...twice: still one request', test.did('alice', $$select ask_friend('bruno')$$), 'asked');
 select test.expect('...not herself', test.did('alice', $$select ask_friend('alice')$$), 'yourself');
 select test.expect('...nor somebody who does not exist', test.did('alice', $$select ask_friend('nobody')$$), 'unknown');

@@ -284,6 +284,7 @@ Une version qui dépasse un budget de performance ne sort pas.
 | NF-SE-01 | Sécurité | Aucune clé secrète dans l'appli ni dans le dépôt public ; appels aux API par une fonction serveur |
 | NF-SE-02 | Sécurité | Aucun mot de passe de boutique saisi dans Hurbex ; connexions sur les pages officielles |
 | NF-SE-03 | Sécurité | Aucune injection dans un jeu ; aucun contournement d'anti-triche, de connexion ou de protection |
+| NF-SE-04 | Sécurité | Anti-abus : le serveur compte ce que chaque joueur envoie et refuse au-delà d'une limite, loin au-dessus d'un usage normal (30 messages par minute, 500 par heure ; 10 demandes d'ami par minute, 100 par jour ; 10 invitations par minute ; 10 groupes par heure…). Un message écrit trop vite n'est pas perdu : il attend et part tout seul |
 | NF-VP-01 | Vie privée | RGPD : politique de confidentialité, suppression du compte depuis Paramètres > Compte (une confirmation, effet immédiat), hébergement dans l'UE, données minimales |
 | NF-VP-02 | Vie privée | Rapports de plantage envoyés seulement après accord du joueur |
 | NF-FI-01 | Fiabilité | Aucune sauvegarde de jeu écrasée sans copie de sécurité ; une copie abîmée n'est jamais restaurée ; base locale en mode WAL, avec une copie de secours chaque jour et avant chaque changement de ses tables |

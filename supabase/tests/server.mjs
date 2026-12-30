@@ -109,7 +109,7 @@ http.createServer((req, res) => {
                 : [404, {}];
         } catch (error) { // as PostgREST: what a rule refuses is 403, a mistake is 400, an unknown function 404
             const [, code, message] = /ERROR: +(\w{5}): (.*)/.exec(error.message) || [null, 'XX000', error.message];
-            answer = [code === '42501' ? 403 : code === '42883' ? 404 : 400, { code, message }];
+            answer = [code.startsWith('PT') ? Number(code.slice(2)) : code === '42501' ? 403 : code === '42883' ? 404 : 400, { code, message }];
         }
         const out = answer[1] === null ? '' : JSON.stringify(answer[1]);
         console.log(`${++requests} ${new Date().toISOString().slice(11, 23)} ${url.pathname.slice(1)} ${answer[0]} ${Buffer.byteLength(out)} ${answer[0] >= 400 ? out : ''}`);

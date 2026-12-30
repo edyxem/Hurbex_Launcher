@@ -284,6 +284,7 @@ A version that exceeds a performance budget is not released.
 | NF-SE-01 | Security | No secret key in the app or in the public repository; API calls go through a server function |
 | NF-SE-02 | Security | No store password typed into Hurbex; logins on the official pages |
 | NF-SE-03 | Security | No injection into a game; no bypassing of anti-cheat, login or protection |
+| NF-SE-04 | Security | Against abuse: the server counts what each player sends and refuses beyond a limit, far above a normal use (30 messages a minute, 500 an hour; 10 friend requests a minute, 100 a day; 10 invitations a minute; 10 groups an hour…). A message written too fast is not lost: it waits and leaves by itself |
 | NF-VP-01 | Privacy | GDPR: privacy policy, account deletion from Settings > Account (one confirmation, at once), hosting in the EU, minimal data |
 | NF-VP-02 | Privacy | Crash reports sent only after the player agrees |
 | NF-FI-01 | Reliability | No game save overwritten without a safety copy; a damaged copy is never restored; local database in WAL mode, with a safety copy every day and before each change of its tables |

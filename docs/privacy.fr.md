@@ -106,6 +106,7 @@ jeu aussi, sauf si tu les rends publics toi-même (Paramètres → Compte) : les
 | Tes infos, seulement si tu les rends publiques : niveau, temps de jeu total, nombre de badges | Tes amis, personne d'autre. De retour en privé : effacées du serveur |
 | Messages et invitations, parties prévues | Les joueurs concernés ; dans un groupe, ses membres |
 | Les joueurs que tu as bloqués | Toi seul. Hurbex ne le leur dit pas |
+| Contre les abus : combien de messages, de demandes ou d'invitations tu as envoyés dans la dernière minute, heure ou journée. Des nombres seulement, ni les textes ni les destinataires | Personne |
 
 - **Où** : chez Supabase, dans l'Union européenne. Le serveur contrôle chaque lecture : un joueur ne
   reçoit que ses données et ce que ses amis partagent.
@@ -114,7 +115,7 @@ jeu aussi, sauf si tu les rends publics toi-même (Paramètres → Compte) : les
   aux joueurs concernés. N'y mets ni mot de passe, ni numéro de carte bancaire.
 - **Combien de temps** : jusqu'à ce que tu les supprimes ou que tu supprimes ton compte. Supprimer
   un compte supprime tout de suite son profil, sa photo, ses amitiés, ses messages (aussi chez ceux
-  qui les ont reçus), ses invitations, ses parties prévues et ses blocages.
+  qui les ont reçus), ses invitations, ses parties prévues, ses blocages et ces nombres.
 - **Supprimer ton compte** : Paramètres → Compte → « Supprimer mon compte ». Ce qui est sur ton PC ne
   change pas. L'autorisation que tu as donnée à Hurbex chez Discord se retire dans les réglages de
   Discord. Sans accès à Hurbex, écris à **contact.hurbex@protonmail.com** depuis l'adresse e-mail du compte.
