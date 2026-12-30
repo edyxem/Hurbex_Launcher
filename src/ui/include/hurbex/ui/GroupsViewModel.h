@@ -37,6 +37,7 @@ struct GroupLineVM {
     Rml::String who;  // the author, above their first message in a row
     Rml::String text, game, art, result;
     bool mine = false, waiting = false;
+    bool missing = false; // an invitation to a game that is not on this PC: no "Join"
     int id = 0;
 };
 
@@ -73,7 +74,8 @@ private:
     void openTab(const Rml::String& tab);
     void create();
     void sendDraft();
-    void invite(int index);
+    void invite(const GroupGameVM& game);
+    void refreshMyGames(std::size_t max, const std::function<bool(const std::string&)>& except);
     void answer(const std::string& group, std::int64_t message, bool accept);
     void planWith(int slot);
     void leave();
@@ -104,6 +106,9 @@ private:
     Rml::String tab_ = "group", title_, ini_, tone_, sub_, planned_, draft_, placeholder_, toast_, membersLabel_, gamesLabel_, noCommon_;
     std::vector<GroupPersonVM> members_, others_;
     std::vector<GroupGameVM> games_;
+    std::vector<GroupGameVM> myGames_; // the player's other multiplayer games, to invite to
+    Rml::String gameSearch_, gameSearchPlaceholder_, gamesNote_; // also in the form of a new group
+    bool canSearchGame_ = false; // more games than the list shows
     std::vector<GroupSlotVM> slots_;
     std::vector<TimePoint> slotTimes_;
     std::vector<GroupLineVM> lines_;

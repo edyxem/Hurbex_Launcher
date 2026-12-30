@@ -8,7 +8,7 @@
 // Call from Hurbex: GET /functions/v1/metadata?name=<name>&platform=steam&id=570&lang=fr
 // Answer (JSON): { "name": "...", "cover": "<image url>" | null, "coverSource": ..., "banner": "<image url>" | null,
 //                  "description": "...", "descriptionLang": "fr" | "en", "translatedFrom": "en" | "fr" | null,
-//                  "translationPending": false, "genres": ["..."] }
+//                  "translationPending": false, "genres": ["..."], "mode": "solo" | "multiplayer" | "" }
 // A description that is not in the player's language is translated (translate.ts, MyMemory).
 // Secrets (supabase secrets set): STEAMGRIDDB_API_KEY; optional TWITCH_CLIENT_ID and
 // TWITCH_CLIENT_SECRET for IGDB; MYMEMORY_EMAIL (contact e-mail) for the translations.
@@ -16,6 +16,7 @@
 
 import { allowNewAnswer, cachedAnswer, keepAnswer, sha256Hex } from "./db.ts";
 import { bestMatch, folderMatch, fullName, looksLikeExtra, looksLikePatchNotes, sameGame } from "./match.ts";
+import { igdbMode, type Mode, steamMode } from "./mode.ts";
 import { cacheText, callerAddress, igdbText, type MetadataRequest, readRequest } from "./request.ts";
 import { looksEnglish, translateCached } from "./translate.ts";
 
@@ -31,6 +32,7 @@ type Answer = {
   translatedFrom: string | null;  // "en" or "fr" when the description was translated automatically
   translationPending: boolean;    // a translation was needed but failed (quota): ask again later
   genres: string[];
+  mode: Mode;                     // played alone or with others ("" = nobody says)
 };
 
 // ---- Steam store (official name, description and genres in the player's language) ----
@@ -46,7 +48,7 @@ function plain(html: string): string {
 }
 
 async function steamStore(name: string, platform: string, id: string, lang: string):
-    Promise<{ name: string; description: string; genres: string[] } | null> {
+    Promise<{ name: string; description: string; genres: string[]; mode: Mode } | null> {
   const l = STEAM_LANG[lang] ?? "english";
   let appid = platform === "steam" && /^\d+$/.test(id) ? id : "";
   if (!appid) {
@@ -62,7 +64,7 @@ async function steamStore(name: string, platform: string, id: string, lang: stri
     if (!hit) return null;
     appid = String(hit.id);
   }
-  const r = await fetch(`https://store.steampowered.com/api/appdetails?appids=${appid}&l=${l}&filters=basic,genres`);
+  const r = await fetch(`https://store.steampowered.com/api/appdetails?appids=${appid}&l=${l}&filters=basic,genres,categories`);
   if (!r.ok) return null;
   const j = await r.json();
   const data = j?.[appid]?.success ? j[appid].data : null;
@@ -72,6 +74,7 @@ async function steamStore(name: string, platform: string, id: string, lang: stri
     name: data.name ?? "",
     description: looksLikePatchNotes(description) ? "" : description, // then IGDB's summary
     genres: Array.isArray(data.genres) ? data.genres.map((g: { description: string }) => g.description) : [],
+    mode: steamMode(data.categories),
   };
 }
 
@@ -126,8 +129,8 @@ async function steamGridCover(name: string, platform: string, id: string): Promi
 // IGDB (optional): description and genres. Skipped when the Twitch secrets are not set.
 let token: { value: string; expires: number } | null = null;
 
-type IgdbGame = { name?: string; summary?: string; genres?: { name: string }[]; total_rating_count?: number };
-const NONE = { name: "", description: "", genres: [] as string[] };
+type IgdbGame = { name?: string; summary?: string; genres?: { name: string }[]; game_modes?: number[]; total_rating_count?: number };
+const NONE = { name: "", description: "", genres: [] as string[], mode: "" as Mode };
 
 async function igdbQuery(endpoint: string, body: string): Promise<any[]> {
   const id = Deno.env.get("TWITCH_CLIENT_ID");
@@ -153,10 +156,10 @@ async function igdbQuery(endpoint: string, body: string): Promise<any[]> {
 }
 
 const page = (g: IgdbGame | null) =>
-  g ? { name: g.name ?? "", description: g.summary ?? "", genres: (g.genres ?? []).map((x) => x.name) } : NONE;
+  g ? { name: g.name ?? "", description: g.summary ?? "", genres: (g.genres ?? []).map((x) => x.name), mode: igdbMode(g.game_modes) } : NONE;
 
-async function igdb(name: string, platform: string, id: string): Promise<{ name: string; description: string; genres: string[] }> {
-  const fields = "name,summary,genres.name,total_rating_count";
+async function igdb(name: string, platform: string, id: string): Promise<typeof NONE> {
+  const fields = "name,summary,genres.name,game_modes,total_rating_count";
   // Steam games: IGDB knows them by their Steam app id (external game source 1 = Steam).
   if (platform === "steam" && /^\d+$/.test(id)) {
     const found = await igdbQuery(
@@ -228,6 +231,7 @@ async function build({ name: asked, platform, id, lang }: MetadataRequest): Prom
     translatedFrom,
     translationPending,
     genres: useStore && store!.genres.length > 0 ? store!.genres : info.genres,
+    mode: store?.mode || info.mode, // what the publisher declares on the store comes first
   };
   return answer;
 }

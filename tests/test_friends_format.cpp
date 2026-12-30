@@ -147,3 +147,23 @@ TEST_CASE("Friends: found by a part of their name, without capitals nor accents"
     CHECK(first.shown == Places{0, 1, 2});
     CHECK(first.more == 1);
 }
+
+TEST_CASE("Friends: the games to invite somebody to") {
+    const std::vector<std::string> names = {"Ember Rift", "Lone Harbor", "EMBER RIFT\u2122", "Pok\u00E9 Race", "Iron Vale"};
+    using Places = std::vector<std::size_t>;
+    std::vector<std::size_t> asked;
+    const auto notSolo = [&](std::size_t i) {
+        asked.push_back(i);
+        return i != 1;
+    };
+    const auto all = findGames(names, "", 10, notSolo);
+    CHECK(all.shown == Places{0, 3, 4}); // no solo game, no game twice
+    CHECK_FALSE(all.more);
+    CHECK(findGames(names, "poke", 10, notSolo).shown == Places{3});
+    CHECK(findGames(names, "lone", 10, notSolo).shown.empty()); // even when it is searched
+    asked.clear();
+    const auto first = findGames(names, "", 1, notSolo);
+    CHECK(first.shown == Places{0});
+    CHECK(first.more);
+    CHECK(asked == Places{0, 1, 3}); // stops as soon as it knows
+}

@@ -91,7 +91,7 @@ ce qui touche Windows, le disque, le réseau ou une boutique s'y branche par une
 | `launch/` | `LaunchService` (lancement, repli automatique « ouvrir le launcher », ne ferme jamais un launcher pendant un jeu) et `GameProcessTracker` (retrouve le jeu démarré par sa boutique, suit les relances) |
 | `sessions/` | `SessionService` (chaque session, temps total), `PlayStats` (statistiques), `Progress` (XP, niveaux, badges) |
 | `saves/` | `SaveService` : copie, restauration avec copie de sécurité obligatoire, garder 5/10/20 copies ; `AutoSaveCopy` : la copie après chaque session (réglage activé, dossier de sauvegardes connu, sauvegardes modifiées), sur la file d'arrière-plan |
-| `metadata/` | `MetadataService` : nom, description, genres, jaquette et bannière par la fonction Supabase, en cache local (marche hors ligne une fois récupéré) |
+| `metadata/` | `MetadataService` : nom, description, genres, solo ou multijoueur, jaquette et bannière par la fonction Supabase, en cache local (marche hors ligne une fois récupéré) |
 | `notifications/` | `NotificationService` (la liste, gardée dans la base) ; `FriendsNotifier` : ce que font les amis et les groupes devient des notifications, dites une fois, retirées une fois traitées |
 | `journal/` | `Journal` : le journal technique, écrit par son propre fil ; `JournalEvents` : y note les événements du bus, sans rien de personnel |
 | `startup/` | `LauncherStartupService` : launchers lancés avec Windows, désactivés ou réactivés seulement sur demande |
@@ -168,7 +168,7 @@ la clé « anon » (`assets/online.json`) ; un fichier vide garde Hurbex entièr
 | Donnée | Source |
 |---|---|
 | Jeux installés, dossiers, exécutables, mises à jour requises | Les fichiers locaux de chaque boutique |
-| Nom, description, genres | API de la boutique Steam (texte officiel, en français aussi, sans clé) ; IGDB en secours — par la fonction `metadata` |
+| Nom, description, genres, solo ou multijoueur | API de la boutique Steam (texte officiel, en français aussi, sans clé) ; IGDB en secours — par la fonction `metadata` |
 | Jaquettes et bannières | SteamGridDB (« grids » et « heroes »), par la fonction `metadata` |
 | Prix et promos (v1.1) | GG.deals, cité avec un lien, par la fonction `deals` |
 | Emplacement des sauvegardes | Le dossier indiqué par le joueur ; le manifeste communautaire de Ludusavi est prévu |

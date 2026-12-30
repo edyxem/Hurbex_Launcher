@@ -7,6 +7,7 @@
 
 #include <array>
 #include <chrono>
+#include <functional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -78,6 +79,16 @@ struct FoundFriends {
     std::size_t more = 0;
 };
 [[nodiscard]] FoundFriends findFriends(const std::vector<std::string>& names, std::string_view typed, std::size_t max);
+
+// The same for the games to invite somebody to. A name already shown is not shown twice (a game
+// owned on two stores), and `allowed` (its place in `names`) is asked only until the list is
+// full: it may read the database.
+struct FoundGames {
+    std::vector<std::size_t> shown;
+    bool more = false; // at least one other game
+};
+[[nodiscard]] FoundGames findGames(const std::vector<std::string>& names, std::string_view typed, std::size_t max,
+                                   const std::function<bool(std::size_t)>& allowed);
 
 // A grid whose columns share the width: as many as fit with at least `minWidth` each.
 // Returns the width of one card (0 when the space is not known yet).

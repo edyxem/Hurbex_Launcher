@@ -38,9 +38,9 @@ export function igdbText(name: string): string {
   return name.replace(/["\\]/g, "").replace(/[\u0000-\u001f;]/g, " ").trim();
 }
 
-// The version of the matching rules (match.ts). Raise it when they change: the answers kept with
-// the older rules (30 days, db.ts) are then no longer used.
-const RULES = "rules2";
+// The version of the matching rules (match.ts) and of what an answer holds. Raise it when they
+// change: the answers kept with the older ones (30 days, db.ts) are then no longer used.
+const RULES = "rules3"; // 3: the answer says "solo" or "multiplayer"
 
 // The text whose SHA-256 is the cache key of one answer: the same game, store and language.
 export function cacheText(r: MetadataRequest): string {

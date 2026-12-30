@@ -62,6 +62,7 @@ struct FriendLineVM {
     Rml::String kind; // "time", "text", "invite"
     Rml::String text, game, art, result;
     bool mine = false, waiting = false;
+    bool missing = false; // an invitation to a game that is not on this PC: no "Join"
     int id = 0;
 };
 
@@ -117,7 +118,7 @@ private:
     void sendDraft();
     void join(const FriendId& id);
     void answer(const FriendId& id, std::int64_t message, bool accept);
-    void invite(int index);
+    void invite(const FriendGameVM& game);
     void planWith(int slot);
     void playGame(const std::string& name);
     void toast(const Rml::String& text);
@@ -176,6 +177,9 @@ private:
     Rml::String myHours_, theirHours_, myWidth_, theirWidth_;
     std::vector<FriendStoreVM> stores_;
     std::vector<FriendGameVM> common_;
+    std::vector<FriendGameVM> myGames_; // the player's other multiplayer games, to invite to
+    Rml::String gameSearch_, gameSearchPlaceholder_, gamesNote_;
+    bool canSearchGame_ = false; // more games than the list shows
     std::vector<FriendSlotVM> slots_;
     std::vector<TimePoint> slotTimes_;
     std::vector<FriendLineVM> lines_;

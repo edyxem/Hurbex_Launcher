@@ -27,6 +27,9 @@ enum class PlatformId : std::uint8_t {
     Demo, // jeux fictifs du mode démo (hurbex.exe --demo) ; toujours en dernier
 };
 
+// Is a game played alone or with others? Unknown: nobody told us, so an invitation stays possible.
+enum class PlayMode : std::uint8_t { Unknown, Solo, Multiplayer };
+
 // Nom technique court ("steam", "epic"…), utilisé dans les GameId et la base.
 std::string_view toKey(PlatformId id);
 

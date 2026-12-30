@@ -81,7 +81,7 @@ std::pair<std::string, std::string> sentKeys(const std::string& id, const std::s
     return {keyOf("sent", id), keyOf("sent-name", name)};
 }
 
-// The kinds that go away once dealt with. An accepted request is only good news: it stays.
+// The kinds that go away once dealt with. What a friend accepted is only good news: it stays.
 bool goesAway(NotificationKind kind) {
     switch (kind) {
     case NotificationKind::FriendRequest:
@@ -129,6 +129,18 @@ void FriendsNotifier::check() {
         const bool asked = told_.contains(byId) || told_.contains(byName);
         if (asked && !keys.contains(byId) && !keys.contains(byName)) {
             news.push_back({.kind = NotificationKind::FriendAccepted, .detail = f.name, .source = f.id});
+        }
+        // The player's own invitations: remembered while they wait, told when the friend says yes.
+        for (const auto& m : f.messages) {
+            if (!m.mine || m.inviteGame.empty()) {
+                continue;
+            }
+            const std::string key = keyOf("my-invite", f.id, m.id);
+            if (m.answer == FriendMessage::Answer::Waiting) {
+                keys.insert(key);
+            } else if (m.answer == FriendMessage::Answer::Accepted && told_.contains(key)) {
+                news.push_back({.kind = NotificationKind::InviteAccepted, .game = m.inviteGame, .detail = f.name, .source = f.id});
+            }
         }
     }
 

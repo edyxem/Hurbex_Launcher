@@ -121,8 +121,8 @@ each other and see what the other shares; everything local works with the server
 
 ### Join a friend in game
 
-Knowing which games are played together (Steam categories, IGDB game modes), and "Join" at the
-level each game and store allow: join the session itself through Steam's official links when the
+Knowing how each game is played in detail (online, local, co-op; solo or not came with v1.1), and
+"Join" at the level each game and store allow: join the session itself through Steam's official links when the
 friend's session is joinable, otherwise launch the game and finish from its own friends list;
 nothing for solo games. Details: [product.md](product.md#681-what-join-means) (F-AM-06 to 08).
 

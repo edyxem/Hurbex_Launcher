@@ -14,6 +14,8 @@
 // Older answers (versions 5 and 4) stay readable until the game is asked again.
 // A description not in the player's language is translated by the function (MyMemory); when the
 // translation failed (its daily quota), the page is kept but asked again at the next scan.
+// A page kept before the function said "solo" or "multiplayer" is asked again, once each time
+// Hurbex runs, until the function says it.
 // The language of each kept page is noted ("metadata.lang.<id>"): after the player changes the
 // language of Hurbex, every page is asked again once, in the new language.
 // Everything kept (page in the database, cover file on disk) stays usable offline.
@@ -28,6 +30,7 @@
 #include <filesystem>
 #include <functional>
 #include <optional>
+#include <set>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -43,6 +46,8 @@ struct GameMetadata {
     std::string bannerUrl;              // empty: no banner found (or an older function)
     std::string description;            // IGDB, when configured
     std::vector<std::string> genres;
+    PlayMode mode = PlayMode::Unknown;  // played alone or with others (Steam's categories, IGDB)
+    bool modeTold = false;              // false: a page from before the function knew the modes
 };
 
 // Reads the function's answer ({"cover": …, "description": …, "genres": […]}).
@@ -130,6 +135,7 @@ private:
     IStorage& storage_;
     MetadataLinks links_;
     std::filesystem::path tempFolder_;
+    std::set<GameId> askedNow_; // the pages asked since Hurbex started (UI thread, like fetch)
 };
 
 } // namespace hurbex

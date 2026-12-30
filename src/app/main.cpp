@@ -742,6 +742,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
             info.name = page->name;
             info.description = page->description;
             info.english = playerReadsFrench && page->descriptionLang != "fr" && !page->description.empty();
+            info.mode = page->mode;
             info.translated = !page->translatedFrom.empty() && !page->description.empty();
             // IGDB gives its genres in English: shown in the player's language ("genre" in the
             // translation files). Steam's genres are already translated: shown as they are.
@@ -1061,6 +1062,22 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         const auto later = [&homeView](float seconds, std::function<void()> work) { homeView.later(seconds, std::move(work)); };
         friendsKit = std::make_unique<hurbex::FriendsKit>(*app.library, translator);
         friendsKit->setCoverLookup(coverOf);
+        friendsKit->setStats([&home]() -> const hurbex::GameStatsById& { return home.stats(); });
+        friendsKit->setModeLookup([&app, &friends, infoOf](const hurbex::GameId& id) {
+            const auto game = app.library->find(id);
+            if (!game || game->platform != hurbex::PlatformId::Demo) {
+                return infoOf(id).mode;
+            }
+            // Invented games: nothing online about them, the lists of the fake friends say it.
+            for (const auto& f : friends->state().friends) {
+                for (const auto& known : f.games) {
+                    if (hurbex::sameGame(known.name, game->name)) {
+                        return known.mode;
+                    }
+                }
+            }
+            return hurbex::PlayMode::Unknown;
+        });
         groupsPanel = std::make_unique<hurbex::GroupsViewModel>(*friends, *friendsKit);
         groupsPanel->setTimer(later);
         friendsPage = std::make_unique<hurbex::FriendsViewModel>(*friends, *friendsKit, *app.storage, *groupsPanel);

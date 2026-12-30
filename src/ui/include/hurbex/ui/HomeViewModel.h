@@ -162,6 +162,7 @@ public:
 
     // Relit la bibliothèque (après une analyse, une partie…) et met l'écran à jour.
     void refresh();
+    [[nodiscard]] const GameStatsById& stats() const { return stats_; } // as of the last refresh()
     // A game ended: the "Launching…" line of the sheet is out of date, the play time changed.
     void gameEnded();
 

@@ -7,6 +7,7 @@
 
 #include "hurbex/core/PlayNews.h"
 #include "hurbex/core/Session.h" // Clock
+#include "hurbex/core/Types.h"   // PlayMode
 
 #include <chrono>
 #include <cstdint>
@@ -17,9 +18,6 @@
 namespace hurbex {
 
 using FriendId = std::string;
-
-// Can a game be played together? Unknown: nobody told us, so an invitation stays possible.
-enum class PlayMode { Unknown, Solo, Multiplayer };
 
 // A line of a conversation: a text, or an invitation to play (then `inviteGame` is not empty).
 struct FriendMessage {

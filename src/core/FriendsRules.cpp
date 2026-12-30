@@ -40,12 +40,18 @@ bool sameGame(std::string_view a, std::string_view b) {
     return !plain.empty() && plain == plainName(b);
 }
 
-bool canPlayTogether(const Friend& with, std::string_view game) {
+bool canPlayTogether(const Friend& with, std::string_view game, PlayMode known) {
+    if (known != PlayMode::Unknown) {
+        return known == PlayMode::Multiplayer;
+    }
     const auto it = std::ranges::find_if(with.games, [&](const FriendGame& g) { return sameGame(g.name, game); });
     return it == with.games.end() || it->mode != PlayMode::Solo;
 }
 
-bool canPlayInGroup(const FriendsState& state, std::string_view game) {
+bool canPlayInGroup(const FriendsState& state, std::string_view game, PlayMode known) {
+    if (known != PlayMode::Unknown) {
+        return known == PlayMode::Multiplayer;
+    }
     return std::ranges::all_of(state.friends, [&](const Friend& f) { return canPlayTogether(f, game); });
 }
 

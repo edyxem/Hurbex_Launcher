@@ -89,7 +89,7 @@ touches Windows, the disk, the network or a store plugs into it through an inter
 | `launch/` | `LaunchService` (launch, automatic "open the launcher" fallback, never closes a launcher during a game) and `GameProcessTracker` (finds the game started by its store, follows relaunches) |
 | `sessions/` | `SessionService` (each session, total playtime), `PlayStats` (statistics), `Progress` (XP, levels, badges) |
 | `saves/` | `SaveService`: copy, restore with a mandatory safety copy, keep 5/10/20 copies; `AutoSaveCopy`: the copy after each session (setting on, saves folder known, saves changed), on the background queue |
-| `metadata/` | `MetadataService`: name, description, genres, cover and banner through the Supabase function, cached locally (works offline once fetched) |
+| `metadata/` | `MetadataService`: name, description, genres, solo or multiplayer, cover and banner through the Supabase function, cached locally (works offline once fetched) |
 | `notifications/` | `NotificationService` (the list, kept in the database); `FriendsNotifier`: what the friends and groups do becomes notifications, told once, gone once dealt with |
 | `journal/` | `Journal`: the technical journal, written by its own thread; `JournalEvents`: writes the events of the bus in it, without anything personal |
 | `startup/` | `LauncherStartupService`: store launchers started with Windows, turned off or on only on request |
@@ -166,7 +166,7 @@ the repository or the app. The app only ships the public Supabase address and "a
 | Data | Source |
 |---|---|
 | Installed games, folders, executables, updates required | Each store's local files |
-| Name, description, genres | Steam store API (official text, French included, no key); IGDB as a fallback — through the `metadata` function |
+| Name, description, genres, solo or multiplayer | Steam store API (official text, French included, no key); IGDB as a fallback — through the `metadata` function |
 | Covers and banners | SteamGridDB ("grids" and "heroes"), through the `metadata` function |
 | Prices and deals (v1.1) | GG.deals, credited with a link, through the `deals` function |
 | Save locations | The folder set by the player; Ludusavi's community manifest is planned |

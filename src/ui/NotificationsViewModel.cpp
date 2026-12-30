@@ -83,6 +83,7 @@ std::string NotificationsViewModel::textOf(const Notification& n) const {
     case NotificationKind::FriendInvite: return sentence("notes.friend_invite");
     case NotificationKind::GroupInvite: return sentence("notes.group_invite");
     case NotificationKind::PlanSoon: return sentence("notes.plan_soon");
+    case NotificationKind::InviteAccepted: return sentence("notes.invite_accepted");
     }
     return {};
 }
@@ -125,6 +126,7 @@ void NotificationsViewModel::refresh() {
         case NotificationKind::GroupMessage: look("mail", "friends", "notes.reply"); break;
         case NotificationKind::FriendInvite:
         case NotificationKind::GroupInvite: look("gamepad", "invites", "notes.join", "notes.later"); break;
+        case NotificationKind::InviteAccepted: look("gamepad", "invites", "notes.see"); break;
         case NotificationKind::PlanSoon: look("clock", "invites", "notes.see"); break;
         }
         rows_.push_back(std::move(row));
@@ -189,7 +191,8 @@ void NotificationsViewModel::act(const Notification& n) {
     case NotificationKind::UpdateNeeded: navigator_.openGame(n.game); break;
     case NotificationKind::BadgeUnlocked: navigator_.show(Screen::Profile); break;
     case NotificationKind::FriendMessage:
-    case NotificationKind::GroupMessage: call(friendActions_.open, true); break;
+    case NotificationKind::GroupMessage:
+    case NotificationKind::InviteAccepted: call(friendActions_.open, true); break;
     case NotificationKind::FriendAccepted:
     case NotificationKind::PlanSoon: call(friendActions_.open, false); break;
     case NotificationKind::FriendInvite:

@@ -17,7 +17,7 @@ the player's PC for everything personal, and Supabase (Postgres, free tier, EU r
 | `templates/` | The two e-mails of the account: confirmation code, new password code |
 | `migrations/` | SQL schema of the online tables, with Row Level Security on every table |
 | `tests/` | Plays the rules of `migrations/` with several test players, on this PC only (see below) |
-| `functions/metadata/` | Name, description, genres, cover and banner of a game (Steam store API, IGDB, SteamGridDB "grids" and "heroes") |
+| `functions/metadata/` | Name, description, genres, solo or multiplayer, cover and banner of a game (Steam store API, IGDB, SteamGridDB "grids" and "heroes") |
 | `functions/deals/` | Best legal deal of a game (GG.deals, credited with a link) — v1.1 |
 | `.env.example` | Names of the secrets to set (the real `.env` is never committed) |
 

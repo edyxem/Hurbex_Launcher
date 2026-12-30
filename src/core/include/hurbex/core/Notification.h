@@ -25,6 +25,7 @@ enum class NotificationKind : std::uint8_t {
     FriendInvite, // game = NAME of the game (a friend may own it on another store)
     GroupInvite,
     PlanSoon, // a planned game: game = its name, count = minutes left when it was told
+    InviteAccepted, // a friend said yes to the player's invitation: game = NAME of the game
 };
 
 struct Notification {

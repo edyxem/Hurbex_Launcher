@@ -183,10 +183,10 @@ The Version column says when a requirement arrives.
 | F-AM-02 | Add a friend by name; accept or decline a request | v1.1 |
 | F-AM-03 | Friends of the stores, only through official ways, after a sign-in on the store's own page, never a password. **Steam**: "Sign in through Steam" then Steam's Web API from the server function (the Steam friends list must be public). **Discord**: if Discord grants Social SDK access (`relationships.read`); otherwise suggestions of Hurbex players who share a Discord server (`guilds`). **Epic**: only the friends who also accepted Hurbex (Epic's own rule). GOG, Ubisoft, EA, Xbox, Battle.net, Riot: no official way found, not offered. "Add" if they use Hurbex, otherwise "Invite to Hurbex". The sign-in form names, in its introduction, the stores that work, and no other | v1.1 |
 | F-AM-04 | Friend panel, Profile tab: store names, installed games in common with Invite, plan a game (reminder 15 min before for both), compared playtime (Join in v1.2) | v1.1 |
-| F-AM-05 | Friend panel, Messages tab: chat and invitations (Launch the game, Later); the chat only opens on request | v1.1 |
+| F-AM-05 | Friend panel, Messages tab: chat and invitations (Launch the game, Later); the chat only opens on request. An invitation can be to any multiplayer game of the player, whether or not the friend has it: a friend who does not have it is told so, and has no "Join" button. The library itself is never sent: only the name of the game of that invitation. When the friend says yes, the player gets a notification, and both are told to meet through the game's own friends list | v1.1 |
 | F-AM-06 | Join a friend in game, as far as the game and its store allow it (section 6.8.1) | v1.2 |
-| F-AM-07 | Each game knows how it is played: solo only, multiplayer (online, local) and/or co-op, from the Steam store's categories and IGDB's game modes; shown on the game page | v1.2 |
-| F-AM-08 | A solo-only game never offers Join or Invite: friends only see "Playing X" | v1.2 |
+| F-AM-07 | Each game knows how it is played: solo only, multiplayer (online, local) and/or co-op, from the Steam store's categories and IGDB's game modes; shown on the game page | v1.1 (solo or not); the details and the game page in v1.2 |
+| F-AM-08 | A solo-only game never offers Join or Invite: friends only see "Playing X". A game nobody describes can still be invited to | v1.1 |
 | F-AM-09 | Remove a friend (they are not told) | v1.1 |
 | F-AM-10 | Block a player: they can no longer find me, write to me or invite me | v1.1 |
 | F-AM-11 | "Show my friends what I play" (Settings, on by default, asked at the first sign-in): off, friends see me online without a game, and no game is sent to the server | v1.1 |

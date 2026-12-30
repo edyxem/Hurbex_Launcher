@@ -29,7 +29,7 @@
             <div class="row wrap" data-if="stores.size > 0">
                 <div class="acc" data-for="a : stores"><span class="st">{{ a.store }}</span><span>{{ a.name }}</span></div>
             </div>
-            <div class="panel">
+            <div class="panel" data-if="common.size > 0 || no_common != ''">
                 <div class="lab">{{ common_label }}</div>
                 <div class="cgi" data-for="g, i : common" data-class-solo="!g.together" data-event-click="invite(i)">
                     <div class="cv" data-style-decorator="g.art"></div>
@@ -37,6 +37,17 @@
                     <div class="cga" data-if="g.together">friends.invite</div>
                 </div>
                 <div class="note" data-if="common.size == 0">{{ no_common }}</div>
+            </div>
+            <div class="panel">
+                <div class="lab">friends.invite_title</div>
+                <input type="text" class="box find" maxlength="60" data-if="can_search_game" data-attr-placeholder="game_search_placeholder"
+                       data-value="game_search" data-event-change="game_typed()"/>
+                <div class="cgi" data-for="g, i : my_games" data-event-click="invite_mine(i)">
+                    <div class="cv" data-style-decorator="g.art"></div>
+                    <div class="tx"><div class="gn">{{ g.name }}</div><div class="sub">{{ g.sub }}</div></div>
+                    <div class="cga">friends.invite</div>
+                </div>
+                <div class="note" data-if="games_note != ''">{{ games_note }}</div>
             </div>
             <div class="panel" data-if="can_plan">
                 <div class="lab">friends.plan_title</div>
@@ -62,8 +73,9 @@
                     <div class="tx">
                         <div class="sub">{{ m.text }}</div>
                         <div class="game">{{ m.game }}</div>
+                        <div class="sub lacking" data-if="m.missing">friends.missing_game</div>
                         <div class="row" data-if="m.waiting">
-                            <div class="sb p" data-event-click="answer(m.id, true)"><span>friends.join</span></div>
+                            <div class="sb p" data-if="!m.missing" data-event-click="answer(m.id, true)"><span>friends.join</span></div>
                             <div class="sb" data-event-click="answer(m.id, false)"><span>friends.later</span></div>
                         </div>
                         <div class="sub" data-if="!m.waiting">{{ m.result }}</div>

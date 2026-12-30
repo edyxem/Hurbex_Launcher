@@ -297,7 +297,7 @@ TEST_CASE("Metadata: a cover the PC lost is downloaded again once from the kept 
     Setup s;
     const auto game = portal();
     // A page kept by an older version, whose cover was then lost (old "Original cover").
-    s.storage.settings[MetadataService::cacheKey(game.id)] = R"({"cover":"https://cdn2.steamgriddb.com/grid/p2.png"})";
+    s.storage.settings[MetadataService::cacheKey(game.id)] = R"({"cover":"https://cdn2.steamgriddb.com/grid/p2.png","mode":""})";
     s.network.answers["https://cdn2.steamgriddb.com/grid/p2.png"] = {200, "PNGDATA"};
 
     bool changed = false;
@@ -317,7 +317,7 @@ TEST_CASE("Metadata: a banner without its sharp copy is downloaded again once fr
     const auto game = portal();
     s.covers.insert(game.id);
     // A page kept by an older version; its banner has no sharp copy (hasBanner says no).
-    s.storage.settings[MetadataService::cacheKey(game.id)] = R"({"banner":"https://cdn2.steamgriddb.com/hero/p2.png"})";
+    s.storage.settings[MetadataService::cacheKey(game.id)] = R"({"banner":"https://cdn2.steamgriddb.com/hero/p2.png","mode":""})";
     s.storage.settings[MetadataService::coverCheckedKey(game.id)] = "1";
     s.network.answers["https://cdn2.steamgriddb.com/hero/p2.png"] = {200, "BANNER"};
 
@@ -766,4 +766,40 @@ TEST_CASE("Metadata: the picture of another game, kept by an older version, is r
         w.service.fetch(game, [](bool) {});
         CHECK(content(w.covers.cover(game.id)) == "MINE");
     }
+}
+
+TEST_CASE("Metadata: solo or multiplayer, as the function says; silence is not solo") {
+    CHECK(parseMetadata(R"({"mode":"solo"})")->mode == PlayMode::Solo);
+    CHECK(parseMetadata(R"({"mode":"multiplayer"})")->mode == PlayMode::Multiplayer);
+    CHECK(parseMetadata(R"({"mode":""})")->mode == PlayMode::Unknown);
+    CHECK(parseMetadata(R"({"mode":"other"})")->mode == PlayMode::Unknown);
+    CHECK(parseMetadata(R"({"mode":""})")->modeTold);
+    CHECK_FALSE(parseMetadata(R"({"description":"Puzzles"})")->modeTold);
+}
+
+TEST_CASE("Metadata: a page kept before the modes existed is asked again, once per run") {
+    Setup s;
+    const auto game = portal();
+    s.covers.insert(game.id);
+    s.banners.insert(game.id);
+    s.storage.settings[MetadataService::cacheKey(game.id)] = R"({"description":"Puzzles"})";
+
+    // No network: the page stays as it was.
+    s.service.fetch(game, [](bool changed) { CHECK_FALSE(changed); });
+    CHECK(s.network.asked.size() == 1);
+    CHECK(s.service.cached(game.id)->description == "Puzzles");
+    s.service.fetch(game, [](bool) {}); // the next scan of the same run asks nothing
+    CHECK(s.network.asked.size() == 1);
+
+    // Hurbex starts again, the function knows the modes now.
+    MetadataService again(s.network, s.storage,
+                          {.endpoint = kEndpoint, .anonKey = "anon-key"}, s.dir.path() / "tmp");
+    s.network.answers[askUrl(game)] = {200, R"({"description":"Puzzles","mode":"multiplayer"})"};
+    again.fetch(game, [](bool changed) { CHECK(changed); });
+    CHECK(again.cached(game.id)->mode == PlayMode::Multiplayer);
+    MetadataService third(s.network, s.storage,
+                          {.endpoint = kEndpoint, .anonKey = "anon-key"}, s.dir.path() / "tmp");
+    const auto asked = s.network.asked.size();
+    third.fetch(game, [](bool) {});
+    CHECK(s.network.asked.size() == asked); // told: never asked again
 }

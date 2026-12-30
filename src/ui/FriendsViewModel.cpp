@@ -18,6 +18,7 @@ namespace {
 
 constexpr std::size_t kLiveFirst = 6, kLiveStep = 12; // cards shown at first, then added by "Show more"
 constexpr std::size_t kAllFirst = 24, kAllStep = 48;
+constexpr std::size_t kGamesListed = 5;     // games to invite to: the search finds the others
 constexpr std::size_t kNewsShown = 6;       // as in the mockup
 constexpr std::size_t kMaxName = 20;        // a Hurbex name (supabase: profiles.username)
 constexpr float kToastSeconds = 2.6F;
@@ -105,6 +106,7 @@ bool FriendsViewModel::bind(Rml::Context& context) {
         s.RegisterMember("result", &FriendLineVM::result);
         s.RegisterMember("mine", &FriendLineVM::mine);
         s.RegisterMember("waiting", &FriendLineVM::waiting);
+        s.RegisterMember("missing", &FriendLineVM::missing);
         s.RegisterMember("id", &FriendLineVM::id);
     }
     if (auto s = ctor.RegisterStruct<FriendGroupVM>()) {
@@ -178,6 +180,12 @@ bool FriendsViewModel::bind(Rml::Context& context) {
     ctor.Bind("their_width", &theirWidth_);
     ctor.Bind("stores", &stores_);
     ctor.Bind("common", &common_);
+    ctor.Bind("my_games", &myGames_);
+    ctor.Bind("game_search", &gameSearch_);
+    gameSearchPlaceholder_ = kit_.text("game_search");
+    ctor.Bind("game_search_placeholder", &gameSearchPlaceholder_);
+    ctor.Bind("games_note", &gamesNote_);
+    ctor.Bind("can_search_game", &canSearchGame_);
     ctor.Bind("slots", &slots_);
     ctor.Bind("lines", &lines_);
     ctor.Bind("has_compare", &hasCompare_);
@@ -259,7 +267,17 @@ bool FriendsViewModel::bind(Rml::Context& context) {
             answer(openId_, args[0].Get<int>(0), args[1].Get<bool>());
         }
     });
-    on("invite", [this](const Rml::VariantList& args) { invite(args.empty() ? -1 : args[0].Get<int>(-1)); });
+    const auto onGame = [this, &on](const char* name, std::vector<FriendGameVM>& games) {
+        on(name, [this, &games](const Rml::VariantList& args) {
+            const int i = args.empty() ? -1 : args[0].Get<int>(-1);
+            if (i >= 0 && i < static_cast<int>(games.size())) {
+                invite(FriendGameVM(games[static_cast<std::size_t>(i)])); // a copy: the list changes under it
+            }
+        });
+    };
+    onGame("invite", common_);
+    onGame("invite_mine", myGames_);
+    on("game_typed", [this](const Rml::VariantList&) { refresh(); });
     on("plan", [this](const Rml::VariantList& args) { planWith(args.empty() ? -1 : args[0].Get<int>(-1)); });
 
     model_ = ctor.GetModelHandle();
@@ -487,7 +505,7 @@ FriendVM FriendsViewModel::row(const Friend& f, TimePoint now) const {
         vm.playing = f.playing + " · " + kit_.text("since", {{"time", elapsedText(std::chrono::duration_cast<std::chrono::seconds>(now - f.since), kit_.words())}});
         vm.art = kit_.artOf(f.playing);
         vm.back = liveCardDecorator(colorsFor(mine ? mine->id : f.playing, mine && tintOf_ ? tintOf_(mine->id) : std::nullopt));
-        vm.joinable = mine.has_value() && canPlayTogether(f, f.playing);
+        vm.joinable = mine.has_value() && canPlayTogether(f, f.playing, kit_.myMode(f.playing));
     } else if (f.online) {
         vm.status = kit_.text("online");
     } else {
@@ -523,14 +541,28 @@ void FriendsViewModel::refreshPanel(TimePoint now) {
         if (!kit_.myGame(g.name)) {
             continue;
         }
-        const bool together = canPlayTogether(*f, g.name);
+        const bool together = canPlayTogether(*f, g.name, kit_.myMode(g.name));
         const std::string sub = f->online && sameGame(f->playing, g.name) ? kit_.text("plays_now", {{"name", first_}})
                                                                           : kit_.text("both_installed");
         common_.push_back({g.name, together ? sub : sub + " · " + kit_.text("solo"), kit_.artOf(g.name), together});
     }
-    // Nothing known of their games (they are not sent online, except the one being played).
-    noCommon_ = kit_.text(f->games.empty() ? "games_unknown" : "no_common", {{"name", f->name}});
+    // Nothing known of their games (they are not sent online, except the one being played): say nothing.
+    noCommon_ = f->games.empty() ? std::string() : kit_.text("no_common");
     commonLabel_ = kit_.text("common") + " · " + std::to_string(common_.size());
+
+    // Any other multiplayer game of the player: the friend sees whether they have it.
+    const auto inCommon = [&](const std::string& name) {
+        return std::ranges::any_of(common_, [&](const FriendGameVM& g) { return sameGame(g.name, name); }) || !canPlayTogether(*f, name, kit_.myMode(name));
+    };
+    const auto games = kit_.gamesToPlay(gameSearch_, kGamesListed, inCommon);
+    canSearchGame_ = games.more || !trimmed(gameSearch_).empty();
+    myGames_.clear();
+    for (const auto& name : games.names) {
+        myGames_.push_back({name, kit_.text("on_my_pc"), kit_.artOf(name), true});
+    }
+    gamesNote_ = games.more ? kit_.text("game_search_more")
+                 : games.names.empty() ? kit_.text(canSearchGame_ ? "game_search_none" : "no_game_to_play")
+                                       : std::string();
 
     // Plan: the slots, for the first game in common that is not a solo one.
     const auto planned = std::ranges::find_if(friends_.state().plans, [&](const PlannedGame& p) { return p.with == f->id && p.at >= now; });
@@ -590,9 +622,10 @@ void FriendsViewModel::refreshPanel(TimePoint now) {
             line.game = m.inviteGame;
             line.art = kit_.artOf(m.inviteGame);
             line.waiting = waitingInvite(m);
+            line.missing = line.waiting && !kit_.myGame(m.inviteGame);
             line.result = kit_.text(m.answer == Answer::Accepted ? (m.mine ? "invite_accepted" : "you_joined")
                                : m.answer == Answer::Declined ? "invite_declined"
-                                                              : "invite_waiting");
+                                                              : "invite_waiting", {{"name", first_}});
         }
         lines_.push_back(std::move(line));
     }
@@ -604,6 +637,7 @@ void FriendsViewModel::open(const FriendId& id, const Rml::String& tab) {
     }
     openId_ = id;
     draft_.clear();
+    gameSearch_.clear();
     if (showPanel_) {
         showPanel_(true);
     }
@@ -716,7 +750,7 @@ void FriendsViewModel::sendDraft() {
 
 void FriendsViewModel::join(const FriendId& id) {
     const Friend* f = find(id);
-    if (f == nullptr || f->playing.empty() || !canPlayTogether(*f, f->playing)) {
+    if (f == nullptr || f->playing.empty() || !canPlayTogether(*f, f->playing, kit_.myMode(f->playing))) {
         return;
     }
     const std::string game = f->playing;
@@ -753,11 +787,10 @@ void FriendsViewModel::answer(const FriendId& id, std::int64_t message, bool acc
     }
 }
 
-void FriendsViewModel::invite(int index) {
-    if (index < 0 || index >= static_cast<int>(common_.size()) || !panelOpen()) {
+void FriendsViewModel::invite(const FriendGameVM& game) {
+    if (!panelOpen()) {
         return;
     }
-    const FriendGameVM game = common_[static_cast<std::size_t>(index)];
     if (!game.together) {
         toast(kit_.text("solo_toast", {{"game", game.name}}));
         return;
@@ -793,7 +826,7 @@ void FriendsViewModel::planWith(int slot) {
     if (game.empty()) {
         const std::string main = mainGame(*f);
         const auto together = std::ranges::find_if(common_, &FriendGameVM::together);
-        game = canPlayTogether(*f, main) ? main : together != common_.end() ? std::string(together->name) : std::string();
+        game = canPlayTogether(*f, main, kit_.myMode(main)) ? main : together != common_.end() ? std::string(together->name) : std::string();
     }
     if (game.empty()) {
         return;

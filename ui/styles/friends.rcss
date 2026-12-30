@@ -373,6 +373,7 @@ body#friend-doc, body#group-doc { background-color: transparent; z-index: 18; }
 .inv .tx { flex: 0 0 auto; max-width: 240dp; }
 .inv .game { font-family: Anybody; font-weight: 800; font-size: 18dp; margin-top: 4dp; }
 .inv .row { margin-top: 8dp; }
+.inv .lacking { margin-top: 6dp; line-height: 1.4; color: #d0d0d0; }
 .sb { height: 34dp; border-radius: 17dp; }
 #write { display: flex; align-items: center; gap: 8dp; padding: 12dp; border-top: 1dp #161616; }
 #write input.box { height: 46dp; line-height: 46dp; border-radius: 23dp; }

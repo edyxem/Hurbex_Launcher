@@ -21,6 +21,10 @@ public:
     FriendsKit(LibraryService& library, const Translator& tr);
 
     void setCoverLookup(std::function<std::string(const GameId&)> lookup) { coverOf_ = std::move(lookup); }
+    // Solo or multiplayer, as the store or IGDB says (MetadataService).
+    void setModeLookup(std::function<PlayMode(const GameId&)> lookup) { modeOf_ = std::move(lookup); }
+    // When each game was last played: the games to invite to start with the latest ones.
+    void setStats(std::function<const GameStatsById&()> stats) { stats_ = std::move(stats); }
 
     [[nodiscard]] const FriendWords& words() const { return words_; }
     // A text of the "friends" block of the translations, with its {values} filled in.
@@ -31,12 +35,26 @@ public:
 
     void readLibrary(); // the visible games: the ones the player hid stay out
     [[nodiscard]] std::optional<Game> myGame(std::string_view name) const;
+    // Unknown when the game is not on this PC, or when nobody says.
+    [[nodiscard]] PlayMode myMode(std::string_view name) const;
+
+    // The player's games to invite somebody to: installed, not hidden, not known to be solo, the
+    // last played first. `except`: the ones already on screen. At most `max`; `more` = a search
+    // would find other ones.
+    struct GamesToPlay {
+        std::vector<std::string> names;
+        bool more = false;
+    };
+    [[nodiscard]] GamesToPlay gamesToPlay(std::string_view typed, std::size_t max,
+                                          const std::function<bool(const std::string&)>& except) const;
     [[nodiscard]] std::string artOf(const std::string& game) const; // a decorator
 
 private:
     LibraryService& library_;
     const Translator& tr_;
     std::function<std::string(const GameId&)> coverOf_;
+    std::function<PlayMode(const GameId&)> modeOf_;
+    std::function<const GameStatsById&()> stats_;
     FriendWords words_;
     std::vector<Game> myGames_;
 };

@@ -128,8 +128,8 @@ consultent ce que l'autre partage ; tout le local marche serveur coupé.
 
 ### Rejoindre un ami en jeu
 
-Savoir quels jeux se jouent à plusieurs (catégories Steam, modes de jeu IGDB), et « Rejoindre » au
-niveau que chaque jeu et chaque boutique permettent : rejoindre la partie elle-même par les liens
+Savoir en détail comment chaque jeu se joue (en ligne, en local, en coopération ; solo ou non est
+arrivé en v1.1), et « Rejoindre » au niveau que chaque jeu et chaque boutique permettent : rejoindre la partie elle-même par les liens
 officiels de Steam quand elle est rejoignable, sinon lancer le jeu et finir depuis sa propre liste
 d'amis ; rien pour les jeux solo. Détails : [product.fr.md](product.fr.md#681-ce-que-veut-dire--rejoindre-)
 (F-AM-06 à 08).

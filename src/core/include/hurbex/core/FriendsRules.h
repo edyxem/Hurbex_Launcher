@@ -20,11 +20,12 @@ namespace hurbex {
 // ("Tom Clancy's Ghost" = "TOM CLANCY’S GHOST™").
 [[nodiscard]] bool sameGame(std::string_view a, std::string_view b);
 
-// Can this game be played with this friend: not when it is known to be a solo game.
-[[nodiscard]] bool canPlayTogether(const Friend& with, std::string_view game);
+// Can this game be played with this friend: not when it is known to be a solo game. `known`: what
+// the player's own library says of it (the store, IGDB); when it says nothing, the friend's list.
+[[nodiscard]] bool canPlayTogether(const Friend& with, std::string_view game, PlayMode known = PlayMode::Unknown);
 
-// Can this game be played with a group: not when a friend's list says that it is a solo game.
-[[nodiscard]] bool canPlayInGroup(const FriendsState& state, std::string_view game);
+// Can this game be played with a group: the same, with the lists of all the friends.
+[[nodiscard]] bool canPlayInGroup(const FriendsState& state, std::string_view game, PlayMode known = PlayMode::Unknown);
 
 inline constexpr std::size_t kGroupMin = 2;      // friends to choose: with one, the chat is enough
 inline constexpr std::size_t kGroupMax = 19;     // 20 people with the player

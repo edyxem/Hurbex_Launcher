@@ -98,6 +98,11 @@ std::optional<GameMetadata> parseMetadata(const std::string& json) {
                 m.genres.emplace_back(name);
             }
         }
+        if (const char* mode = yyjson_get_str(yyjson_obj_get(root, "mode"))) {
+            const std::string_view said = mode;
+            m.modeTold = true;
+            m.mode = said == "solo" ? PlayMode::Solo : said == "multiplayer" ? PlayMode::Multiplayer : PlayMode::Unknown;
+        }
         result = std::move(m);
     }
     yyjson_doc_free(doc);
@@ -231,7 +236,8 @@ void MetadataService::fetch(const Game& game, std::function<void(bool)> done) {
     // Asked in another language (the player changed the language of Hurbex): asked again.
     const bool otherLanguage =
         kept.has_value() && storage_.setting(languageKey(game.id)).value_or(links_.language) != links_.language;
-    if (kept.has_value() && !otherLanguage && !(keptPage && keptPage->translationPending)) {
+    const bool modeMissing = keptPage && !keptPage->modeTold && !askedNow_.contains(game.id);
+    if (kept.has_value() && !otherLanguage && !modeMissing && !(keptPage && keptPage->translationPending)) {
         // Already asked. Only a picture that could not be downloaded last time is asked again,
         // and, once, a cover the PC lost (kept page with a cover address, no online cover).
         // An address noted for a retry was wanted: it also replaces the wrong picture still there.
@@ -262,6 +268,7 @@ void MetadataService::fetch(const Game& game, std::function<void(bool)> done) {
         }
         return;
     }
+    askedNow_.insert(game.id);
     const std::string url = links_.endpoint + "?name=" + urlEncode(game.name) +
                             "&platform=" + std::string(toKey(game.platform)) + "&id=" + urlEncode(game.platformGameId) +
                             "&lang=" + urlEncode(links_.language);

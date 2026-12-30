@@ -68,7 +68,7 @@ TEST_CASE("Offline: covers and game pages found online are still there after a r
         test::FakeNetwork online;
         online.answers[kEndpoint + "?name=Portal%202&platform=steam&id=620&lang=fr"] = {
             200, R"({"name":"Portal 2","descriptionLang":"fr","cover":")" + kPicture +
-                     R"(","description":"Des puzzles avec des portails.","genres":["Puzzle"]})"};
+                     R"(","description":"Des puzzles avec des portails.","genres":["Puzzle"],"mode":"multiplayer"})"};
         online.answers[kPicture] = {200, readFile(dir.path() / "picture.bmp")};
         Run run(dir.path(), online);
         bool changed = false;
@@ -104,6 +104,7 @@ TEST_CASE("Offline: covers and game pages found online are still there after a r
         REQUIRE(page.has_value());
         CHECK(page->description == "Des puzzles avec des portails.");
         CHECK(page->genres == std::vector<std::string>{"Puzzle"});
+        CHECK(page->mode == PlayMode::Multiplayer);
     }
 
     // 3. "Get covers and information online" switched off (no address): still all there.

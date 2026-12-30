@@ -36,11 +36,41 @@ std::string FriendsKit::newsText(NewsKind kind, const std::string& game, const s
     return hurbex::newsText(kind, game, badge, time, [this](const std::string& key) { return tr_.tr(key); });
 }
 
-void FriendsKit::readLibrary() { myGames_ = library_.games({.allPlatforms = true}); }
+void FriendsKit::readLibrary() {
+    myGames_ = library_.games({.sort = LibrarySort::LastPlayed, .stats = stats_ ? &stats_() : nullptr, .allPlatforms = true});
+    // Known to the friends by its store's name: they do not know the name the player gave it.
+    for (Game& g : myGames_) {
+        if (g.nameChosen) {
+            g.name = library_.foundName(g.id);
+        }
+    }
+}
 
 std::optional<Game> FriendsKit::myGame(std::string_view name) const {
     const auto it = std::ranges::find_if(myGames_, [&](const Game& g) { return sameGame(g.name, name); });
     return it == myGames_.end() ? std::nullopt : std::optional(*it);
+}
+
+PlayMode FriendsKit::myMode(std::string_view name) const {
+    const auto mine = myGame(name);
+    return mine && modeOf_ ? modeOf_(mine->id) : PlayMode::Unknown;
+}
+
+FriendsKit::GamesToPlay FriendsKit::gamesToPlay(std::string_view typed, std::size_t max,
+                                                const std::function<bool(const std::string&)>& except) const {
+    std::vector<std::string> names;
+    names.reserve(myGames_.size());
+    for (const Game& g : myGames_) {
+        names.push_back(g.name);
+    }
+    const FoundGames found = findGames(names, typed, max, [&](std::size_t i) {
+        return !except(names[i]) && !(modeOf_ && modeOf_(myGames_[i].id) == PlayMode::Solo);
+    });
+    GamesToPlay games{.more = found.more};
+    for (const std::size_t i : found.shown) {
+        games.names.push_back(names[i]);
+    }
+    return games;
 }
 
 std::string FriendsKit::artOf(const std::string& game) const {

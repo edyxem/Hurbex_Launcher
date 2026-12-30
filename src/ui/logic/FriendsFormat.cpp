@@ -1,5 +1,6 @@
 #include "hurbex/ui/FriendsFormat.h"
 
+#include "hurbex/core/FriendsRules.h"
 #include "hurbex/library/LibraryQuery.h" // foldForSearch
 #include "hurbex/ui/Format.h"
 
@@ -238,6 +239,24 @@ FoundFriends findFriends(const std::vector<std::string>& names, std::string_view
         } else {
             ++found.more;
         }
+    }
+    return found;
+}
+
+FoundGames findGames(const std::vector<std::string>& names, std::string_view typed, std::size_t max,
+                     const std::function<bool(std::size_t)>& allowed) {
+    const std::string wanted = foldForSearch(trimmed(std::string(typed)));
+    FoundGames found;
+    for (std::size_t i = 0; i < names.size(); ++i) {
+        const bool twice = std::ranges::any_of(found.shown, [&](std::size_t place) { return sameGame(names[place], names[i]); });
+        if (twice || (!wanted.empty() && foldForSearch(names[i]).find(wanted) == std::string::npos) || !allowed(i)) {
+            continue;
+        }
+        if (found.shown.size() == max) {
+            found.more = true;
+            break;
+        }
+        found.shown.push_back(i);
     }
     return found;
 }

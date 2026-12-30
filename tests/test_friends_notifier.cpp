@@ -235,3 +235,25 @@ TEST_CASE("Friends notifier: before the first answer of the server, nothing is f
     FriendsNotifier(friends, service, storage).check();
     CHECK(service.latest().size() == 1); // told once
 }
+
+TEST_CASE("Friends notifier: an invitation the friend accepts is told once, a refused one is not") {
+    test::MemoryStorage storage;
+    EventBus bus;
+    NotificationService service(storage, bus);
+    GivenFriends friends;
+    friends.s.friends = {{.id = "a", .name = "A", .messages = {{.id = 1, .mine = true, .inviteGame = "Old", .answer = FriendMessage::Answer::Accepted},
+                                                               {.id = 3, .mine = true, .inviteGame = "G"},
+                                                               {.id = 5, .mine = true, .inviteGame = "H"}}}};
+    FriendsNotifier(friends, service, storage).check();
+    CHECK(service.latest().empty()); // "Old" was answered before this Hurbex knew it: old news
+
+    friends.s.friends[0].messages[1].answer = FriendMessage::Answer::Accepted; // Hurbex was closed meanwhile
+    friends.s.friends[0].messages[2].answer = FriendMessage::Answer::Declined;
+    FriendsNotifier(friends, service, storage).check();
+    FriendsNotifier(friends, service, storage).check();
+    const auto list = service.latest();
+    REQUIRE(list.size() == 1);
+    CHECK(list[0].kind == Kind::InviteAccepted);
+    CHECK(list[0].game == "G");
+    CHECK(list[0].source == "a");
+}

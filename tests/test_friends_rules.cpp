@@ -21,6 +21,17 @@ TEST_CASE("Friends rules: a solo game is never played together") {
     CHECK(canPlayTogether(f, "Together"));
     CHECK(canPlayTogether(f, "Mystery"));
     CHECK(canPlayTogether(f, "Not in the list"));
+
+    // What the player's own library knows comes first.
+    CHECK_FALSE(canPlayTogether(f, "Not in the list", PlayMode::Solo));
+    CHECK_FALSE(canPlayTogether(f, "Mystery", PlayMode::Solo));
+    CHECK(canPlayTogether(f, "Alone", PlayMode::Multiplayer));
+    FriendsState s;
+    s.friends = {f, Friend{}};
+    CHECK_FALSE(canPlayInGroup(s, "Alone"));
+    CHECK_FALSE(canPlayInGroup(s, "Not in the list", PlayMode::Solo));
+    CHECK(canPlayInGroup(s, "Not in the list"));
+    CHECK(canPlayInGroup(FriendsState{}, "Mystery", PlayMode::Multiplayer));
 }
 
 TEST_CASE("Friends rules: a hidden game is shown nowhere any more") {
