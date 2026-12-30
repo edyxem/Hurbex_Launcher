@@ -37,12 +37,21 @@
 }
 .avatar .initials {
     display: block;
-    line-height: 118dp;
+    line-height: 130dp;
     font-family: Anybody;
     font-weight: 800;
     font-size: 40dp;
     color: #000;
 }
+.avatar { cursor: pointer; }
+.avatar.photo { background-color: #262626; }
+/* A camera under the mouse: a click changes the photo. */
+.avatar .camera { position: absolute; top: 0; left: 0; width: 130dp; height: 130dp; border-radius: 65dp; background-color: #000000a6; opacity: 0; transition: opacity 0.2s; }
+.avatar .camera .icon { position: absolute; top: 51dp; left: 51dp; width: 28dp; height: 28dp; margin: 0; }
+.avatar:hover .camera { opacity: 1; }
+.photo-choice { margin-bottom: 12dp; }
+.photo-choice .button { margin-right: 8dp; }
+.photo-error { margin-bottom: 12dp; color: #ff6b6b; }
 .avatar .level-tag {
     position: absolute;
     right: -10dp; bottom: 0;

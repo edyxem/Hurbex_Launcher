@@ -2,7 +2,7 @@
 
 # Politique de confidentialité
 
-*Dernière mise à jour : 29 décembre 2026 — Hurbex v1.1.*
+*Dernière mise à jour : 30 décembre 2026 — Hurbex v1.1.*
 
 Hurbex est local d'abord : ta bibliothèque, ton temps de jeu et tes sauvegardes restent sur ton
 PC. Cette politique dit ce qui reste sur le PC, ce qui part en ligne, pourquoi, et quels sont tes
@@ -96,8 +96,9 @@ ta bibliothèque, ton temps de jeu, tes notes et tes sauvegardes restent sur ton
 | Quoi | Qui peut le voir |
 |---|---|
 | Connexion par e-mail : ton e-mail, et une empreinte de ton mot de passe. Le mot de passe lui-même n'est jamais gardé, ni par Hurbex ni par le serveur | Personne d'autre |
-| Connexion Discord : ce que la page de Discord t'annonce avant que tu acceptes (ton identifiant, ton pseudo, ton avatar). Hurbex ne voit jamais ton mot de passe Discord | Personne d'autre ne voit ton pseudo Discord |
-| Profil : pseudo, courte bio, image, couleur, niveau | Tes amis et les joueurs avec qui une demande est en cours. Les autres ne te trouvent qu'en tapant ton pseudo exact |
+| Connexion Discord : ce que la page de Discord t'annonce avant que tu acceptes (ton identifiant, ton pseudo, ton avatar et ton e-mail). Hurbex ne voit jamais ton mot de passe Discord. Ton pseudo et ta photo sont d'abord repris de Discord ; tu peux changer les deux | Personne d'autre ne voit ton identifiant Discord ni ton e-mail. Ton pseudo et ta photo : voir plus bas |
+| Photo (facultative) : une petite copie (256 px) sans les informations cachées du fichier (lieu, appareil) | Tes amis et les membres de tes groupes. La retirer l'efface du serveur |
+| Profil : pseudo, courte bio, couleur, niveau | Tes amis et les joueurs avec qui une demande est en cours. Les autres ne te trouvent qu'en tapant ton pseudo exact |
 | Amitiés et demandes | Les deux joueurs |
 | Le jeu auquel tu joues, depuis quand | Tes amis, et seulement tant que tu le partages. Un jeu que tu masques à tes amis n'est jamais envoyé |
 | Messages et invitations, parties prévues | Les joueurs concernés ; dans un groupe, ses membres |

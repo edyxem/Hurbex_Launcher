@@ -83,7 +83,7 @@
                             <div class="live card" list="live" data-for="f : live" data-attr-friend="f.id"
                                  data-style-width="live_width" data-style-decorator="f.back">
                                 <div class="who">
-                                    <div class="fr"><div class="ring"></div><div class="av" data-style-background-color="f.tone">{{ f.ini }}</div></div>
+                                    <div class="fr"><div class="ring"></div><div class="av" data-style-background-color="f.tone" data-style-decorator="f.photo">{{ f.ini }}</div></div>
                                     <div class="tx"><div class="nm">{{ f.name }}</div><div class="sub">{{ f.playing }}</div></div>
                                     <div class="cvb" data-style-decorator="f.art"></div>
                                 </div>
@@ -104,7 +104,7 @@
                         <div class="grid all" id="all-grid">
                             <div class="fc card" list="all" data-for="f : all" data-attr-friend="f.id"
                                  data-style-width="all_width" data-event-click="open(f.id, f.unread > 0 ? 'messages' : 'profile')">
-                                <div class="fr"><div class="ring" data-if="f.online"></div><div class="av" data-style-background-color="f.tone">{{ f.ini }}</div></div>
+                                <div class="fr"><div class="ring" data-if="f.online"></div><div class="av" data-style-background-color="f.tone" data-style-decorator="f.photo">{{ f.ini }}</div></div>
                                 <div class="tx"><div class="nm">{{ f.name }}</div><div class="sub">{{ f.status }}</div></div>
                                 <div class="dot" data-if="f.unread > 0"></div>
                             </div>
@@ -153,7 +153,7 @@
                     <div class="panel">
                         <div class="head"><span class="h">friends.activity</span></div>
                         <div class="news" data-for="n : news">
-                            <div class="av tiny" data-style-background-color="n.tone">{{ n.ini }}</div>
+                            <div class="av tiny" data-style-background-color="n.tone" data-style-decorator="n.photo">{{ n.ini }}</div>
                             <div class="what"><p><span class="strong">{{ n.who }}</span> {{ n.what }}</p><div class="ago">{{ n.when }}</div></div>
                         </div>
                         <div class="note" data-if="news.size == 0">friends.no_activity</div>

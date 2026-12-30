@@ -252,14 +252,20 @@ ComPtr<IWICBitmap> draw(const ShareCard& card, IWICImagingFactory& wic) {
         }
     }
 
-    // Player: initials in a light circle, name, level and title.
-    target->FillEllipse(D2D1::Ellipse(D2D1::Point2F(122, 222), 62, 62), white.Get());
+    // Player: their photo, or initials in a light circle; name, level and title.
+    const auto photoFile = readPicture(wic, card.photo);
+    const auto photo = photoFile ? scaledBitmap(*target.Get(), wic, *photoFile.Get(), 124, 124) : nullptr;
+    if (photo) {
+        target->DrawBitmap(photo.Get(), D2D1::RectF(60, 160, 184, 284));
+    } else {
+        target->FillEllipse(D2D1::Ellipse(D2D1::Point2F(122, 222), 62, 62), white.Get());
+    }
     const auto initials = fonts.format(L"Anybody", DWRITE_FONT_WEIGHT_EXTRA_BOLD, 40, DWRITE_FONT_STRETCH_EXPANDED);
     if (initials) {
         initials->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
         initials->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
     }
-    text(*target.Get(), card.initials, initials.Get(), D2D1::RectF(60, 160, 184, 284), *dark.Get());
+    text(*target.Get(), photo ? std::string() : card.initials, initials.Get(), D2D1::RectF(60, 160, 184, 284), *dark.Get());
     const auto name = fonts.format(L"Anybody", DWRITE_FONT_WEIGHT_EXTRA_BOLD, 56, DWRITE_FONT_STRETCH_EXPANDED);
     if (name) {
         name->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);

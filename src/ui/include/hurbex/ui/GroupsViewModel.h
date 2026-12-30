@@ -21,7 +21,7 @@ namespace hurbex {
 
 // A member, a friend to add, or a friend or a game to choose for a new group (`on`: chosen).
 struct GroupPersonVM {
-    Rml::String id, name, ini, tone, sub, art;
+    Rml::String id, name, ini, tone, sub, art, photo = "none";
     bool online = false, on = false;
 };
 struct GroupGameVM {

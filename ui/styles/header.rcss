@@ -153,6 +153,7 @@ body#header-doc {
     cursor: pointer;
     transition: transform 0.2s back-out;
 }
+#header .avatar.photo { background-color: transparent; }
 #header .avatar:hover { transform: scale(1.08); }
 #header .avatar.active { border: 2dp #a3a3a3; }
 

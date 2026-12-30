@@ -2,7 +2,7 @@
 
 # Privacy policy
 
-*Last updated: 29 December 2026 — Hurbex v1.1.*
+*Last updated: 30 December 2026 — Hurbex v1.1.*
 
 Hurbex is local first: your library, your playtime and your saves stay on your PC. This policy
 says what stays on the PC, what goes online, why, and what your rights are. The same text is in
@@ -93,8 +93,9 @@ your library, your playtime, your notes and your saves stay on your PC even with
 | What | Who can see it |
 |---|---|
 | E-mail sign-in: your e-mail, and a fingerprint (hash) of your password. The password itself is never kept, neither by Hurbex nor by the server | Nobody else |
-| Discord sign-in: what Discord's own page lists before you accept (your identifier, name and avatar). Hurbex never sees your Discord password | Nobody else sees your Discord name |
-| Profile: username, short bio, picture, colour, level | Your friends and the players you have a request with. Anybody else only finds you by typing your exact username |
+| Discord sign-in: what Discord's own page lists before you accept (your identifier, name, avatar and e-mail). Hurbex never sees your Discord password. Your username and your photo are first taken from Discord; you can change both | Nobody else sees your Discord identifier and e-mail. Your username and photo: see below |
+| Photo (optional): a small copy (256 px) without the hidden information of the file (place, camera) | Your friends and the members of your groups. Removing it deletes it from the server |
+| Profile: username, short bio, colour, level | Your friends and the players you have a request with. Anybody else only finds you by typing your exact username |
 | Friendships and requests | The two players |
 | The game you are playing, since when | Your friends, and only while you share it. A game you hide from your friends is never sent |
 | Messages and invitations, planned games | The players they are between; in a group, its members |

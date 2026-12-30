@@ -136,7 +136,7 @@ struct FilterChipVM {
 
 // A friend in the column on the right of Home (mockup screen Main).
 struct HomeFriendVM {
-    Rml::String id, ini, tone; // the round picture: initials on a grey
+    Rml::String id, ini, tone, photo; // the round picture: a photo, or initials on a grey
     Rml::String name, status;  // the bubble under the mouse: "Aya K.", "Joue à Ember Rift"
     Rml::String art;           // cover of the game being played (decorator)
     bool online = false, playing = false;

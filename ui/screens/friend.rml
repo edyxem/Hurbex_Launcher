@@ -13,7 +13,7 @@
         <div id="head">
             <div class="fr">
                 <div class="ring" data-if="cur.online"></div>
-                <div class="av" data-style-background-color="cur.tone">{{ cur.ini }}</div>
+                <div class="av" data-style-background-color="cur.tone" data-style-decorator="cur.photo">{{ cur.ini }}</div>
                 <div class="mini" data-if="cur.live" data-style-decorator="cur.art"></div>
             </div>
             <div class="tx"><div class="nm large">{{ cur.name }}</div><div class="sub">{{ cur.status }}</div></div>

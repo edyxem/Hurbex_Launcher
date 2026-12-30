@@ -4,6 +4,7 @@
 // accepted, nothing is kept once it stops. It only listens to this PC (127.0.0.1).
 import http from 'node:http';
 import { execFile } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { createHash, randomUUID, scryptSync } from 'node:crypto';
 
 const [port, psql, dbPort] = process.argv.slice(2);
@@ -57,7 +58,7 @@ async function auth(path, query, body) {
     if (path === 'authorize') {
         const user = query.get('trial_user'), back = query.get('redirect_to');
         if (!user) return [302, null, { location: `${back}?error=access_denied&error_description=refused` }];
-        const email = `${user}@discord.invalid`, avatar_url = 'https://cdn.discordapp.com/embed/avatars/0.png';
+        const email = `${user}@discord.invalid`, avatar_url = `http://127.0.0.1:${port}/avatars/${user}.jpg`;
         if (!accounts.has(email)) {
             const id = await sql(`with u as (insert into auth.users (email) values (:'email') returning id)
                 insert into auth.identities select id, 'discord', :'user', jsonb_build_object('full_name', :'user', 'name', :'user' || '#0') from u
@@ -90,6 +91,10 @@ async function call(name, account, body) {
 }
 
 http.createServer((req, res) => {
+    if (req.url.startsWith('/avatars/')) { // the photo of every Discord player: a picture of this project
+        res.writeHead(200, { 'Content-Type': 'image/jpeg' }).end(readFileSync(new URL('../../docs/images/en/home.jpg', import.meta.url)));
+        return;
+    }
     let text = '';
     req.setEncoding('utf8').on('data', part => { text += part; }).on('end', async () => {
         const url = new URL(req.url, 'http://127.0.0.1');

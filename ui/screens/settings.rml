@@ -6,6 +6,7 @@
     <link type="text/rcss" href="../styles/settings.rcss"/>
     <link type="text/rcss" href="../styles/account.rcss"/>
     <link type="text/template" href="account_form.rml"/>
+    <link type="text/template" href="photo_row.rml"/>
 </head>
 <!-- Settings (mockup screen Parametres). Data: SettingsViewModel (data model "settings").
      Every change is saved at once. -->
@@ -220,6 +221,8 @@
 
             <!-- Account (F-PL-06): AccountViewModel, only with the social module. -->
             <div class="cascade" data-if="section == 'account'">
+                <div class="label">photo.section</div>
+                <div class="box photo-box"><template src="photo_row"/></div>
                 <div class="account" data-if="account_step == 'in'">
                     <div class="label">account.title</div>
                     <!-- Who the friends see: the Hurbex name, changed in place. -->

@@ -2,11 +2,12 @@
 // What the friends and the groups of the Friends screen both need: their texts, the dates in
 // words, the player's own games and their covers.
 
-#include "hurbex/core/PlayNews.h"
+#include "hurbex/core/Friends.h"
 #include "hurbex/library/LibraryService.h"
 #include "hurbex/ui/FriendsFormat.h"
 #include "hurbex/ui/Translator.h"
 
+#include <filesystem>
 #include <functional>
 #include <optional>
 #include <string>
@@ -21,6 +22,8 @@ public:
     FriendsKit(LibraryService& library, const Translator& tr);
 
     void setCoverLookup(std::function<std::string(const GameId&)> lookup) { coverOf_ = std::move(lookup); }
+    // The round photo of a friend or of a member of a group (ProfilePhotos), empty = none.
+    void setPhotoLookup(std::function<std::filesystem::path(const FriendId&)> lookup) { photoOf_ = std::move(lookup); }
     // Solo or multiplayer, as the store or IGDB says (MetadataService).
     void setModeLookup(std::function<PlayMode(const GameId&)> lookup) { modeOf_ = std::move(lookup); }
     // When each game was last played: the games to invite to start with the latest ones.
@@ -49,11 +52,18 @@ public:
                                           const std::function<bool(const std::string&)>& except) const;
     [[nodiscard]] std::string artOf(const std::string& game) const; // a decorator
 
+    // The round picture of somebody: their photo, or their initials on a grey.
+    struct Round {
+        std::string ini, tone, photo; // `photo`: a decorator, "none" without a photo
+    };
+    [[nodiscard]] Round roundOf(const FriendId& id, const std::string& name, bool bright) const;
+
 private:
     LibraryService& library_;
     const Translator& tr_;
     std::function<std::string(const GameId&)> coverOf_;
     std::function<PlayMode(const GameId&)> modeOf_;
+    std::function<std::filesystem::path(const FriendId&)> photoOf_;
     std::function<const GameStatsById&()> stats_;
     FriendWords words_;
     std::vector<Game> myGames_;

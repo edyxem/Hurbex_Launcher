@@ -57,6 +57,10 @@ public:
     // The same, the answer for the caller only: "", "name_bad", "name_taken", "offline" or
     // "action_failed". The state already has the new name when `done` is called.
     void chooseName(const std::string& name, bool sharing, std::function<void(std::string)> done);
+    // The player's photo: a small JPEG, empty = none. done: "", "offline" or "action_failed".
+    void sendPhoto(const std::string& jpeg, std::function<void(std::string)> done);
+    // The photos of these players, at most 20; nothing = the server could not be reached.
+    void askPhotos(const std::vector<FriendId>& who, std::function<void(std::optional<std::vector<OnlinePhoto>>)> done);
     void setSharing(bool on) override;
     void ask(const std::string& name) override;
     void accept(const FriendId& request) override;

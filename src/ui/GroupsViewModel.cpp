@@ -14,6 +14,12 @@
 namespace hurbex {
 namespace {
 
+void setRound(GroupPersonVM& p, FriendsKit::Round round) {
+    p.ini = std::move(round.ini);
+    p.tone = std::move(round.tone);
+    p.photo = std::move(round.photo);
+}
+
 constexpr std::size_t kFriendsListed = 20; // friends drawn at once: the search finds the others
 constexpr std::size_t kGamesListed = 5;    // the same for the games to invite to
 constexpr std::size_t kSearchFrom = 6;     // a search box to add somebody, from 7 friends
@@ -49,6 +55,7 @@ bool GroupsViewModel::bind(Rml::Context& context) {
         s.RegisterMember("name", &GroupPersonVM::name);
         s.RegisterMember("ini", &GroupPersonVM::ini);
         s.RegisterMember("tone", &GroupPersonVM::tone);
+        s.RegisterMember("photo", &GroupPersonVM::photo);
         s.RegisterMember("sub", &GroupPersonVM::sub);
         s.RegisterMember("art", &GroupPersonVM::art);
         s.RegisterMember("online", &GroupPersonVM::online);
@@ -344,8 +351,7 @@ void GroupsViewModel::refreshForm() {
         GroupPersonVM p;
         p.id = f.id;
         p.name = f.name;
-        p.ini = friendInitials(f.name);
-        p.tone = toHex(friendTone(f.name, f.online));
+        setRound(p, kit_.roundOf(f.id, f.name, f.online));
         p.on = std::ranges::find(chosen_, f.id) != chosen_.end();
         picks_.push_back(std::move(p));
     }
@@ -415,9 +421,8 @@ void GroupsViewModel::refreshGroup(const FriendGroup& g, TimePoint now) {
         GroupPersonVM p;
         p.id = m.id;
         p.name = m.name;
-        p.ini = friendInitials(m.name);
         p.online = f != nullptr && f->online;
-        p.tone = toHex(friendTone(m.name, p.online));
+        setRound(p, kit_.roundOf(m.id, m.name, p.online));
         // Someone who is not a friend: only their name, never what they are doing.
         p.sub = f == nullptr          ? kit_.text("group_not_friend")
                 : !f->online          ? kit_.text("offline")

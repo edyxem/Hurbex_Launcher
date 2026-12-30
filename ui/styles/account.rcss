@@ -24,3 +24,25 @@
 .with-discord button .icon { width: 20dp; height: 20dp; margin: 0 10dp 0 0; }
 .with-discord .or { display: flex; align-items: center; gap: 12dp; margin-top: 18dp; font-size: 13dp; color: #a3a3a3; }
 .with-discord .or .line { flex: 1; height: 1dp; background-color: #ffffff1f; }
+
+/* The player's photo (screens/photo_row.rml): round, the initials without one. */
+.photo-row { display: flex; align-items: center; }
+.my-photo {
+    width: 56dp; height: 56dp;
+    margin-right: 16dp;
+    border-radius: 28dp;
+    background-color: #e6e6e6;
+    color: #0a0a0a;
+    line-height: 56dp;
+    text-align: center;
+    font-weight: 700;
+    font-size: 16dp;
+    flex-shrink: 0;
+    cursor: pointer;
+}
+.my-photo.photo { background-color: transparent; }
+.photo-row .grow { flex: 1; min-width: 0; }
+.photo-row .button { margin-left: 8dp; flex-shrink: 0; }
+.photo-row .small { margin: 3dp 0 0 0; }
+.photo-row .account-error { margin-top: 3dp; font-size: 13dp; }
+.photo-box { max-width: 488dp; margin-bottom: 26dp; }

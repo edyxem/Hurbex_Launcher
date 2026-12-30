@@ -97,8 +97,8 @@ ciblés : chemins avec accents, espaces, caractères non latins, disques réseau
 
 ## v1.1 — En ligne : comptes et amis (fin janvier 2027)
 
-Connexion avec Discord ou avec un e-mail et un mot de passe, profil en ligne, amis (dont amis
-Discord et Steam), retirer ou bloquer un joueur, présence « Joue à », chat, invitations, parties
+Connexion avec Discord ou avec un e-mail et un mot de passe, profil en ligne avec une photo
+facultative, amis (dont les amis Discord si Discord accepte), retirer ou bloquer un joueur, présence « Joue à », chat, invitations, parties
 prévues, comptes de boutique liés, wishlist avec la meilleure offre légale, vue Étagère, lien de
 profil public, suppression du compte. Tout le local continue de marcher si le serveur est coupé.
 Une politique de confidentialité est publiée avant.
@@ -114,7 +114,7 @@ connaît jamais, les amis voient seulement « en ligne ».
 **Étapes (une par session)** : 1. connexion e-mail · 2. connexion Discord · 3. profil et pseudo ·
 4. demandes d'ami, lien d'invitation, retirer, bloquer · 5. présence « Joue à », avec les jeux masqués aux amis ·
 6. hub Amis et colonne des amis ·
-7. chat · 8. invitations · 9. parties prévues · 10. amis Discord et Steam · 11. wishlist et
+7. chat · 8. invitations · 9. parties prévues · 10. amis Discord (si Discord accepte) · 11. wishlist et
 offres · 12. vue Étagère · 13. lien public · 14. suppression du compte · 15. recette. (La
 fenêtre des nouveautés et le bouton Installer dans Paramètres › À propos, prévus ici au départ, sont
 arrivés en 1.0.3.)
@@ -176,6 +176,10 @@ v1.2**. On n'invente rien pour remplir le numéro. Pistes, triées en début de 
   (`C:\Games`, le premier niveau de chaque disque). Le joueur confirme chaque proposition. Jamais
   d'analyse du disque entier (budgets disque et processeur), jamais les noms des dossiers du PC
   envoyés en ligne (vie privée) : SteamGridDB ne fournit que les images ensuite.
+- **Amis Steam et Epic** (F-AM-03, repoussés de la v1.1) : connexion sur la page de la boutique, puis
+  recherche des amis qui utilisent déjà Hurbex ; les autres reçoivent le lien d'invitation, envoyé par
+  le joueur. Steam d'abord (sa liste d'amis doit être publique), puis Epic (seulement les amis qui ont
+  aussi accepté Hurbex).
 - **Social** : statuts personnalisés, historique d'activité partagé selon les permissions,
   profils enrichis.
 - **Connexion par e-mail renforcée** : double authentification, vérification des mots de passe

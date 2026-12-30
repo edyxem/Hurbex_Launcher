@@ -90,8 +90,8 @@ with accents, spaces, non-Latin characters, network drives.
 
 ## v1.1 — Online: accounts and friends (end of January 2027)
 
-Login with Discord or with an e-mail and a password, online profile, friends (Discord and Steam
-friends included), remove or block a player, "Playing" presence, chat, invitations, planned games,
+Login with Discord or with an e-mail and a password, online profile with an optional
+photo, friends (Discord friends if Discord agrees), remove or block a player, "Playing" presence, chat, invitations, planned games,
 linked store accounts, wishlist with the best legal deal, Shelf view, public profile link, account
 deletion. Everything local keeps working if the server is down. A privacy policy is published
 first.
@@ -107,7 +107,7 @@ never knows it, friends just see "online".
 **Steps (one per session)**: 1. e-mail login · 2. Discord login · 3. profile and username ·
 4. friend requests, invitation link, remove, block · 5. "Playing" presence, with the games hidden from friends ·
 6. Friends hub and friends column ·
-7. chat · 8. invitations · 9. planned games · 10. Discord and Steam friends · 11. wishlist and
+7. chat · 8. invitations · 9. planned games · 10. Discord friends (if Discord agrees) · 11. wishlist and
 deals · 12. Shelf view · 13. public link · 14. account deletion · 15. acceptance. (The
 "what's new" window and the Install button in Settings > About, planned here at first, came in
 1.0.3.)
@@ -167,6 +167,9 @@ Nothing is invented just to fill the number. Leads, sorted at the start of the m
   first level of each drive). The player confirms each suggestion. Never a scan of the whole
   disk (disk and CPU budgets), never the names of the PC's folders sent online (privacy):
   SteamGridDB only gives the pictures afterwards.
+- **Friends of Steam and Epic** (F-AM-03, moved from v1.1): sign in on the store's own page, then
+  find the friends who already use Hurbex; the others get the invitation link, sent by the player.
+  Steam first (its friends list must be public), then Epic (only friends who also accepted Hurbex).
 - **Social**: custom statuses, activity history shared according to permissions, richer
   profiles.
 - **Stronger e-mail login**: two-factor authentication, a check against leaked passwords.

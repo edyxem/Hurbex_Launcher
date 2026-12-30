@@ -53,6 +53,7 @@ bool FriendsViewModel::bind(Rml::Context& context) {
         s.RegisterMember("name", &FriendVM::name);
         s.RegisterMember("ini", &FriendVM::ini);
         s.RegisterMember("tone", &FriendVM::tone);
+        s.RegisterMember("photo", &FriendVM::photo);
         s.RegisterMember("status", &FriendVM::status);
         s.RegisterMember("playing", &FriendVM::playing);
         s.RegisterMember("art", &FriendVM::art);
@@ -82,6 +83,7 @@ bool FriendsViewModel::bind(Rml::Context& context) {
     if (auto s = ctor.RegisterStruct<FriendNewsVM>()) {
         s.RegisterMember("ini", &FriendNewsVM::ini);
         s.RegisterMember("tone", &FriendNewsVM::tone);
+        s.RegisterMember("photo", &FriendNewsVM::photo);
         s.RegisterMember("who", &FriendNewsVM::who);
         s.RegisterMember("what", &FriendNewsVM::what);
         s.RegisterMember("when", &FriendNewsVM::when);
@@ -497,7 +499,8 @@ void FriendsViewModel::refreshPage(TimePoint now) {
         if (news_.size() == kNewsShown) {
             break;
         }
-        news_.push_back({friendInitials(a.name), toHex(friendTone(a.name, true)), firstName(a.name),
+        const auto round = kit_.roundOf(a.who, a.name, true);
+        news_.push_back({round.ini, round.tone, round.photo, firstName(a.name),
                          kit_.newsText(a.kind, a.game, a.badge, a.time),
                          capital(agoText(a.at, now, kit_.words()))});
     }
@@ -507,8 +510,10 @@ FriendVM FriendsViewModel::row(const Friend& f, TimePoint now) const {
     FriendVM vm;
     vm.id = f.id;
     vm.name = f.name;
-    vm.ini = friendInitials(f.name);
-    vm.tone = toHex(friendTone(f.name, f.online));
+    const auto round = kit_.roundOf(f.id, f.name, f.online);
+    vm.ini = round.ini;
+    vm.tone = round.tone;
+    vm.photo = round.photo;
     vm.online = f.online;
     vm.live = f.online && !f.playing.empty();
     vm.unread = f.unread;

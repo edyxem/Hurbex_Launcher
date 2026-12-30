@@ -25,6 +25,7 @@ struct ShareCardFigure {
 
 struct ShareCard {
     std::string initials;  // "JO"
+    std::filesystem::path photo; // the round photo, instead of the initials; empty = none
     std::string name;      // "Joueur"
     std::string levelLine; // "Level 11 · Sunday strategist"
     std::vector<ShareCardFigure> figures; // up to 4

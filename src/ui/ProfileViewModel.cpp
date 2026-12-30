@@ -108,6 +108,7 @@ bool ProfileViewModel::bind(Rml::Context& context) {
             return;
         }
         shareCard_.fontsFolder = fontsFolder_;
+            shareCard_.photo = photoLookup_ ? photoLookup_() : std::filesystem::path();
         shareSave_(shareCard_, [this](bool picked, bool ok) {
             if (picked) {
                 shareStatus_ = tr_.tr(ok ? "profile.share_saved" : "profile.share_failed");
@@ -118,6 +119,7 @@ bool ProfileViewModel::bind(Rml::Context& context) {
     ctor.BindEventCallback("share_copy", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
         if (shareCopy_) {
             shareCard_.fontsFolder = fontsFolder_;
+            shareCard_.photo = photoLookup_ ? photoLookup_() : std::filesystem::path();
             shareStatus_ = tr_.tr(shareCopy_(shareCard_) ? "profile.share_copied" : "profile.share_failed");
             model_.DirtyVariable("share_status");
         }
@@ -246,6 +248,7 @@ void ProfileViewModel::refresh() {
     shareCard_.footer = std::format("{} · {}", tr_.tr("profile.share_footer"),
                                     formatDateTime(Clock::now(), tr_.tr("app.locale")).substr(0, 10));
     shareCard_.fontsFolder = fontsFolder_;
+            shareCard_.photo = photoLookup_ ? photoLookup_() : std::filesystem::path();
     shareStatus_.clear();
 
     // Recent activity: the four newest lines, the same ones that friends will read (RecentNews.h).

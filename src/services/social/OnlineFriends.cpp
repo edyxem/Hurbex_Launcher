@@ -102,6 +102,41 @@ std::string wordOf(const HttpResponse& response) {
     return text != nullptr ? text : "";
 }
 
+// Base64: how the pictures travel inside JSON.
+constexpr std::string_view kLetters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+std::string toBase64(const std::string& bytes) {
+    std::string out;
+    out.reserve((bytes.size() + 2) / 3 * 4);
+    for (std::size_t i = 0; i < bytes.size(); i += 3) {
+        const auto at = [&](std::size_t n) { return n < bytes.size() ? static_cast<unsigned>(static_cast<unsigned char>(bytes[n])) : 0U; };
+        const unsigned three = (at(i) << 16U) | (at(i + 1) << 8U) | at(i + 2);
+        out += kLetters[three >> 18U];
+        out += kLetters[(three >> 12U) & 63U];
+        out += i + 1 < bytes.size() ? kLetters[(three >> 6U) & 63U] : '=';
+        out += i + 2 < bytes.size() ? kLetters[three & 63U] : '=';
+    }
+    return out;
+}
+
+std::string fromBase64(const std::string& text) {
+    std::string out;
+    unsigned held = 0;
+    int bits = 0;
+    for (const char c : text) {
+        const auto value = kLetters.find(c);
+        if (value == std::string_view::npos) {
+            continue; // the ends of lines, and the "=" at the end
+        }
+        held = ((held << 6U) | static_cast<unsigned>(value)) & 0xFFFFFFU;
+        if ((bits += 6) >= 8) {
+            bits -= 8;
+            out += static_cast<char>((held >> static_cast<unsigned>(bits)) & 0xFFU);
+        }
+    }
+    return out;
+}
+
 FriendMessage::Answer answerOf(const std::string& word) {
     return word.empty()    ? FriendMessage::Answer::Waiting
            : word == "join" ? FriendMessage::Answer::Accepted
@@ -244,11 +279,15 @@ void OnlineFriends::answered(const HttpResponse& response, const std::string& ac
         s.link = FriendsLink::Ready;
         s.me = textOf(root, "name");
         s.sharing = yyjson_get_bool(yyjson_obj_get(root, "sharing"));
+        if (yyjson_is_str(yyjson_obj_get(root, "photo"))) {
+            s.myPhoto = textOf(root, "photo");
+        }
         serverPlaying_ = textOf(root, "playing");
         each(root, "friends", [&](yyjson_val* v) {
             Friend f{.id = textOf(v, "id"), .name = textOf(v, "name"), .online = yyjson_get_bool(yyjson_obj_get(v, "online")),
                      .playing = textOf(v, "playing"), .since = timeOf(v, "since"), .lastSeen = timeOf(v, "last_seen"),
-                     .unread = static_cast<int>(numberOf(v, "unread")), .byLink = yyjson_get_bool(yyjson_obj_get(v, "by_link"))};
+                     .unread = static_cast<int>(numberOf(v, "unread")), .byLink = yyjson_get_bool(yyjson_obj_get(v, "by_link")),
+                     .photo = textOf(v, "photo")};
             if (!f.playing.empty()) {
                 f.games.push_back({.name = f.playing}); // the only game of theirs that is known
             }
@@ -286,7 +325,7 @@ void OnlineFriends::answered(const HttpResponse& response, const std::string& ac
         each(root, "groups", [&](yyjson_val* v) {
             FriendGroup g{.id = textOf(v, "id"), .name = textOf(v, "name"), .game = textOf(v, "game"),
                           .unread = static_cast<int>(numberOf(v, "unread"))};
-            each(v, "members", [&](yyjson_val* m) { g.members.push_back({textOf(m, "id"), textOf(m, "name")}); });
+            each(v, "members", [&](yyjson_val* m) { g.members.push_back({textOf(m, "id"), textOf(m, "name"), textOf(m, "photo")}); });
             if (yyjson_val* plan = yyjson_obj_get(v, "plan"); yyjson_is_obj(plan)) {
                 s.plans.push_back({g.id, g.name, textOf(plan, "game"), timeOf(plan, "at")});
             }
@@ -440,6 +479,34 @@ void OnlineFriends::chooseName(const std::string& name, bool sharing, std::funct
         done(answer == "ok" ? std::string() : answer);
         sync();
     });
+}
+
+void OnlineFriends::sendPhoto(const std::string& jpeg, std::function<void(std::string)> done) {
+    call("set_photo", Json().textOrNull("photo", toBase64(jpeg)).str(), [this, account = account_, done = std::move(done)](const HttpResponse& r) {
+        if (good(r) && account == account_) {
+            server_.myPhoto = wordOf(r); // at once, like the name
+            rebuild();
+        }
+        done(good(r) ? "" : passing(r) ? "offline" : "action_failed");
+    });
+}
+
+void OnlineFriends::askPhotos(const std::vector<FriendId>& who, std::function<void(std::optional<std::vector<OnlinePhoto>>)> done) {
+    call("get_photos", Json().texts("players", who).str(), [done = std::move(done)](const HttpResponse& r) {
+        if (passing(r)) {
+            done(std::nullopt);
+            return;
+        }
+        std::vector<OnlinePhoto> photos;
+        const Doc doc = parse(r.body);
+        yyjson_val* root = doc && good(r) ? yyjson_doc_get_root(doc.get()) : nullptr;
+        std::size_t i = 0, n = 0;
+        yyjson_val* v = nullptr;
+        yyjson_arr_foreach(root, i, n, v) {
+            photos.push_back({textOf(v, "id"), textOf(v, "photo"), fromBase64(textOf(v, "image"))});
+        }
+        done(std::move(photos));
+    }, true);
 }
 
 void OnlineFriends::setSharing(bool on) {

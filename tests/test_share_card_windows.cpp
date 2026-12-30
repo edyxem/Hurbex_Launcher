@@ -104,6 +104,7 @@ TEST_CASE("Share card: Hurbex's TGA covers and logo are drawn") {
     card.gamesTitle = "LES PLUS JOUÉS";
     card.games = {{"Red Dead Redemption 2 Ultimate Edition", "85 h", 0x3f8a3a, 0x0d200c, dir.path() / "cover.tga"}};
     card.fontsFolder = dir.path() / "assets" / "fonts";
+    card.photo = dir.path() / "cover.tga";
 
     ShareCardRenderer renderer;
     const auto file = dir.path() / "card.png";
@@ -120,4 +121,7 @@ TEST_CASE("Share card: Hurbex's TGA covers and logo are drawn") {
     CHECK(channel(845, 270, 1) < 80);
     // The logo picture at the top left (60, 56, 28 px high): blue too.
     CHECK(channel(100, 70, 2) > 200);
+    // The player's photo takes the place of the light circle and of its initials.
+    CHECK(channel(122, 180, 2) > 200);
+    CHECK(channel(122, 180, 0) < 80);
 }

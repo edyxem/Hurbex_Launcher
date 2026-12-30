@@ -1,6 +1,7 @@
 #include "hurbex/ui/FriendsKit.h"
 
 #include "hurbex/core/FriendsRules.h"
+#include "hurbex/core/Utf8Path.h"
 #include "hurbex/ui/Format.h"
 #include "hurbex/ui/NewsText.h"
 
@@ -71,6 +72,14 @@ FriendsKit::GamesToPlay FriendsKit::gamesToPlay(std::string_view typed, std::siz
         games.names.push_back(names[i]);
     }
     return games;
+}
+
+FriendsKit::Round FriendsKit::roundOf(const FriendId& id, const std::string& name, bool bright) const {
+    const auto photo = photoOf_ ? photoOf_(id) : std::filesystem::path();
+    if (!photo.empty()) {
+        return {"", "transparent", pictureDecorator(pathToUtf8(photo))};
+    }
+    return {friendInitials(name), toHex(friendTone(name, bright)), "none"};
 }
 
 std::string FriendsKit::artOf(const std::string& game) const {

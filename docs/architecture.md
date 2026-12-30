@@ -97,6 +97,7 @@ touches Windows, the disk, the network or a store plugs into it through an inter
 | `update/` | `UpdateService`: asks GitHub for the latest release, compares versions, downloads the installer and checks its signature before it is run; `WhatsNew`: the notes to show once after an update, read from the changelog shipped with the app |
 | `gamepad/` | `GamepadService`: the controllers' buttons become actions (repeat while held, Nintendo layout), copies made by DS4Windows hidden, low battery, only the PS / Guide button when Hurbex is behind |
 | `social/` | Optional module (v1.1). `AccountService`: account with Discord, or an e-mail and a password (Supabase Auth), session renewed by itself; `OnlineFriends`: the friends of the server, asked every 3 to 60 s depending on what is on screen (a few bytes when nothing changed), messages kept while offline; `DemoFriends`: the fake ones |
+| `photos/` | `ProfilePhotos` (F-PL-10): the photo of the player (chosen, or taken from Discord) and the ones of their friends, kept as files on the PC; decides which one wins between the PC, the server and Discord. Works without the social module |
 
 ### `src/platforms` — one store per folder
 
@@ -125,7 +126,7 @@ All detect **installed** games only, from the store's own local files.
 | `sqlite/` | `SqliteStorage` (`IStorage`): versioned schema with migrations, WAL mode |
 | `windows/` | `WindowsSystem` (`ISystem`: processes, registry, URIs, start as administrator when Windows requires it), `AppPaths`, `SingleInstance`, `ProcessWatcher`, `FolderWatcher`, `ForegroundWatcher`, `StartupEntries`, `TrayIcon`, `FilePicker`, `ProcessStats`, `EcdsaSignatureCheck` (`ISignatureCheck`: update signatures, ECDSA P-256 with CNG), `DpapiSecretStore` (`ISecretStore`: the login session, encrypted by Windows) |
 | `http/` | `WinHttpNetwork` (`INetwork`): HTTPS on a dedicated thread, with Windows' own TLS |
-| `images/` | `WicImageDecoder` and `WicCoverImages` (covers, WIC), `ShareCardRenderer` (share card, Direct2D + DirectWrite) |
+| `images/` | `WicImageDecoder` and `WicCoverImages` (covers, WIC), `WicPhotoImages` (profile photos: small JPEG, round picture), `ShareCardRenderer` (share card, Direct2D + DirectWrite) |
 | `audio/` | `SoundPlayer` (miniaudio, preloaded sounds) |
 | `gamepad_sdl/` | `SdlGamepads` (`IGamepads`): SDL3's controller part on its own thread, the only module that includes SDL |
 | `presentmon/`, `discord/` | `FpsMonitor` (FPS without injection) and `DiscordPresence` (Discord status): planned, skeletons today |

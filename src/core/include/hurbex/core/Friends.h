@@ -57,6 +57,14 @@ struct Friend {
     std::vector<FriendMessage> messages; // oldest first
     int unread = 0;
     bool byLink = false; // came through the player's own invitation link, not long ago
+    std::string photo;   // the fingerprint of their photo (photos/ProfilePhotos.h); empty = none
+};
+
+// A photo as the server gives it: a small JPEG.
+struct OnlinePhoto {
+    FriendId id;
+    std::string hash;
+    std::string jpeg;
 };
 
 // Someone who asks to be the player's friend.
@@ -85,7 +93,8 @@ struct FriendSuggestion {
 // A group of friends: to talk, or to play a game together (then `game` is not empty).
 struct GroupMember {
     FriendId id;
-    std::string name; // a member can be a friend of a friend: known by their name only
+    std::string name; // a member can be a friend of a friend: known by their name and photo only
+    std::string photo;
 };
 
 struct GroupMessage {
@@ -143,6 +152,7 @@ struct FriendsState {
     FriendsLink link = FriendsLink::Ready;
     std::string me;      // the player's own Hurbex name
     bool sharing = true; // friends see what the player plays (F-AM-11)
+    std::optional<std::string> myPhoto; // nothing: never chosen; empty: taken away
     bool linkWaiting = false; // an invitation link was opened, but not read yet (signed out, no name…)
     std::vector<Friend> friends;
     std::vector<FriendRequest> requests;

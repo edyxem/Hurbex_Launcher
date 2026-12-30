@@ -98,6 +98,7 @@ bool HomeViewModel::bind(Rml::Context& context) {
         f.RegisterMember("id", &HomeFriendVM::id);
         f.RegisterMember("ini", &HomeFriendVM::ini);
         f.RegisterMember("tone", &HomeFriendVM::tone);
+        f.RegisterMember("photo", &HomeFriendVM::photo);
         f.RegisterMember("name", &HomeFriendVM::name);
         f.RegisterMember("status", &HomeFriendVM::status);
         f.RegisterMember("art", &HomeFriendVM::art);

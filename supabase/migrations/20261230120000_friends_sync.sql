@@ -86,10 +86,12 @@ begin
                coalesce(s.updated_at > now() - interval '3 minutes', false) as online,
                coalesce(r.last_message, 0) as last_message, coalesce(r.last_invite, 0) as last_invite,
                -- Came through this player's link, not long ago: their Hurbex tells them.
-               f.by_link and f.requester = me and f.created_at > now() - interval '30 days' as by_link
+               f.by_link and f.requester = me and f.created_at > now() - interval '30 days' as by_link,
+               ph.hash as photo
         from public.friendships f
         join public.profiles p on p.id = case when f.requester = me then f.addressee else f.requester end
         left join public.presence s on s.user_id = p.id
+        left join public.photos ph on ph.user_id = p.id
         left join public.chat_reads r on r.user_id = me and r.friend = p.id
         where f.status = 'accepted' and me in (f.requester, f.addressee)
     ), chat as (
@@ -119,12 +121,13 @@ begin
     select jsonb_build_object(
         'name', my_name,
         'sharing', private.shares_playing(me),
+        'photo', (select hash from public.photos where user_id = me), -- null: never chosen; '': taken away
         'playing', (select game_name from public.presence where user_id = me),
         'friends', (select coalesce(jsonb_agg(jsonb_build_object(
                 'id', f.id, 'name', f.username, 'online', f.online,
                 'playing', case when f.online then f.game_name end,
                 'since', case when f.online then private.millis(f.since) end,
-                'last_seen', case when not f.online then private.millis(f.updated_at) end, 'by_link', f.by_link,
+                'last_seen', case when not f.online then private.millis(f.updated_at) end, 'by_link', f.by_link, 'photo', f.photo,
                 'unread', (select count(*) from (select 1 from public.messages x
                                where x.sender = f.id and x.recipient = me and x.id > f.last_message limit 99) u)
                         + (select count(*) from public.invites x
@@ -150,8 +153,9 @@ begin
             ) order by p.starts_at, p.id), '[]') from public.plans p where p.starts_at > now() - interval '1 hour'),
         'groups', (select coalesce(jsonb_agg(jsonb_build_object(
                 'id', g.id, 'name', g.name, 'game', g.game_name,
-                'members', (select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'name', p.username) order by m.joined_at, p.username), '[]')
+                'members', (select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'name', p.username, 'photo', ph.hash) order by m.joined_at, p.username), '[]')
                             from public.group_members m join public.profiles p on p.id = m.user_id
+                            left join public.photos ph on ph.user_id = p.id
                             where m.group_id = g.id and m.user_id <> me),
                 'unread', (select count(*) from (select 1 from public.group_messages x
                                where x.group_id = g.id and x.sender <> me and x.id > g.last_message limit 99) u),

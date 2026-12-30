@@ -51,6 +51,8 @@ public:
     bool bind(Rml::Context& context);
     void refresh();
 
+    // The player's round photo, for the share card; empty = none.
+    void setPhotoLookup(std::function<std::filesystem::path()> lookup) { photoLookup_ = std::move(lookup); }
     // Called with the new initials when the name changes (the header's avatar).
     void setOnInitials(std::function<void(const Rml::String&)> callback) { onInitials_ = std::move(callback); }
     // The cover file of a game (empty: none), for the showcase cards; same lookup as the home screen.
@@ -90,6 +92,7 @@ private:
     INavigator& navigator_;
     const Translator& tr_;
     std::function<void(const Rml::String&)> onInitials_;
+    std::function<std::filesystem::path()> photoLookup_;
     std::function<std::string(const GameId&)> coverLookup_;
     std::function<std::optional<Rgb>(const GameId&)> tintLookup_;
     std::function<std::string(const GameId&)> bannerLookup_;

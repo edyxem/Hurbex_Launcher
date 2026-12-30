@@ -21,6 +21,7 @@
 #include "hurbex/metadata/MetadataService.h"
 #include "hurbex/adapters/ShareCardRenderer.h"
 #include "hurbex/adapters/WicImageDecoder.h"
+#include "hurbex/adapters/WicPhotoImages.h"
 #include "hurbex/adapters/SoundPlayer.h"
 #include "hurbex/adapters/StartupEntries.h"
 #include "hurbex/adapters/Sha256.h"
@@ -33,6 +34,7 @@
 #include "hurbex/gamepad/GamepadService.h"
 #include "hurbex/journal/Journal.h"
 #include "hurbex/journal/JournalEvents.h"
+#include "hurbex/photos/ProfilePhotos.h"
 #include "hurbex/library/CoverService.h"
 #include "hurbex/ui/Format.h"
 #include "hurbex/library/GameSettings.h"
@@ -53,6 +55,7 @@
 #include "Alarm.h"
 #include "hurbex/core/FriendsRules.h"
 #include "hurbex/ui/PaletteViewModel.h"
+#include "hurbex/ui/PhotoViewModel.h"
 #include "hurbex/ui/ProfileViewModel.h"
 #include "hurbex/ui/SessionViewModel.h"
 #include "hurbex/ui/StatsViewModel.h"
@@ -680,14 +683,62 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         accountActions.friendsFrom = {"Discord"}; // to see the text; not linked yet (F-AM-03)
     }
 #endif
+    // The Windows "Open" and "Save as" windows, owned by the Hurbex window (the active window
+    // of this thread), with translated file filters.
+    const auto makePicker = [&translator] {
+        const auto wide = [&translator](const char* key) { return hurbex::pathFromUtf8(translator.tr(key)).wstring(); };
+        return hurbex::FilePicker(GetActiveWindow(), {.pictures = wide("files.pictures"),
+                                                      .programs = wide("files.programs"),
+                                                      .exportFile = wide("files.export"),
+                                                      .png = wide("files.png")});
+    };
+    // The round photos (F-PL-10): the player's, and the ones of their friends. Declared before the
+    // queue that works for them: it stops first.
+    static hurbex::WicPhotoImages photoImages;
+    std::unique_ptr<hurbex::ProfilePhotos> photos;
+    hurbex::BackgroundQueue background(dispatcher);
+    hurbex::PhotoLinks photoLinks;
+    photoLinks.run = [&background](std::function<void()> work, std::function<void()> done) { background.run(std::move(work), std::move(done)); };
+    photoLinks.sha256 = hurbex::sha256;
+#ifdef HURBEX_WITH_SOCIAL
+    if (onlineFriends != nullptr) {
+        photoLinks.send = [onlineFriends](const std::string& jpeg, std::function<void(std::string)> done) { onlineFriends->sendPhoto(jpeg, std::move(done)); };
+        photoLinks.ask = [onlineFriends](const std::vector<hurbex::FriendId>& who, auto done) { onlineFriends->askPhotos(who, std::move(done)); };
+        photoLinks.discordPhotos = trialServer.empty() ? "https://cdn.discordapp.com/avatars/" : trialServer + "/avatars/";
+        photoLinks.download = [&accountNetwork, &dispatcher](const std::string& url, std::function<void(std::string)> done) {
+            accountNetwork.get(url, {}, [&dispatcher, done = std::move(done)](hurbex::HttpResponse r) {
+                const bool good = r.status == 200 && r.body.size() < 8'000'000;
+                dispatcher.post([done, bytes = good ? std::move(r.body) : std::string()] { done(bytes); });
+            });
+        };
+    }
+#endif
+    photos = std::make_unique<hurbex::ProfilePhotos>(photoImages, *app.storage, hurbex::paths::dataDir() / (mode == hurbex::LibraryMode::Real ? "photos" : "demo-photos"), std::move(photoLinks));
+    hurbex::PhotoViewModel myPhoto(translator, {
+        .current = [&photos] { return photos->mine(); },
+        .choose =
+            [&dispatcher, &photos, makePicker](std::function<void(bool, bool)> done) {
+                // After the click (see pickProgram below): the "Open" window runs its own loop.
+                dispatcher.post([&photos, makePicker, done] {
+                    const auto picture = makePicker().pickFile(hurbex::FileKind::Picture, {});
+                    if (!picture) {
+                        done(false, false);
+                        return;
+                    }
+                    photos->choose(*picture, [done](bool ok) { done(true, ok); });
+                });
+            },
+        .remove = [&photos] { photos->remove(); },
+    });
+    photos->onChanged([&myPhoto] { myPhoto.refresh(); });
     nav.setFriendsOffered(friends != nullptr);
     nav.bind(*context);
+    myPhoto.bind(*context, "nav");
     screens.setHeader(context->LoadDocument(screenFile("header.rml")));
     screens.add(hurbex::Screen::Home, doc);
     screens.onScreenChanged([&sounds](hurbex::Screen) { sounds.play("ui/enter.wav"); });
 
     // Game page. Disk work (folder size, save copies) runs on the background queue.
-    hurbex::BackgroundQueue background(dispatcher);
     if (mode == hurbex::LibraryMode::Real) {
         background.run([databaseFile, &journal] { makeDailyCopy(databaseFile, journal); }, [] {});
     }
@@ -884,15 +935,6 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
             });
     }
     home.refresh(); // the cards were built before the covers and the storage were known
-    // The Windows "Open" and "Save as" windows, owned by the Hurbex window (the active window
-    // of this thread), with translated file filters.
-    const auto makePicker = [&translator] {
-        const auto wide = [&translator](const char* key) { return hurbex::pathFromUtf8(translator.tr(key)).wstring(); };
-        return hurbex::FilePicker(GetActiveWindow(), {.pictures = wide("files.pictures"),
-                                                      .programs = wide("files.programs"),
-                                                      .exportFile = wide("files.export"),
-                                                      .png = wide("files.png")});
-    };
     home.refresh(); // with the collections
     hurbex::GameActions gameActions;
     hurbex::VisualsViewModel* visualsWindow = nullptr; // made after the game page (below)
@@ -1111,6 +1153,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         const auto later = [&homeView](float seconds, std::function<void()> work) { homeView.later(seconds, std::move(work)); };
         friendsKit = std::make_unique<hurbex::FriendsKit>(*app.library, translator);
         friendsKit->setCoverLookup(coverOf);
+        friendsKit->setPhotoLookup([&photos](const hurbex::FriendId& id) { return photos->of(id); });
         friendsKit->setStats([&home]() -> const hurbex::GameStatsById& { return home.stats(); });
         friendsKit->setModeLookup([&app, &friends, infoOf](const hurbex::GameId& id) {
             const auto game = app.library->find(id);
@@ -1195,7 +1238,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
             friendsPage->setOnFriends([&home, &friends](const std::vector<hurbex::FriendVM>& all) {
                 std::vector<hurbex::HomeFriendVM> column;
                 for (const auto& f : all) {
-                    column.push_back({f.id, f.ini, f.tone, f.name, f.status, f.art, f.online, f.live});
+                    column.push_back({f.id, f.ini, f.tone, f.photo, f.name, f.status, f.art, f.online, f.live});
                 }
                 home.setFriendsKnown(hurbex::friendsKnown(friends->state()));
                 home.setFriends(std::move(column));
@@ -1229,8 +1272,14 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     // Local profile: level, XP, badges. The header shows its initials.
     hurbex::ProfileViewModel profilePage(*app.storage, *app.library, screens, translator);
     profilePage.bind(*context);
+    myPhoto.bind(*context, "profile");
+    profilePage.setPhotoLookup([&photos] { return photos->mine(); });
     screens.add(hurbex::Screen::Profile, context->LoadDocument(screenFile("profile.rml")));
-    profilePage.setOnInitials([&nav](const Rml::String& initials) { nav.setProfileInitials(initials); });
+    const auto showInitials = [&nav, &myPhoto](const Rml::String& initials) {
+        nav.setProfileInitials(initials);
+        myPhoto.setInitials(initials);
+    };
+    profilePage.setOnInitials(showInitials);
     profilePage.setCoverLookup(coverOf);
     profilePage.setTintLookup(tintOf);
     profilePage.setBannerLookup([&covers](const hurbex::GameId& id) {
@@ -1256,7 +1305,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
             });
         },
         [](const hurbex::ShareCard& card) { return shareCards.copyToClipboard(card); });
-    nav.setProfileInitials(profilePage.initials());
+    showInitials(profilePage.initials());
     screens.onScreenChanged([&profilePage](hurbex::Screen s) {
         if (s == hurbex::Screen::Profile) {
             profilePage.refresh();
@@ -1422,6 +1471,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     hurbex::AccountViewModel accountPage(translator, accountActions);
     settingsPage.bind(*context);
     accountPage.bind(*context, "settings"); // in the model of the Settings screen: after it
+    myPhoto.bind(*context, "settings");
     screens.add(hurbex::Screen::Settings, context->LoadDocument(screenFile("settings.rml")));
     openAccount = [&settingsPage, &screens] {
         settingsPage.showSection("account");
@@ -1478,6 +1528,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     }
     welcome.bind(*context);
     welcomeAccount.bind(*context, "welcome");
+    myPhoto.bind(*context, "welcome");
     // The keyboard leaves the box just used, now hidden: Enter continues, Esc goes back.
     const auto leaveBox = [&screens] {
         if (Rml::ElementDocument* page = screens.document(screens.current())) {
@@ -1519,7 +1570,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     }
 #endif
     screens.add(hurbex::Screen::Welcome, context->LoadDocument(screenFile("welcome.rml")));
-    welcome.setOnName([&nav, &profilePage] { nav.setProfileInitials(profilePage.initials()); });
+    welcome.setOnName([showInitials, &profilePage] { showInitials(profilePage.initials()); });
     screens.onScreenChanged([&welcome, &welcomeAccount](hurbex::Screen s) {
         if (s == hurbex::Screen::Welcome) {
             welcomeAccount.refresh();
@@ -1806,6 +1857,17 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
 #ifdef HURBEX_WITH_SOCIAL
     if (onlineFriends != nullptr && friendsPage) {
         onlineFriends->onChanged([&dispatcher] { dispatcher.post([] {}); }); // something to draw
+        const auto showPhotos = [&photos, &accounts, onlineFriends] {
+            const auto who = accounts.account().value_or(hurbex::Account{});
+            photos->update(onlineFriends->state(), who.userId, who.avatarUrl);
+        };
+        onlineFriends->onChanged(showPhotos);
+        photos->onChanged([&friendsPage, &dispatcher] { // one came: the pages that show it are read again
+            if (friendsPage) {
+                friendsPage->refresh();
+            }
+            dispatcher.post([] {});
+        });
         // The welcome screen offers an account instead of asking for a name: the profile takes the account's.
         onlineFriends->onChanged([&profilePage, onlineFriends] { profilePage.nameFromAccount(onlineFriends->state().me); });
         onlineFriends->onChanged([&dispatcher, &screens, &backToFriends, onlineFriends] {

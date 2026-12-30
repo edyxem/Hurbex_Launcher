@@ -12,10 +12,7 @@ using Microsoft::WRL::ComPtr;
 
 namespace hurbex {
 
-namespace {
-
-// Writes a picture file in one step: first under a temporary name, then renamed over the old
-// file. The screen never reads a half-written cover (it would stay empty, see CoverRetry.h).
+// First under a temporary name, then renamed over the old file. The screen never reads a half-written cover (it would stay empty, see CoverRetry.h).
 bool writeWhole(const std::filesystem::path& file, const std::vector<std::uint8_t>& bytes) {
     std::filesystem::path temp = file;
     temp += L".tmp";
@@ -34,8 +31,6 @@ bool writeWhole(const std::filesystem::path& file, const std::vector<std::uint8_
     }
     return true;
 }
-
-} // namespace
 
 CropRect centreCrop(int width, int height, double ratio) {
     if (width <= 0 || height <= 0 || ratio <= 0) {
@@ -130,7 +125,31 @@ void fadeBottomToBlack(DecodedImage& image, double share) {
     }
 }
 
-std::optional<DecodedImage> WicImageDecoder::decodeCropped(const std::filesystem::path& file, int width, int height) {
+namespace {
+
+// How a photo must be turned to be upright: written by phones and cameras in the EXIF part.
+WICBitmapTransformOptions turnOf(IWICBitmapFrameDecode& frame) {
+    ComPtr<IWICMetadataQueryReader> reader;
+    PROPVARIANT value;
+    PropVariantInit(&value);
+    WICBitmapTransformOptions turn = WICBitmapTransformRotate0;
+    if (SUCCEEDED(frame.GetMetadataQueryReader(&reader)) &&
+        SUCCEEDED(reader->GetMetadataByName(L"/app1/ifd/{ushort=274}", &value)) && value.vt == VT_UI2) {
+        switch (value.uiVal) {
+        case 3: turn = WICBitmapTransformRotate180; break;
+        case 6: turn = WICBitmapTransformRotate90; break;
+        case 8: turn = WICBitmapTransformRotate270; break;
+        default: break; // 1 = already upright; the mirrored ones (2, 4, 5, 7) are not used by cameras
+        }
+    }
+    PropVariantClear(&value);
+    return turn;
+}
+
+} // namespace
+
+std::optional<DecodedImage> WicImageDecoder::decodeCropped(const std::filesystem::path& file, int width, int height,
+                                                           DecodeOptions options) {
     // WIC is COM: it needs COM started on this thread (a worker thread: multithreaded).
     const HRESULT init = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
     const bool mustUninit = SUCCEEDED(init); // RPC_E_CHANGED_MODE: already started, differently
@@ -142,12 +161,15 @@ std::optional<DecodedImage> WicImageDecoder::decodeCropped(const std::filesystem
         ComPtr<IWICBitmapClipper> clipper;
         ComPtr<IWICBitmapScaler> scaler;
         ComPtr<IWICFormatConverter> converter;
+        ComPtr<IWICBitmap> held;
+        ComPtr<IWICBitmapFlipRotator> rotator;
         UINT w = 0;
         UINT h = 0;
         if (SUCCEEDED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&factory))) &&
             SUCCEEDED(factory->CreateDecoderFromFilename(file.c_str(), nullptr, GENERIC_READ,
                                                          WICDecodeMetadataCacheOnDemand, &decoder)) &&
-            SUCCEEDED(decoder->GetFrame(0, &frame)) && SUCCEEDED(frame->GetSize(&w, &h)) && w > 0 && h > 0) {
+            SUCCEEDED(decoder->GetFrame(0, &frame)) && SUCCEEDED(frame->GetSize(&w, &h)) && w > 0 && h > 0 &&
+            (options.largestSide == 0 || std::max(w, h) <= static_cast<UINT>(options.largestSide))) {
             const CropRect crop = centreCrop(static_cast<int>(w), static_cast<int>(h), static_cast<double>(width) / height);
             const WICRect rect{crop.x, crop.y, crop.width, crop.height};
             DecodedImage image{width, height, std::vector<std::uint8_t>(static_cast<std::size_t>(width) * height * 4)};
@@ -161,6 +183,15 @@ std::optional<DecodedImage> WicImageDecoder::decodeCropped(const std::filesystem
                 SUCCEEDED(converter->CopyPixels(nullptr, static_cast<UINT>(width) * 4, static_cast<UINT>(image.rgba.size()),
                                                 image.rgba.data()))) {
                 result = std::move(image);
+            }
+            // Turned at the end: only the small square is, not the whole photo.
+            const auto turn = options.upright && width == height ? turnOf(*frame.Get()) : WICBitmapTransformRotate0;
+            const UINT stride = static_cast<UINT>(width) * 4;
+            if (result && turn != WICBitmapTransformRotate0 &&
+                SUCCEEDED(factory->CreateBitmapFromMemory(static_cast<UINT>(width), static_cast<UINT>(height), GUID_WICPixelFormat32bppRGBA,
+                                                          stride, static_cast<UINT>(result->rgba.size()), result->rgba.data(), &held)) &&
+                SUCCEEDED(factory->CreateBitmapFlipRotator(&rotator)) && SUCCEEDED(rotator->Initialize(held.Get(), turn))) {
+                rotator->CopyPixels(nullptr, stride, static_cast<UINT>(result->rgba.size()), result->rgba.data());
             }
         }
     } // the COM objects are released before COM is stopped
@@ -190,9 +221,7 @@ bool WicCoverImages::makeThumbnail(const std::filesystem::path& picture, const s
     return image && writeWhole(target, encodeTga(*image));
 }
 
-namespace {
-
-// Writes `image` as a JPEG file (WIC encoder), through a temporary file like writeWhole.
+// WIC encoder, through a temporary file like writeWhole.
 bool writeJpeg(const std::filesystem::path& file, const DecodedImage& image, float quality) {
     const HRESULT init = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
     const bool mustUninit = SUCCEEDED(init);
@@ -246,8 +275,6 @@ bool writeJpeg(const std::filesystem::path& file, const DecodedImage& image, flo
     }
     return true;
 }
-
-} // namespace
 
 bool WicCoverImages::makeBackdrop(const std::filesystem::path& picture, const std::filesystem::path& target) {
     WicImageDecoder decoder;

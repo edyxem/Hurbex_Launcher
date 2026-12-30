@@ -23,7 +23,7 @@ class Context;
 namespace hurbex {
 
 struct FriendVM {
-    Rml::String id, name, ini, tone;
+    Rml::String id, name, ini, tone, photo; // the round picture: FriendsKit::roundOf
     Rml::String status;       // "Joue à Ember Rift", "Hors ligne · hier"
     Rml::String playing;      // "Ember Rift · depuis 42 min"
     Rml::String art, back;    // decorators: the game's cover, the background of the card
@@ -45,7 +45,7 @@ struct FriendPlanVM {
     Rml::String day, hour, game, with, art;
 };
 struct FriendNewsVM {
-    Rml::String ini, tone, who, what, when;
+    Rml::String ini, tone, photo, who, what, when;
 };
 struct FriendStoreVM {
     Rml::String store, name;

@@ -45,11 +45,21 @@ void roundCorners(DecodedImage& image, float radius);
 // False when the file is not such a TGA.
 bool roundTgaCorners(const std::filesystem::path& file, float radius);
 
+// Writes a file in one step (temporary name, then renamed): never seen half-written.
+bool writeWhole(const std::filesystem::path& file, const std::vector<std::uint8_t>& bytes);
+// `image` as a JPEG file (quality 0..1), in one step too. Its transparency is lost.
+bool writeJpeg(const std::filesystem::path& file, const DecodedImage& image, float quality);
+
+struct DecodeOptions {
+    bool upright = false; // turns a photo the way it was taken (phones write it beside the pixels)
+    int largestSide = 0;  // refuses a picture with a longer side; 0 = any
+};
+
 class WicImageDecoder {
 public:
     // Reads the picture, keeps its middle part with the shape width:height and scales it to
     // exactly width × height. Nothing when the file is not a picture WIC can read.
-    std::optional<DecodedImage> decodeCropped(const std::filesystem::path& file, int width, int height);
+    std::optional<DecodedImage> decodeCropped(const std::filesystem::path& file, int width, int height, DecodeOptions options = {});
 };
 
 // The core port: picture -> 400 × 560 cover (5:7), or 1240 × 400 banner (31:10) -> TGA file.

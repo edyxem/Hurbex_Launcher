@@ -829,6 +829,16 @@
     "email": "E-mail",
     "later": "Plus tard"
   },
+  "photo": {
+    "section": "Ta photo",
+    "title": "Photo de profil",
+    "help": "Facultative. Seuls tes amis et tes groupes la voient.",
+    "choose": "Choisir une photo",
+    "change": "Changer",
+    "change_photo": "Changer la photo",
+    "remove": "Retirer",
+    "unreadable": "Cette image ne peut pas être lue. Essaie avec une photo JPEG ou PNG."
+  },
   "account": {
     "title": "Compte Hurbex",
     "intro_friends": "Retrouve tes amis {stores} sur Hurbex. C'est facultatif : Hurbex marche sans compte.",
@@ -951,7 +961,7 @@
   },
   "privacy": {
     "title": "Politique de confidentialité",
-    "updated": "Dernière mise à jour : 29 décembre 2026 (Hurbex 1.1)",
+    "updated": "Dernière mise à jour : 30 décembre 2026 (Hurbex 1.1)",
     "who_h": "Qui est responsable",
     "who_p": "Hurbex est édité par edyxem, développeur indépendant. Contact pour toute question sur tes données : contact.hurbex@protonmail.com",
     "none_p": "Hurbex n'a ni publicité, ni pistage, ni statistiques d'utilisation, ni cookies. Le projet ne vend et ne partage aucune donnée.",
@@ -970,8 +980,8 @@
     "ip_h": "Ton adresse IP",
     "ip_p": "Comme pour toute requête web, les serveurs que contacte ton PC (Supabase, GitHub, les hébergeurs d'images) voient ton adresse IP et peuvent la garder un court moment dans leurs journaux techniques, selon leurs propres règles. Le projet ne la relie à rien. Pour protéger ses quotas, la fonction serveur du projet compte seulement les nouvelles fiches de jeux qu'une même adresse demande en une heure, avec une empreinte de l'adresse effacée au bout d'un jour.",
     "account_h": "Compte, amis et groupes (facultatif)",
-    "account_p": "Hurbex marche sans compte, et rien de ce qui suit n'existe tant que tu n'en crées pas un. Par e-mail : le serveur garde ton e-mail et une empreinte de ton mot de passe, jamais le mot de passe. Avec Discord : ce que la page de Discord t'annonce avant que tu acceptes (identifiant, pseudo, avatar) ; Hurbex ne voit jamais ton mot de passe Discord. La connexion est gardée sur ton PC, chiffrée par Windows.",
-    "account_who": "Qui voit quoi : ton profil (pseudo, bio, image, couleur, niveau) est vu par tes amis et les joueurs avec qui une demande est en cours ; les autres ne te trouvent qu'en tapant ton pseudo exact. Ton e-mail et ton pseudo Discord ne sont montrés à personne. Tes amis voient le jeu auquel tu joues seulement tant que tu le partages, et un jeu que tu leur masques n'est jamais envoyé. Messages, invitations et parties prévues sont réservés aux joueurs concernés, ou aux membres du groupe.",
+    "account_p": "Hurbex marche sans compte, et rien de ce qui suit n'existe tant que tu n'en crées pas un. Par e-mail : le serveur garde ton e-mail et une empreinte de ton mot de passe, jamais le mot de passe. Avec Discord : ce que la page de Discord t'annonce avant que tu acceptes (identifiant, pseudo, avatar, e-mail) ; ton pseudo et ta photo sont d'abord repris de là, et Hurbex ne voit jamais ton mot de passe Discord. La connexion est gardée sur ton PC, chiffrée par Windows.",
+    "account_who": "Qui voit quoi : ton profil (pseudo, bio, couleur, niveau) est vu par tes amis et les joueurs avec qui une demande est en cours ; les autres ne te trouvent qu'en tapant ton pseudo exact. Ta photo est facultative : seuls tes amis et les membres de tes groupes en voient une petite copie, et la retirer l'efface du serveur. Ton e-mail et ton identifiant Discord ne sont montrés à personne. Tes amis voient le jeu auquel tu joues seulement tant que tu le partages, et un jeu que tu leur masques n'est jamais envoyé. Messages, invitations et parties prévues sont réservés aux joueurs concernés, ou aux membres du groupe.",
     "account_server": "Ces données sont gardées chez Supabase, dans l'Union européenne, jusqu'à ce que tu les supprimes ou que tu supprimes ton compte. Les messages voyagent chiffrés, mais pas de bout en bout : le serveur les garde lisibles, l'éditeur pourrait donc techniquement y accéder. Ils servent seulement à être montrés aux joueurs concernés. Pour supprimer ton compte et toutes ses données, écris à contact.hurbex@protonmail.com depuis son adresse e-mail.",
     "notify_p": "Les notifications sont faites sur ton PC. Une notification de Windows montre qui t'écrit ou t'invite, jamais le texte du message.",
     "never_h": "Ce qu'Hurbex ne fait jamais",

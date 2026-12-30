@@ -222,7 +222,7 @@
             <div class="lab">home.friends</div>
             <div class="fr" data-for="f : friends" data-event-click="open_friend(f.id)">
                 <div class="halo" data-if="f.online"></div>
-                <div class="av" data-style-background-color="f.tone">{{ f.ini }}</div>
+                <div class="av" data-style-background-color="f.tone" data-style-decorator="f.photo">{{ f.ini }}</div>
                 <div class="mini" data-if="f.playing"><div class="cover" data-style-decorator="f.art"></div></div>
                 <div class="tip"><div class="bubble"><div class="who">{{ f.name }}</div><div class="what">{{ f.status }}</div></div></div>
             </div>

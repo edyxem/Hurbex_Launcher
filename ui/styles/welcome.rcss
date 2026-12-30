@@ -113,6 +113,8 @@ input.text:placeholder-shown { color: #8a8a8a; }
 .foot span:last-child { margin-right: -14dp; }
 .foot span:hover { color: #f2f2f2; background-color: #ffffff14; }
 .panel .toggle-row { margin-top: 24dp; }
+.photo-row { width: 640dp; margin: 22dp 0 28dp 0; }
+.photo-row .small { margin-bottom: 0; }
 .account { max-width: 640dp; }
 .account .account-title { margin: 12dp 0 10dp 0; font-family: Anybody; font-weight: 800; font-size: 30dp; }
 .account .small { margin: 8dp 0 0 0; }

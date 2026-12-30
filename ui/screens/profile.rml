@@ -14,8 +14,9 @@
     <span class="back" data-event-click="back()"><span class="icon i-back"></span><span>nav.home</span></span>
     <div id="page">
         <div id="identity">
-            <div class="avatar">
-                <span class="initials">{{ initials_text }}</span>
+            <div class="avatar" data-class-photo="has_photo" data-style-decorator="my_photo" data-event-click="photo_choose()">
+                <span class="initials" data-if="!has_photo">{{ initials_text }}</span>
+                <span class="camera"><span class="icon i-camera"></span></span>
                 <span class="level-tag"><span>profile.level_short</span> {{ level }}</span>
             </div>
             <div class="who">
@@ -23,6 +24,13 @@
                 <div class="title big" data-if="!editing">{{ name }}</div>
                 <input type="text" class="name-input" data-if="editing" data-value="name"
                        data-event-change="name_changed(ev.value)"/>
+                <!-- The photo (PhotoViewModel): optional, the initials without it. -->
+                <div class="photo-choice" data-if="editing">
+                    <span class="button ghost" data-event-click="photo_choose()"><span data-if="!has_photo">photo.choose</span><span data-if="has_photo">photo.change_photo</span></span>
+                    <span class="button ghost" data-if="has_photo" data-event-click="photo_remove()">photo.remove</span>
+                    <span class="muted small" data-if="photo_error == ''">photo.help</span>
+                </div>
+                <div class="photo-error" data-if="photo_error != ''">{{ photo_error }}</div>
                 <div class="share-row">
                     <span class="button ghost" data-event-click="edit()">
                         <span data-if="!editing">profile.edit</span><span data-if="editing">profile.done</span>

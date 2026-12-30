@@ -1,0 +1,18 @@
+<template name="photo_row">
+<head>
+</head>
+<!-- The player's photo and its buttons, always optional. Shared by Settings > Account and the
+     welcome screen. Data: PhotoViewModel. Its styles: styles/account.rcss. -->
+<body>
+    <div class="photo-row">
+        <div class="my-photo" data-class-photo="has_photo" data-style-decorator="my_photo" data-event-click="photo_choose()"><span data-if="!has_photo">{{ my_initials }}</span></div>
+        <div class="grow">
+            <div class="photo-title">photo.title</div>
+            <div class="muted small" data-if="photo_error == ''">photo.help</div>
+            <div class="account-error" data-if="photo_error != ''">{{ photo_error }}</div>
+        </div>
+        <span class="button ghost" data-event-click="photo_choose()"><span data-if="!has_photo">photo.choose</span><span data-if="has_photo">photo.change</span></span>
+        <span class="button ghost" data-if="has_photo" data-event-click="photo_remove()"><span>photo.remove</span></span>
+    </div>
+</body>
+</template>

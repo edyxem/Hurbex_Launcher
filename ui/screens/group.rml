@@ -32,7 +32,7 @@
                 <input type="text" class="box find" maxlength="20" data-attr-placeholder="search_placeholder"
                        data-value="search" data-event-change="search_typed(ev.linebreak)"/>
                 <div class="cgi" data-for="p : picks" data-event-click="pick(p.id)">
-                    <div class="av tiny" data-style-background-color="p.tone">{{ p.ini }}</div>
+                    <div class="av tiny" data-style-background-color="p.tone" data-style-decorator="p.photo">{{ p.ini }}</div>
                     <div class="tx"><div class="gn">{{ p.name }}</div></div>
                     <div class="tick" data-class-on="p.on"><span class="icon alone i-check-dark"></span></div>
                 </div>
@@ -89,7 +89,7 @@
             <div class="panel">
                 <div class="lab">{{ members_label }}</div>
                 <div class="who-row" data-for="m : members">
-                    <div class="av tiny" data-style-background-color="m.tone">{{ m.ini }}</div>
+                    <div class="av tiny" data-style-background-color="m.tone" data-style-decorator="m.photo">{{ m.ini }}</div>
                     <div class="tx"><div class="gn">{{ m.name }}</div><div class="sub">{{ m.sub }}</div></div>
                 </div>
                 <input type="text" class="box find" maxlength="20" data-if="can_add && can_search" data-attr-placeholder="search_placeholder"

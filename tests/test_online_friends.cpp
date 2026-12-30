@@ -356,3 +356,36 @@ TEST_CASE("Online friends: a link opened before the sign-in waits for it; a dead
     CHECK(s.told == std::vector<std::string>{"invite_unknown"});
     CHECK_FALSE(s.friends->state().linkWaiting);
 }
+
+TEST_CASE("Online friends: photos leave and come back as base64, and are known at once") {
+    Setup s;
+    s.syncWith(R"({"name":"me_","photo":null,"mark":"1","friends":[{"id":"a","name":"aya","photo":"0123456789abcdef0123456789abcdef"}]})");
+    CHECK_FALSE(s.friends->state().myPhoto.has_value());
+    CHECK(s.first().photo == "0123456789abcdef0123456789abcdef");
+    std::string error = "?";
+    s.answer("set_photo", 200, R"("fresh")");
+    s.friends->sendPhoto("\xFF\xD8\xFF" "a", [&](const std::string& e) { error = e; });
+    s.run();
+    CHECK(error.empty());
+    CHECK(s.lastBodyOf("set_photo") == R"({"photo":"/9j/YQ=="})");
+    CHECK(s.friends->state().myPhoto == "fresh");
+    s.answer("set_photo", 200, R"("")");
+    s.friends->sendPhoto("", [&](const std::string& e) { error = e; });
+    s.run();
+    CHECK(s.lastBodyOf("set_photo") == R"({"photo":null})");
+    CHECK(s.friends->state().myPhoto == "");
+
+    // PostgreSQL cuts its base64 into lines.
+    std::optional<std::vector<OnlinePhoto>> got;
+    s.answer("get_photos", 200, R"([{"id":"a","photo":"h","image":"/9j/\nYQ=="}])");
+    s.friends->askPhotos({"a", "b"}, [&](auto photos) { got = std::move(photos); });
+    s.run();
+    CHECK(s.lastBodyOf("get_photos") == R"({"players":["a","b"]})");
+    REQUIRE(got);
+    REQUIRE(got->size() == 1);
+    CHECK(got->at(0).jpeg == "\xFF\xD8\xFF" "a");
+    s.answer("get_photos", 0);
+    s.friends->askPhotos({"a"}, [&](auto photos) { got = std::move(photos); });
+    s.run();
+    CHECK_FALSE(got.has_value());
+}

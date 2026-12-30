@@ -47,7 +47,7 @@
             <span class="icon alone i-notifications"></span>
             <span class="count pop" data-if="unread > 0">{{ unread }}</span>
         </div>
-        <div class="avatar" data-class-active="screen == 'profile'" data-event-click="go('profile')">{{ initials }}</div>
+        <div class="avatar" data-class-active="screen == 'profile'" data-class-photo="has_photo" data-style-decorator="my_photo" data-event-click="go('profile')"><span data-if="!has_photo">{{ initials }}</span></div>
     </div>
 </body>
 </rml>

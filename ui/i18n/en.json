@@ -829,6 +829,16 @@
     "email": "E-mail",
     "later": "Later"
   },
+  "photo": {
+    "section": "Your photo",
+    "title": "Profile photo",
+    "help": "Optional. Only your friends and your groups see it.",
+    "choose": "Choose a photo",
+    "change": "Change",
+    "change_photo": "Change the photo",
+    "remove": "Remove",
+    "unreadable": "This picture cannot be read. Try a JPEG or PNG photo."
+  },
   "account": {
     "title": "Hurbex account",
     "intro_friends": "Find your {stores} friends on Hurbex. It is optional: Hurbex works without an account.",
@@ -951,7 +961,7 @@
   },
   "privacy": {
     "title": "Privacy policy",
-    "updated": "Last updated: 29 December 2026 (Hurbex 1.1)",
+    "updated": "Last updated: 30 December 2026 (Hurbex 1.1)",
     "who_h": "Who is responsible",
     "who_p": "Hurbex is published by edyxem, an independent developer. Contact for any question about your data: contact.hurbex@protonmail.com",
     "none_p": "Hurbex has no advertising, no tracking, no usage statistics and no cookies. The project sells and shares no data.",
@@ -970,8 +980,8 @@
     "ip_h": "Your IP address",
     "ip_p": "As with any web request, the servers your PC contacts (Supabase, GitHub, the picture hosts) see your IP address and may keep it for a short time in their technical logs, under their own rules. The project links it to nothing. To protect its quotas, the project's server function only counts the new game pages one address asks for in an hour, with a fingerprint of the address deleted after one day.",
     "account_h": "Account, friends and groups (optional)",
-    "account_p": "Hurbex works without an account, and nothing below exists until you create one. By e-mail: the server keeps your e-mail and a fingerprint of your password, never the password. With Discord: what Discord's own page lists before you accept (identifier, name, avatar); Hurbex never sees your Discord password. The sign-in is kept on your PC, encrypted by Windows.",
-    "account_who": "Who sees what: your profile (username, bio, picture, colour, level) is seen by your friends and the players you have a request with; anybody else only finds you by typing your exact username. Your e-mail and your Discord name are shown to nobody. Your friends see the game you are playing only while you share it, and a game you hide from them is never sent. Messages, invitations and planned games are only for the players concerned, or the members of the group.",
+    "account_p": "Hurbex works without an account, and nothing below exists until you create one. By e-mail: the server keeps your e-mail and a fingerprint of your password, never the password. With Discord: what Discord's own page lists before you accept (identifier, name, avatar, e-mail); your username and photo are first taken from it, and Hurbex never sees your Discord password. The sign-in is kept on your PC, encrypted by Windows.",
+    "account_who": "Who sees what: your profile (username, bio, colour, level) is seen by your friends and the players you have a request with; anybody else only finds you by typing your exact username. Your photo is optional: only your friends and the members of your groups see a small copy of it, and removing it deletes it from the server. Your e-mail and your Discord identifier are shown to nobody. Your friends see the game you are playing only while you share it, and a game you hide from them is never sent. Messages, invitations and planned games are only for the players concerned, or the members of the group.",
     "account_server": "This data is kept by Supabase, in the European Union, until you delete it or your account. Messages travel encrypted but not end-to-end: the server keeps them readable, so the publisher could technically reach them. They are used only to be shown to the players concerned. To delete your account and all its data, write to contact.hurbex@protonmail.com from its e-mail address.",
     "notify_p": "Notifications are made on your PC. A notification of Windows shows who wrote or invites you, never the text of the message.",
     "never_h": "What Hurbex never does",
