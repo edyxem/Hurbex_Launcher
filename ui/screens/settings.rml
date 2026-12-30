@@ -221,12 +221,13 @@
 
             <!-- Account (F-PL-06): AccountViewModel, only with the social module. -->
             <div class="cascade" data-if="section == 'account'">
-                <div class="label">photo.section</div>
-                <div class="box photo-box"><template src="photo_row"/></div>
-                <div class="account" data-if="account_step == 'in'">
-                    <div class="label">account.title</div>
+                <!-- Signed in: one card says who the player is (photo, name, address). -->
+                <div class="account account-page" data-if="account_step == 'in'">
+                    <div class="label">account.profile_title</div>
+                    <div class="card">
+                    <div class="part"><template src="photo_row"/></div>
                     <!-- Who the friends see: the Hurbex name, changed in place. -->
-                    <div class="box identity">
+                    <div class="part">
                         <div class="row" data-if="!account_name_editing && account_name_state != 'needed'">
                             <div class="grow">
                                 <div class="account-name" data-if="account_name_state == 'chosen'">{{ account_name }}</div>
@@ -248,12 +249,14 @@
                             <div class="muted small under" data-if="account_name_error == ''">friends.name_bad</div>
                         </div>
                     </div>
-                    <div class="box row">
+                    <div class="part row">
                         <div class="grow"><div>{{ account_signed_in_as }}</div><div class="muted small">account.signed_in_help</div></div>
                         <span class="button ghost" data-event-click="account_sign_out()">account.signout</span>
                     </div>
+                    </div>
                     <div data-if="account_can_share">
-                        <div class="label">account.shown_title</div>
+                        <div class="label apart">account.shown_title</div>
+                        <div class="card">
                         <div class="switch-row" data-event-click="account_toggle_sharing()">
                             <div class="grow"><div>friends.sharing</div><div class="muted small">friends.sharing_help</div></div>
                             <span class="switch" data-class-on="account_sharing"><span class="knob"></span></span>
@@ -273,6 +276,7 @@
                                 <span data-class-active="account_figures_shown" data-event-click="account_show_figures(true)">account.shown_public</span>
                             </div>
                         </div>
+                        </div>
                         <div class="muted small under">account.shown_help</div>
                         <div class="account-error" data-if="account_shown_error != ''">{{ account_shown_error }}</div>
                     </div>
@@ -286,9 +290,9 @@
                         <div class="muted small under">account.blocked_help</div>
                     </div>
                     <div class="account-error" data-if="account_blocked_error != ''">{{ account_blocked_error }}</div>
-                    <div class="switch-row locked delete-row">
+                    <div class="switch-row locked delete-row" data-if="!account_delete_asked">
                         <div class="grow"><div>account.delete_title</div><div class="muted small">account.delete_help</div></div>
-                        <span class="button ghost small danger" data-if="!account_delete_asked" data-event-click="account_delete_ask(true)">account.delete_button</span>
+                        <span class="button ghost small danger" data-event-click="account_delete_ask(true)">account.delete_button</span>
                     </div>
                     <div class="erase-box" data-if="account_delete_asked">
                         <div class="erase-title">account.delete_confirm_title</div>
@@ -300,7 +304,22 @@
                         </div>
                     </div>
                 </div>
-                <template src="account_form"/>
+                <!-- Signed out: what an account is for on the left, the form on the right. -->
+                <div class="account-page" data-if="account_step != 'in'">
+                    <div class="label">account.title</div>
+                    <div class="card join">
+                        <div class="why">
+                            <div class="why-title">account.why_title</div>
+                            <div class="reason"><span class="icon i-friends"></span><span class="words">account.why_friends</span></div>
+                            <div class="reason"><span class="icon i-send"></span><span class="words">account.why_messages</span></div>
+                            <div class="reason"><span class="icon i-gamepad"></span><span class="words">account.why_play</span></div>
+                            <div class="muted optional">{{ account_intro }}</div>
+                        </div>
+                        <div class="form"><template src="account_form"/></div>
+                    </div>
+                    <div class="label apart">photo.section</div>
+                    <div class="card"><div class="part"><template src="photo_row"/></div></div>
+                </div>
             </div>
 
             <!-- About: version, publisher, and the legal notice and privacy policy (docs/legal.md,

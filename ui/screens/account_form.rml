@@ -11,7 +11,7 @@
         <div class="account-title" data-if="account_step == 'code'">account.code_title</div>
         <div class="account-title" data-if="account_step == 'forgot' || account_step == 'reset'">account.forgot_title</div>
         <div class="account-title" data-if="account_step == 'discord'">account.discord_title</div>
-        <div class="muted" data-if="account_step == 'signin' || account_step == 'signup'">{{ account_intro }}</div>
+        <div class="muted intro" data-if="account_step == 'signin' || account_step == 'signup'">{{ account_intro }}</div>
         <div class="muted" data-if="account_step == 'discord'">account.discord_help</div>
         <!-- With Discord (F-PL-05): only where the online project offers it. -->
         <div class="with-discord" data-if="account_discord && (account_step == 'signin' || account_step == 'signup')">

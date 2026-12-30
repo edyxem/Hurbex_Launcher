@@ -51,4 +51,28 @@
 .photo-row .button { margin-left: 8dp; flex-shrink: 0; }
 .photo-row .small { margin: 3dp 0 0 0; }
 .photo-row .account-error { margin-top: 3dp; font-size: 13dp; }
-.photo-box { max-width: 488dp; margin-bottom: 26dp; }
+
+/* Settings > Account: cards of one width, like the other pages of the settings. */
+.account-page { max-width: 880dp; }
+#content .account-page > .label { margin: 6dp 0 10dp 0; }
+#content .account-page .label.apart { margin-top: 24dp; }
+.account-page .card { border-radius: 20dp; background-color: #0e0e0e; }
+.account-page .card .part, .account-page .card .switch-row, .account-page .card .choice-row { padding: 16dp 28dp; border-bottom: 1dp #1c1c1c; }
+.account-page .card .part:last-child, .account-page .card .choice-row:last-child { border-bottom-width: 0; }
+/* Signed out: two columns. The words on the left, the boxes to fill in on the right. */
+.join { display: flex; }
+.join .why { flex: 1; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; padding: 28dp 30dp 26dp 28dp; border-right: 1dp #1c1c1c; }
+.join .why-title { font-family: Anybody; font-weight: 800; font-size: 24dp; line-height: 30dp; margin-bottom: 24dp; }
+.join .reason { display: flex; align-items: center; margin-bottom: 18dp; }
+.join .reason .icon { flex-shrink: 0; width: 20dp; height: 20dp; margin-right: 14dp; }
+.join .reason .words { flex: 1; line-height: 20dp; }
+.join .optional { margin-top: auto; padding-top: 12dp; font-size: 13dp; line-height: 19dp; }
+.join .form { flex: 0 0 440dp; box-sizing: border-box; padding: 24dp 30dp 18dp 30dp; }
+.join .field { margin-top: 14dp; }
+.join .account { max-width: 380dp; }
+.join .intro { display: none; } /* already said on the left */
+.join .account input.text, .join .with-discord, .join .account-actions.wide { width: 380dp; }
+.join .account input.code { width: 200dp; }
+.join .account-links { width: 404dp; }
+.account-page .delete-row { margin-top: 10dp; padding-bottom: 0; }
+.account-page .erase-box { margin: 20dp 0 0 0; } /* takes the place of the row */
