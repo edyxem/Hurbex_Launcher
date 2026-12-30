@@ -418,12 +418,26 @@ void OnlineFriends::tell(const std::string& key, const std::string& name) const 
 // ---------- The player ----------
 
 void OnlineFriends::chooseName(const std::string& name, bool sharing) {
-    call("choose_name", Json().text("name", name).yes("sharing", sharing).str(), [this](const HttpResponse& r) {
-        if (!good(r)) {
-            tell(passing(r) ? "action_offline" : "action_failed");
-        } else if (const std::string answer = wordOf(r); answer != "ok") {
-            tell(answer); // "name_bad", "name_taken"
+    chooseName(name, sharing, [this](const std::string& error) {
+        if (!error.empty()) {
+            tell(error == "offline" ? "action_offline" : error);
         }
+    });
+}
+
+void OnlineFriends::chooseName(const std::string& name, bool sharing, std::function<void(std::string)> done) {
+    call("choose_name", Json().text("name", name).yes("sharing", sharing).str(),
+         [this, name, sharing, account = account_, done = std::move(done)](const HttpResponse& r) {
+        const std::string answer = good(r) ? wordOf(r) : passing(r) ? "offline" : "action_failed";
+        if (answer == "ok" && account == account_) { // at once, without waiting for the next sync
+            server_.me = name;
+            server_.sharing = sharing;
+            if (server_.link == FriendsLink::NameNeeded) {
+                server_.link = FriendsLink::Connecting; // the friends come with the next answer
+            }
+            rebuild();
+        }
+        done(answer == "ok" ? std::string() : answer);
         sync();
     });
 }

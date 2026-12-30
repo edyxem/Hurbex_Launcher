@@ -347,10 +347,13 @@ void ProfileViewModel::onName(Rml::DataModelHandle, Rml::Event&, const Rml::Vari
 }
 
 void ProfileViewModel::nameFromAccount(const std::string& name) {
-    if (name.empty() || storage_.setting(kNameSetting).has_value()) {
+    constexpr const char* kTakenSetting = "profile.name_from_account"; // the last name taken here
+    const auto here = storage_.setting(kNameSetting);
+    if (name.empty() || here == name || (here && here != storage_.setting(kTakenSetting))) {
         return;
     }
     storage_.setSetting(kNameSetting, name);
+    storage_.setSetting(kTakenSetting, name);
     name_ = name;
     initialsText_ = initials();
     if (onInitials_) {

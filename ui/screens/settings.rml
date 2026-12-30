@@ -222,8 +222,30 @@
             <div class="cascade" data-if="section == 'account'">
                 <div class="account" data-if="account_step == 'in'">
                     <div class="label">account.title</div>
+                    <!-- Who the friends see: the Hurbex name, changed in place. -->
+                    <div class="box identity">
+                        <div class="row" data-if="!account_name_editing && account_name_state != 'needed'">
+                            <div class="grow">
+                                <div class="account-name" data-if="account_name_state == 'chosen'">{{ account_name }}</div>
+                                <div class="muted" data-if="account_name_state == 'connecting'">account.working</div>
+                                <div class="muted" data-if="account_name_state == 'offline'">account.name_offline</div>
+                                <div class="muted small" data-if="account_name_state == 'chosen'">account.name_help</div>
+                            </div>
+                            <span class="button ghost" data-if="account_name_state == 'chosen'" data-event-click="account_name_edit()">account.name_edit</span>
+                        </div>
+                        <div data-if="account_name_editing || account_name_state == 'needed'">
+                            <div class="field first">account.name_field</div>
+                            <div class="row name-row">
+                                <input id="wanted-name" type="text" class="text" maxlength="20" data-attr-placeholder="account_wanted_hint"
+                                       data-value="account_wanted" data-event-change="account_name_typed(ev.linebreak)"/>
+                                <button data-class-busy="account_busy" data-event-click="account_name_save()">account.name_save</button>
+                                <span class="button ghost" data-if="account_name_editing" data-event-click="account_name_edit(false)">account.name_cancel</span>
+                            </div>
+                            <div class="account-error" data-if="account_name_error != ''">{{ account_name_error }}</div>
+                            <div class="muted small under" data-if="account_name_error == ''">friends.name_bad</div>
+                        </div>
+                    </div>
                     <div class="box row">
-                        <span class="icon i-check"></span>
                         <div class="grow"><div>{{ account_signed_in_as }}</div><div class="muted small">account.signed_in_help</div></div>
                         <span class="button ghost" data-event-click="account_sign_out()">account.signout</span>
                     </div>

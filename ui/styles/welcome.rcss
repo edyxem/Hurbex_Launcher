@@ -22,33 +22,38 @@ body { z-index: 12; }
 }
 .dot.on { background-color: #f2f2f2; }
 
-.panel {
+/* The panel of the step: in the middle of the window, whatever its height. */
+#stage {
     position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 720dp;
-    margin-left: -360dp;
-    margin-top: -170dp;
+    top: 0; right: 0; bottom: 0; left: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
+.panel { width: 640dp; }
 /* Logo: the tilted white square and the word, as in the header. */
 /* The Hurbex wordmark (assets/images/logo.tga, 880 x 151, from docs/brand). */
 .logo { width: 320dp; height: 55dp; margin-bottom: 26dp; decorator: image(../../assets/images/logo.tga fill); }
-.headline { font-size: 36dp; margin: 8dp 0 18dp 0; }
-.text { margin-bottom: 22dp; font-size: 16dp; line-height: 1.5; }
+.headline { font-size: 38dp; line-height: 1.15; margin: 12dp 0 14dp 0; }
+.text { max-width: 560dp; margin-bottom: 30dp; font-size: 16dp; line-height: 1.5; }
 .small { font-size: 12dp; margin: 8dp 0 22dp 0; }
 button .icon { margin: 0 0 0 10dp; }
 input.text {
     display: block;
     width: 480dp;
-    padding: 12dp 16dp;
+    box-sizing: border-box;
+    height: 52dp;
+    line-height: 50dp;
+    padding: 0 18dp;
     margin-bottom: 4dp;
-    border-radius: 14dp;
+    border-radius: 16dp;
     background-color: #000000aa;
     border: 1dp #ffffff33;
     font-size: 18dp;
     color: #f2f2f2;
 }
 input.text:focus { border-color: #f2f2f2; }
+input.text:placeholder-shown { color: #8a8a8a; }
 .box {
     display: inline-block;
     padding: 14dp 18dp;
@@ -56,7 +61,7 @@ input.text:focus { border-color: #f2f2f2; }
     border-radius: 14dp;
     background-color: #00000088;
 }
-.actions { margin-top: 18dp; }
+.actions { margin-top: 30dp; }
 /* Step 3: the games folders chosen in the Windows "Choose a folder" window, one per line. */
 .chosen { display: block; margin: 12dp 0 0 0; }
 .chosen .icon { margin-right: 10dp; }
@@ -95,15 +100,22 @@ input.text:focus { border-color: #f2f2f2; }
 .switch.on { background-color: #f2f2f2; }
 .switch.on .knob { left: 22dp; background-color: #000; }
 
-/* Step 2: the account. Two ways side by side, "Back" and "Later" quiet below. */
-.panel.tall { margin-top: -230dp; }
-.panel.tall .account-title { margin-top: 8dp; }
+/* Step 2: the account. The ways side by side (flex: each text needs its own span); below a thin line, quiet: "Back" and "Later". */
 .box .icon { margin-right: 10dp; }
 .row { display: flex; align-items: center; }
 .row .button { margin-left: 8dp; }
-.ways .button { margin-left: 10dp; }
-.links { margin: 22dp 0 0 -14dp; }
-.links span { display: inline-block; padding: 8dp 14dp; font-size: 13dp; color: #a3a3a3; cursor: pointer; }
-.links span:hover { color: #f2f2f2; }
-.account .small { margin: 6dp 0 0 0; }
-.account input.text { padding: 10dp 14dp; }
+.ways { display: flex; gap: 10dp; }
+.ways button, .ways .button { display: flex; align-items: center; height: 48dp; padding: 0 24dp; border-radius: 24dp; font-size: 15dp; }
+.ways .icon { margin: 0 10dp 0 0; }
+.foot { display: flex; justify-content: space-between; margin-top: 34dp; padding-top: 14dp; border-top: 1dp #ffffff1f; }
+.foot span { padding: 8dp 14dp; border-radius: 16dp; font-size: 14dp; color: #a3a3a3; cursor: pointer; }
+.foot span:first-child { margin-left: -14dp; }
+.foot span:last-child { margin-right: -14dp; }
+.foot span:hover { color: #f2f2f2; background-color: #ffffff14; }
+.panel .toggle-row { margin-top: 24dp; }
+.account { max-width: 640dp; }
+.account .account-title { margin: 12dp 0 10dp 0; font-family: Anybody; font-weight: 800; font-size: 30dp; }
+.account .small { margin: 8dp 0 0 0; }
+.account input.text { width: 480dp; font-size: 17dp; }
+.account input.code { width: 240dp; }
+.panel button.busy { opacity: 0.6; }

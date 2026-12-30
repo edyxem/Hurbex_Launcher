@@ -35,8 +35,13 @@ bool WelcomeViewModel::bind(Rml::Context& context) {
     }
     ctor.Bind("step", &step_);
     ctor.Bind("name", &name_);
+    nameHint_ = tr_.tr("profile.default_name"); // the name kept when none is typed
+    ctor.Bind("name_hint", &nameHint_);
     ctor.Bind("account_offered", &accountOffered_);
     ctor.Bind("account_form", &accountForm_);
+    ctor.Bind("account_later", &accountLater_);
+    ctor.BindEventCallback("show_form", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { showPart(true, false); });
+    ctor.BindEventCallback("later", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { showPart(false, true); });
     if (auto row = ctor.RegisterStruct<WelcomeFolderVM>()) {
         row.RegisterMember("path", &WelcomeFolderVM::path);
     }
@@ -58,7 +63,7 @@ bool WelcomeViewModel::bind(Rml::Context& context) {
 
 void WelcomeViewModel::start() {
     step_ = 1;
-    accountForm_ = false;
+    accountForm_ = accountLater_ = false;
     name_ = storage_.setting(ProfileViewModel::kNameSetting).value_or("");
     folders_.clear();
     folderRows_.clear();
@@ -81,8 +86,23 @@ void WelcomeViewModel::start() {
     }
 }
 
-void WelcomeViewModel::onNext(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
-    if (step_ == 2 && !name_.empty()) {
+void WelcomeViewModel::onNext(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { next(); }
+
+void WelcomeViewModel::accountDone() {
+    if (step_ == 2) {
+        next();
+    }
+}
+
+void WelcomeViewModel::showPart(bool form, bool later) {
+    accountForm_ = form;
+    accountLater_ = later;
+    model_.DirtyVariable("account_form");
+    model_.DirtyVariable("account_later");
+}
+
+void WelcomeViewModel::next() {
+    if (step_ == 2 && !name_.empty() && (accountLater_ || !accountOffered_)) {
         storage_.setSetting(ProfileViewModel::kNameSetting, name_);
         if (onName_) {
             onName_();
@@ -104,22 +124,28 @@ void WelcomeViewModel::onNext(Rml::DataModelHandle, Rml::Event&, const Rml::Vari
     }
     ++step_;
     model_.DirtyVariable("step");
+    if (accountShown() && onAccountShown_) {
+        onAccountShown_();
+    }
 }
 
 void WelcomeViewModel::onBack(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
     goBack();
 }
 
-// From the account form to the choice, otherwise to the step before.
+// From the account form, or from the name asked after "Later", to the choice; otherwise to the
+// step before.
 void WelcomeViewModel::goBack() {
-    if (step_ == 2 && accountForm_ && !signedIn_()) {
-        accountForm_ = false;
-        model_.DirtyVariable("account_form");
+    if (step_ == 2 && (accountForm_ || accountLater_) && !signedIn_()) {
+        showPart(false, false);
     } else if (step_ > 1) {
-        --step_;
-        accountForm_ = false;
+        if (--step_ == 1) {
+            showPart(false, false);
+        }
         model_.DirtyVariable("step");
-        model_.DirtyVariable("account_form");
+        if (accountShown() && onAccountShown_) {
+            onAccountShown_();
+        }
     }
 }
 
@@ -170,15 +196,14 @@ void WelcomeViewModel::onSounds(Rml::DataModelHandle, Rml::Event&, const Rml::Va
 void WelcomeViewModel::onKey(Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList& args) {
     const int key = args.empty() ? 0 : args[0].Get<int>(0);
     if (key == Rml::Input::KI_RETURN || key == Rml::Input::KI_NUMPADENTER) {
-        if (step_ == 2 && accountOffered_ && !signedIn_()) {
+        if (step_ == 2 && accountOffered_ && !accountLater_ && !settled_()) {
             return; // Enter sends the form, or presses the chosen button: it never means "Later"
         }
         // Enter validates the text box too (the name): the value comes with the change event first.
         if (event.GetTargetElement() != nullptr && event.GetTargetElement()->GetTagName() == "input") {
             event.GetTargetElement()->Blur();
         }
-        Rml::VariantList none;
-        onNext(model_, event, none);
+        next();
     } else if (key == Rml::Input::KI_ESCAPE) {
         // Esc: one step back; on the first step it leaves the welcome (opened again from the
         // Settings by mistake, or skipped on the first start: the defaults stay).

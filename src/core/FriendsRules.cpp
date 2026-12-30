@@ -132,4 +132,36 @@ bool validPlayerName(std::string_view name) {
     });
 }
 
+std::string cleanPlayerName(std::string_view typed) {
+    std::string name;
+    if (const auto first = typed.find_first_not_of(" \t\r\n"); first != std::string_view::npos) {
+        name = typed.substr(first, typed.find_last_not_of(" \t\r\n") - first + 1);
+    }
+    std::ranges::transform(name, name.begin(), [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + ('a' - 'A')) : c; });
+    return name;
+}
+
+std::string suggestedPlayerName(std::string_view name, std::string_view fallback, unsigned digits) {
+    // The letters U+00C0 to U+00FF without their accent ("-": left out). In UTF-8 they are the byte
+    // C3, then 80 to BF: the place in this list.
+    static constexpr std::string_view kPlain = "aaaaaaaceeeeiiiidnooooo-ouuuuy-saaaaaaaceeeeiiiidnooooo-ouuuuy-y";
+    std::string out;
+    const std::string small = cleanPlayerName(name);
+    for (std::size_t i = 0; i < small.size(); ++i) {
+        const auto c = static_cast<unsigned char>(small[i]);
+        const char next = c == 0xC3 && i + 1 < small.size() ? kPlain[static_cast<unsigned char>(small[++i]) & 0x3FU] : small[i];
+        if (validPlayerName(std::string(3, next))) { // an allowed character
+            out += next;
+        } else if (next == ' ' && !out.empty() && out.back() != '_') {
+            out += '_';
+        }
+    }
+    const std::string end = digits == 0 ? std::string() : std::to_string(digits % 10000);
+    out = out.substr(0, 20 - end.size());
+    if (out.size() < 3) {
+        out = fallback;
+    }
+    return out + end;
+}
+
 } // namespace hurbex

@@ -95,3 +95,16 @@ TEST_CASE("Invitation link: its code is found in what is pasted, and nothing els
     CHECK(inviteCodeIn("hurbex://invite/").empty());
     CHECK(inviteCodeIn("").empty());
 }
+
+TEST_CASE("Hurbex name: cleaned as typed, suggested from any name") {
+    CHECK(cleanPlayerName("  Aya_K \n") == "aya_k");
+    CHECK(cleanPlayerName("   ").empty());
+    CHECK(suggestedPlayerName("\xC3\x89lidj\xC3\xA9 K.", "joueur", 0) == "elidje_k."); // "Élidjé K."
+    CHECK(suggestedPlayerName("\xF0\x9F\x98\x80 !", "joueur", 1234) == "joueur1234");   // an emoji: nothing is left
+    CHECK(suggestedPlayerName("AB", "player", 0) == "player");
+    CHECK(suggestedPlayerName("a very very long name indeed", "joueur", 9999) == "a_very_very_long9999");
+    for (const char* any : {"", "\xC3", "Jo\xC3\x97", "__", "  x  ", "x y z", "0"}) {
+        INFO(any);
+        CHECK(validPlayerName(suggestedPlayerName(any, "joueur", 4321)));
+    }
+}

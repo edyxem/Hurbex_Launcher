@@ -79,6 +79,7 @@
 #include "hurbex/ui/Translator.h"
 
 #include <RmlUi/Core.h>
+#include <RmlUi/Core/Elements/ElementFormControlInput.h>
 #include <RmlUi_Backend.h>
 #include <windows.h>
 #include <objbase.h>
@@ -99,6 +100,7 @@
 #include <iterator>
 #include <memory>
 #include <optional>
+#include <random>
 #include <string_view>
 
 namespace {
@@ -398,6 +400,22 @@ hurbex::AccountActions makeAccountActions(hurbex::AccountService& accounts, hurb
             return hurbex::friendsKnown(friends->state()) ? std::optional<bool>(friends->state().sharing) : std::nullopt;
         };
         actions.setSharing = [friends](bool on) { friends->setSharing(on); };
+        actions.identity = [friends] {
+            using State = hurbex::AccountIdentity::State;
+            const auto& s = friends->state();
+            return hurbex::AccountIdentity{!s.me.empty()                                      ? State::Chosen
+                                           : s.link == hurbex::FriendsLink::NameNeeded        ? State::Needed
+                                           : s.link == hurbex::FriendsLink::Offline ||
+                                                   s.link == hurbex::FriendsLink::Unavailable ? State::Offline
+                                                                                              : State::Connecting,
+                                           s.me};
+        };
+        actions.chooseName = [friends, &journal](Text name, bool sharing, Done done) {
+            friends->chooseName(name, sharing, [&journal, done = std::move(done)](const std::string& error) {
+                journal.write("account.choose_name", "result=" + (error.empty() ? std::string("ok") : error)); // never the name
+                done(error);
+            });
+        };
     }
     return actions;
 }
@@ -635,8 +653,14 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         friends = std::move(demo);
     }
     accountActions = makeAccountActions(accounts, dispatcher, journal, onlineFriends);
+    accountActions.suggestName = [&app, &translator](bool another) {
+        const auto local = app.storage->setting(hurbex::ProfileViewModel::kNameSetting).value_or("");
+        const bool any = another || local.empty();
+        return hurbex::suggestedPlayerName(local, translator.tr("account.name_fallback"),
+                                           any ? 1000 + std::random_device{}() % 9000 : 0);
+    };
     if (!trialServer.empty()) {
-        accountActions.friendsFrom = {"Discord", "Steam", "Epic Games"}; // to see the text; none is linked yet (F-AM-03)
+        accountActions.friendsFrom = {"Discord"}; // to see the text; not linked yet (F-AM-03)
     }
 #endif
     nav.setFriendsOffered(friends != nullptr);
@@ -1432,15 +1456,51 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     hurbex::AccountViewModel welcomeAccount(translator, accountActions); // the same form as in Settings
     // The demo shows the choice too, to look at it: no server answers there.
     if (accountActions.offered && (mode == hurbex::LibraryMode::Demo || !online.baseUrl.empty())) {
-        welcome.offerAccount([&accountActions] { return accountActions.email && !accountActions.email().empty(); });
+        welcome.offerAccount([&accountActions] { return accountActions.email && !accountActions.email().empty(); },
+                             [&welcomeAccount] { return welcomeAccount.settled(); });
     }
     welcome.bind(*context);
     welcomeAccount.bind(*context, "welcome");
-    welcomeAccount.setOnSignedIn([&screens] { // the keyboard leaves the password box, now hidden: Enter continues
-        if (Rml::ElementDocument* page = screens.document(hurbex::Screen::Welcome); page && page->IsVisible()) {
+    // The keyboard leaves the box just used, now hidden: Enter continues, Esc goes back.
+    const auto leaveBox = [&screens] {
+        if (Rml::ElementDocument* page = screens.document(screens.current())) {
             page->Focus();
         }
+    };
+    welcomeAccount.setOnSignedIn(leaveBox);
+    accountPage.setOnNamed(leaveBox);
+    // The keyboard goes to the box of the Hurbex name, only when it is on screen: Enter in a box
+    // nobody sees would choose a name.
+    const auto focusName = [&homeView, &screens, &welcome, &welcomeAccount, &accountPage](hurbex::Screen screen) {
+        return [&homeView, &screens, &welcome, &welcomeAccount, &accountPage, screen] {
+            homeView.later(0.05F, [&screens, &welcome, &welcomeAccount, &accountPage, screen] { // once it is filled
+                const bool shown = screens.current() == screen && (screen == hurbex::Screen::Welcome
+                                                                       ? welcome.accountShown() && welcomeAccount.nameAsked()
+                                                                       : accountPage.nameAsked());
+                Rml::ElementDocument* page = shown ? screens.document(screen) : nullptr;
+                if (auto* box = page != nullptr ? rmlui_dynamic_cast<Rml::ElementFormControlInput*>(page->GetElementById("wanted-name")) : nullptr) {
+                    box->Focus();
+                    const auto end = static_cast<int>(box->GetValue().size());
+                    box->SetSelectionRange(end, end);
+                }
+            });
+        };
+    };
+    welcomeAccount.setOnNameAsked(focusName(hurbex::Screen::Welcome));
+    welcome.setOnAccountShown(focusName(hurbex::Screen::Welcome));
+    accountPage.setOnNameAsked(focusName(hurbex::Screen::Settings));
+    welcomeAccount.setOnNamed([&welcome, leaveBox] {
+        leaveBox();
+        welcome.accountDone();
     });
+#ifdef HURBEX_WITH_SOCIAL
+    if (onlineFriends != nullptr) {
+        onlineFriends->onChanged([&welcomeAccount, &accountPage] { // the Hurbex name came, or the connection
+            welcomeAccount.refreshIdentity();
+            accountPage.refreshIdentity();
+        });
+    }
+#endif
     screens.add(hurbex::Screen::Welcome, context->LoadDocument(screenFile("welcome.rml")));
     welcome.setOnName([&nav, &profilePage] { nav.setProfileInitials(profilePage.initials()); });
     screens.onScreenChanged([&welcome, &welcomeAccount](hurbex::Screen s) {

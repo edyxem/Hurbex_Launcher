@@ -96,7 +96,7 @@ The Version column says when a requirement arrives.
 ### 6.1 First launch
 | ID | Requirement | Version |
 |---|---|---|
-| F-PL-01 | Welcome screen. Its first step offers "Create an account", "Sign in" or "Later", with the same form as Settings > Account; Discord joins them with its login. No name is asked any more: the profile takes the Hurbex name of the account, or stays "Player" until it is changed in the profile. Where accounts do not exist (built without the social module), the step asks for a name, as in v1 | v1 (account v1.1) |
+| F-PL-01 | Welcome screen. Its first step offers "Create an account", "Sign in" or "Later", with the same form as Settings > Account. After an e-mail sign-up it asks for the Hurbex name (one is suggested, kept when nothing is typed) and whether friends see the games being played; an account that already has a name is asked whether to keep it. "Later", or a Hurbex built without accounts, asks for a name kept on the PC, as in v1. Nothing is mandatory | v1 (account v1.1) |
 | F-PL-02 | Automatic scan of the stores and of a chosen games folder, with visible progress | v1 |
 | F-PL-03 | Choice of the executable when a game has several | v1 |
 | F-PL-04 | Generated cover when no information exists online | v1 |

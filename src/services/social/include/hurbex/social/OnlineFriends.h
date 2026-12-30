@@ -54,6 +54,9 @@ public:
     void onTold(std::function<void(const std::string&, const std::string&)> listener) override { told_ = std::move(listener); }
 
     void chooseName(const std::string& name, bool sharing) override;
+    // The same, the answer for the caller only: "", "name_bad", "name_taken", "offline" or
+    // "action_failed". The state already has the new name when `done` is called.
+    void chooseName(const std::string& name, bool sharing, std::function<void(std::string)> done);
     void setSharing(bool on) override;
     void ask(const std::string& name) override;
     void accept(const FriendId& request) override;

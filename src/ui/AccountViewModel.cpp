@@ -1,5 +1,7 @@
 #include "hurbex/ui/AccountViewModel.h"
 
+#include "hurbex/core/FriendsRules.h"
+
 #include <RmlUi/Core/Context.h>
 
 #include <utility>
@@ -26,6 +28,33 @@ bool AccountViewModel::bind(Rml::Context& context, const char* model) {
     ctor.Bind("account_intro", &intro_);
     ctor.Bind("account_sharing", &sharing_);
     ctor.Bind("account_can_share", &canShare_);
+    ctor.Bind("account_name_state", &nameState_);
+    ctor.Bind("account_name", &name_);
+    ctor.Bind("account_name_editing", &nameEditing_);
+    ctor.Bind("account_name_error", &nameError_);
+    ctor.Bind("account_wanted", &wanted_);
+    ctor.Bind("account_wanted_hint", &wantedHint_);
+    ctor.Bind("account_wanted_sharing", &wantedSharing_);
+    ctor.BindEventCallback("account_name_edit", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
+        nameEditing_ = args.empty() || args[0].Get<bool>();
+        wanted_ = nameEditing_ ? name_ : Rml::String();
+        wantedSharing_ = sharing_;
+        nameError_.clear();
+        changed();
+        if (nameEditing_ && onNameAsked_) {
+            onNameAsked_();
+        }
+    });
+    ctor.BindEventCallback("account_name_save", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { saveName(); });
+    ctor.BindEventCallback("account_name_typed", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
+        if (!args.empty() && args[0].Get<bool>()) {
+            saveName();
+        }
+    });
+    ctor.BindEventCallback("account_wanted_toggle_sharing", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+        wantedSharing_ = !wantedSharing_;
+        model_.DirtyVariable("account_wanted_sharing");
+    });
     ctor.BindEventCallback("account_toggle_sharing", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
         if (canShare_ && actions_.setSharing) {
             actions_.setSharing(!sharing_);
@@ -61,16 +90,15 @@ void AccountViewModel::changed() {
         return;
     }
     for (const char* name : {"account_step", "account_email", "account_password", "account_code",
-                             "account_error", "account_notice", "account_signed_in_as", "account_busy", "account_sharing", "account_can_share", "account_intro"}) {
+                             "account_error", "account_notice", "account_signed_in_as", "account_busy", "account_sharing", "account_can_share", "account_intro",
+                             "account_name_state", "account_name", "account_name_editing", "account_name_error", "account_wanted",
+                             "account_wanted_hint", "account_wanted_sharing"}) {
         model_.DirtyVariable(name);
     }
 }
 
 void AccountViewModel::refresh() {
     signedInAs_ = actions_.email ? actions_.email() : std::string();
-    const auto sharing = actions_.sharing ? actions_.sharing() : std::nullopt;
-    canShare_ = sharing.has_value();
-    sharing_ = sharing.value_or(true);
     intro_ = intro();
     password_.clear();
     const bool justSignedIn = !signedInAs_.empty() && step_ != "in";
@@ -83,10 +111,94 @@ void AccountViewModel::refresh() {
     } else if (step_ == "in") {
         step_ = "signin";
     }
+    nameEditing_ = false;
+    wanted_.clear();
+    nameError_.clear();
+    wantedSharing_ = true;
+    refreshIdentity();
     changed();
     if (justSignedIn && onSignedIn_) {
         onSignedIn_();
     }
+}
+
+void AccountViewModel::refreshIdentity() {
+    const auto sharing = actions_.sharing ? actions_.sharing() : std::nullopt;
+    const bool canShare = sharing.has_value();
+    const bool isSharing = sharing.value_or(true);
+    const auto who = step_ == "in" && actions_.identity ? actions_.identity() : AccountIdentity{};
+    const char* state = "";
+    if (step_ == "in") {
+        switch (who.state) {
+        case AccountIdentity::State::Connecting: state = "connecting"; break;
+        case AccountIdentity::State::Offline: state = "offline"; break;
+        case AccountIdentity::State::Needed: state = "needed"; break;
+        case AccountIdentity::State::Chosen: state = "chosen"; break;
+        }
+    }
+    if (state == nameState_ && who.name == name_ && canShare == canShare_ && isSharing == sharing_) {
+        return; // asked every few seconds: nothing is drawn again for the same answer
+    }
+    const bool asked = state == std::string_view("needed") && nameState_ != "needed";
+    if (asked) {
+        wantedHint_ = actions_.suggestName ? actions_.suggestName(false) : std::string();
+    }
+    nameState_ = state;
+    name_ = who.name;
+    canShare_ = canShare;
+    sharing_ = isSharing;
+    changed();
+    if (asked && onNameAsked_) {
+        onNameAsked_();
+    }
+}
+
+// Nothing typed: the suggested name is taken, with other digits as long as somebody has it.
+void AccountViewModel::saveName() {
+    const std::string typed = cleanPlayerName(wanted_);
+    if (busy_ || !actions_.chooseName) {
+        return;
+    }
+    if (nameEditing_ && (typed.empty() || typed == name_)) { // nothing to change
+        nameEditing_ = false;
+        nameError_.clear();
+        changed();
+        return;
+    }
+    const std::string name = typed.empty() ? std::string(wantedHint_) : typed;
+    if (!validPlayerName(name)) {
+        nameError_ = tr_.tr("friends.name_bad");
+        changed();
+        return;
+    }
+    busy_ = true;
+    nameError_.clear();
+    changed();
+    sendName(name, typed.empty(), 4);
+}
+
+void AccountViewModel::sendName(const std::string& name, bool suggested, int triesLeft) {
+    actions_.chooseName(name, wantedSharing_, [this, suggested, triesLeft, number = ++request_](const std::string& error) {
+        if (number != request_) {
+            return;
+        }
+        if (error == "name_taken" && suggested && triesLeft > 0 && actions_.suggestName) {
+            sendName(actions_.suggestName(true), true, triesLeft - 1);
+            return;
+        }
+        busy_ = false;
+        if (error.empty()) {
+            nameEditing_ = false;
+            wanted_.clear();
+        } else {
+            nameError_ = tr_.tr(error == "offline" ? "account.error_offline" : "friends." + error);
+        }
+        refreshIdentity();
+        changed();
+        if (error.empty() && onNamed_) {
+            onNamed_();
+        }
+    });
 }
 
 std::string AccountViewModel::intro() const {

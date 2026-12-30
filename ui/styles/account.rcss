@@ -10,3 +10,10 @@
 .account-notice { margin-top: 14dp; color: #f2f2f2; }
 .account-actions { margin: 20dp 0 14dp 0; }
 .account button.busy { opacity: 0.6; }
+
+/* Signed in (Settings): the Hurbex name, changed in place. */
+.account-name { font-family: Oxanium; font-size: 20dp; font-weight: 600; }
+.account .field.first { margin-top: 0; }
+.account .name-row { align-items: center; gap: 8dp; }
+.account .name-row input.text { width: 240dp; }
+.account .under { margin: 8dp 0 0 0; }

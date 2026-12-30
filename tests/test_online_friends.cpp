@@ -97,6 +97,25 @@ TEST_CASE("Online friends: signed out, nothing is asked; signed in without a nam
     CHECK(s.lastBodyOf("choose_name") == expected);
 }
 
+TEST_CASE("Online friends: a name chosen from the account screens is known at once") {
+    Setup s;
+    s.syncWith(R"({"name":null})");
+    std::vector<std::string> answers;
+    const auto done = [&](const std::string& error) { answers.push_back(error + "|" + s.friends->state().me); };
+    s.answer("choose_name", 200, R"("name_taken")");
+    s.friends->chooseName("aya", true, done);
+    s.run();
+    s.answer("choose_name", 0);
+    s.friends->chooseName("aya", true, done);
+    s.run();
+    s.answer("choose_name", 200, R"("ok")");
+    s.friends->chooseName("aya_k", false, done);
+    s.run();
+    CHECK(answers == std::vector<std::string>{"name_taken|", "offline|", "|aya_k"});
+    CHECK_FALSE(s.friends->state().sharing);
+    CHECK(s.told.empty()); // the answer is for the screen that asked
+}
+
 TEST_CASE("Online friends: the answer becomes the state; the same answer changes nothing") {
     Setup s;
     s.syncWith(world("m1", kHello, 1, R"(,"invites":[{"id":7,"with":"bob","mine":false,"game":"Iron Vale","answer":null,"at":1500000}],

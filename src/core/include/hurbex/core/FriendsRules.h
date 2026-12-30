@@ -40,6 +40,11 @@ inline constexpr std::size_t kMessageMax = 2000;  // letters (supabase: messages
 
 // A Hurbex name (supabase: profiles.username): 3 to 20 small letters, digits, "." and "_".
 [[nodiscard]] bool validPlayerName(std::string_view name);
+// What the player typed, without the spaces around it and in small letters.
+[[nodiscard]] std::string cleanPlayerName(std::string_view typed);
+// A valid Hurbex name made from any name ("Élidjé K." -> "elidje_k."), or from `fallback` when
+// too little is left of it. `digits` (1 to 9999) go at the end; 0: none.
+[[nodiscard]] std::string suggestedPlayerName(std::string_view name, std::string_view fallback, unsigned digits);
 
 // The invitation link (F-AM-17): the address of a page of the website, with the player's code
 // after "#" (what follows it stays in the browser: the website never receives it).

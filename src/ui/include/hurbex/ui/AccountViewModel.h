@@ -21,6 +21,13 @@ class Context;
 
 namespace hurbex {
 
+// The Hurbex name of the signed-in player: what their friends know them by.
+struct AccountIdentity {
+    enum class State { Connecting, Offline, Needed, Chosen };
+    State state = State::Connecting;
+    std::string name; // Chosen only
+};
+
 struct AccountActions {
     // Called on the UI thread, once: "" = done, otherwise the end of a text's key
     // ("wrong_credentials" -> "account.error_wrong_credentials").
@@ -35,6 +42,12 @@ struct AccountActions {
     std::function<void(const std::string& email, Done)> askReset;
     std::function<void(const std::string& email, const std::string& code, const std::string& password, Done)> resetPassword;
     std::function<void()> signOut;
+    std::function<AccountIdentity()> identity;
+    // `error`: "", "name_bad", "name_taken" ("friends.name_taken") or "offline".
+    std::function<void(const std::string& name, bool sharing, Done)> chooseName;
+    // A name to start from (the one of the local profile, or an invented one), with digits at the
+    // end when `another` is true: the first one was taken.
+    std::function<std::string(bool another)> suggestName;
     // "Show my friends what I play": nothing while the server did not say (no name chosen yet…).
     std::function<std::optional<bool>()> sharing;
     std::function<void(bool)> setSharing;
@@ -57,6 +70,15 @@ public:
     void showSignUp();
     // Called when the player has just signed in with this form.
     void setOnSignedIn(std::function<void()> signedIn) { onSignedIn_ = std::move(signedIn); }
+    // Called when the player has just chosen or changed their Hurbex name here.
+    void setOnNamed(std::function<void()> named) { onNamed_ = std::move(named); }
+    // Called when the box of the Hurbex name appears: the keyboard goes there.
+    void setOnNameAsked(std::function<void()> asked) { onNameAsked_ = std::move(asked); }
+    // Something moved online (the name came, the connection is back): only that part is read again.
+    void refreshIdentity();
+    [[nodiscard]] bool nameAsked() const { return nameState_ == "needed" || nameEditing_; }
+    // Signed in, and nothing is being asked: the name is known, or cannot be asked now.
+    [[nodiscard]] bool settled() const { return step_ == "in" && !nameEditing_ && (nameState_ == "chosen" || nameState_ == "offline"); }
 
 private:
     void go(const Rml::String& step);
@@ -65,12 +87,14 @@ private:
     // Runs one request: the buttons wait for its answer, an answer that comes after the player
     // left that step is ignored.
     void run(std::function<void(AccountActions::Done)> request, std::function<void()> onSuccess);
+    void saveName();
+    void sendName(const std::string& name, bool suggested, int triesLeft);
     void changed();
     [[nodiscard]] std::string intro() const;
 
     const Translator& tr_;
     AccountActions actions_;
-    std::function<void()> onSignedIn_;
+    std::function<void()> onSignedIn_, onNamed_, onNameAsked_;
     Rml::DataModelHandle model_;
 
     // "signin", "signup", "code" (after signup), "forgot", "reset" (code + new password), "in".
@@ -78,6 +102,9 @@ private:
     Rml::String email_, password_, code_, error_, notice_, signedInAs_, intro_;
     bool busy_ = false;
     bool sharing_ = true, canShare_ = false;
+    // The Hurbex name: "connecting", "offline", "needed" or "chosen"; nothing when signed out.
+    Rml::String nameState_, name_, wanted_, wantedHint_, nameError_;
+    bool nameEditing_ = false, wantedSharing_ = true;
     int request_ = 0; // the number of the request waited for
 };
 

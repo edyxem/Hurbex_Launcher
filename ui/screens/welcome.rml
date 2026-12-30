@@ -9,7 +9,7 @@
 </head>
 <!-- Welcome / first launch (mockup screen Bienvenue). Data: WelcomeViewModel ("welcome") and,
      for the account, AccountViewModel in the same model. Without the social module, or without an
-     online project, step 2 asks for a name instead. -->
+     online project, step 2 only asks for a name. -->
 <body data-model="welcome" data-event-keydown="key(ev.key_identifier)">
     <div id="glow"></div>
     <div id="glow-shade"></div>
@@ -18,6 +18,7 @@
         <span class="dot" data-class-on="step >= 3"></span><span class="dot" data-class-on="step >= 4"></span>
     </div>
 
+    <div id="stage">
     <div class="panel rise" data-if="step == 1">
         <div class="logo"></div>
         <div class="title headline">welcome.headline</div>
@@ -25,43 +26,76 @@
         <button data-event-click="next()"><span>welcome.start</span><span class="icon i-arrow-right-dark"></span></button>
     </div>
 
-    <!-- Step 2: an account, or later. -->
-    <div class="panel rise" data-if="step == 2 && account_offered && !account_form && account_step != 'in'">
+    <!-- Step 2, first page: an account, or later. -->
+    <div class="panel rise" data-if="step == 2 && account_offered && !account_form && !account_later && account_step != 'in'">
         <div class="label">welcome.step_name</div>
         <div class="title headline">welcome.account_title</div>
         <div class="muted text">account_offer.text</div>
         <div class="ways">
-            <button data-event-click="account_go_step('signup'); account_form = true">account.signup</button>
-            <span class="button ghost" data-event-click="account_go_step('signin'); account_form = true">account.signin</span>
+            <button data-event-click="account_go_step('signup'); show_form()"><span class="icon i-mail-dark"></span><span>account.signup</span></button>
+            <span class="button ghost" data-event-click="account_go_step('signin'); show_form()"><span>account.signin</span></span>
         </div>
-        <div class="links">
+        <div class="foot">
             <span data-event-click="back()">welcome.back</span>
-            <span data-event-click="next()">account_offer.later</span>
+            <span data-event-click="later()">account_offer.later</span>
         </div>
     </div>
-    <div class="panel tall rise" data-if="step == 2 && account_offered && account_form && account_step != 'in'">
+    <!-- …its form… -->
+    <div class="panel rise" data-if="step == 2 && account_offered && account_form && account_step != 'in'">
         <div class="label">welcome.step_name</div>
         <template src="account_form"/>
-        <div class="links">
+        <div class="foot">
             <span data-event-click="back()">welcome.back</span>
-            <span data-event-click="next()">account_offer.later</span>
+            <span data-event-click="later()">account_offer.later</span>
         </div>
     </div>
-    <div class="panel rise" data-if="step == 2 && account_offered && account_step == 'in'">
+    <!-- …signed in: the Hurbex name. Just created, or "Change": it is asked… -->
+    <div class="panel rise" data-if="step == 2 && account_step == 'in' && (account_name_state == 'needed' || account_name_editing)">
+        <div class="label">welcome.step_name</div>
+        <div class="title headline">account.name_title</div>
+        <div class="muted text">account.name_text</div>
+        <input id="wanted-name" type="text" class="text" maxlength="20" data-attr-placeholder="account_wanted_hint" data-value="account_wanted"
+               data-event-change="account_name_typed(ev.linebreak)"/>
+        <div class="account-error" data-if="account_name_error != ''">{{ account_name_error }}</div>
+        <div class="muted small" data-if="account_name_error == ''">friends.name_bad</div>
+        <div class="toggle-row" data-event-click="account_wanted_toggle_sharing()">
+            <span class="switch" data-class-on="account_wanted_sharing"><span class="knob"></span></span>
+            <span>friends.sharing</span>
+        </div>
+        <div class="actions">
+            <span class="button ghost" data-if="!account_name_editing" data-event-click="back()">welcome.back</span>
+            <span class="button ghost" data-if="account_name_editing" data-event-click="account_name_edit(false)">account.name_cancel</span>
+            <button data-class-busy="account_busy" data-event-click="account_name_save()">welcome.next</button>
+        </div>
+    </div>
+    <!-- …an account that has one already keeps it, or changes it… -->
+    <div class="panel rise" data-if="step == 2 && account_step == 'in' && account_name_state == 'chosen' && !account_name_editing">
+        <div class="label">welcome.step_name</div>
+        <div class="title headline"><span>welcome.back_again</span> {{ account_name }}</div>
+        <div class="muted text">welcome.keep_name</div>
+        <div class="ways">
+            <button data-event-click="next()"><span>welcome.keep_button</span></button>
+            <span class="button ghost" data-event-click="account_name_edit()"><span>welcome.change_name</span></span>
+        </div>
+        <div class="foot"><span data-event-click="back()">welcome.back</span></div>
+    </div>
+    <!-- …and without an answer of the server, the Friends page asks it later. -->
+    <div class="panel rise" data-if="step == 2 && account_step == 'in' && (account_name_state == 'connecting' || account_name_state == 'offline')">
         <div class="label">welcome.step_name</div>
         <div class="title headline">welcome.account_done</div>
-        <div class="box"><span class="icon i-check"></span>{{ account_signed_in_as }}</div>
-        <div class="muted text">welcome.account_done_help</div>
+        <div class="muted text" data-if="account_name_state == 'connecting'">account.working</div>
+        <div class="muted text" data-if="account_name_state == 'offline'">welcome.name_offline</div>
         <div class="actions">
             <span class="button ghost" data-event-click="back()">welcome.back</span>
-            <button data-event-click="next()">welcome.next</button>
+            <button data-if="account_name_state == 'offline'" data-event-click="next()">welcome.next</button>
         </div>
     </div>
-    <div class="panel rise" data-if="step == 2 && !account_offered">
+    <!-- "Later", or a Hurbex without accounts: only a name, kept on this PC. -->
+    <div class="panel rise" data-if="step == 2 && (account_later || !account_offered)">
         <div class="label">welcome.step_name</div>
         <div class="title headline">welcome.name_question</div>
-        <input type="text" class="text" data-value="name" data-event-change="name_changed(ev.value)"/>
-        <div class="muted small">welcome.name_help</div>
+        <div class="muted text">welcome.name_help</div>
+        <input type="text" class="text" maxlength="40" data-attr-placeholder="name_hint" data-value="name" data-event-change="name_changed(ev.value)"/>
         <div class="actions">
             <span class="button ghost" data-event-click="back()">welcome.back</span>
             <button data-event-click="next()">welcome.next</button>
@@ -100,6 +134,7 @@
             <span class="button ghost" data-event-click="back()">welcome.back</span>
             <button data-event-click="next()">welcome.finish</button>
         </div>
+    </div>
     </div>
 </body>
 </rml>

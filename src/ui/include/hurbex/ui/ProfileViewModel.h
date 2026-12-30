@@ -42,7 +42,8 @@ struct ActivityVM {
 class ProfileViewModel {
 public:
     static constexpr const char* kNameSetting = "profile.name";
-    // The Hurbex name of the account becomes the name of the profile, when none was chosen here.
+    // The Hurbex name of the account becomes the name of the profile, and follows it when it
+    // changes, unless the player chose another one here.
     void nameFromAccount(const std::string& name);
 
     ProfileViewModel(IStorage& storage, LibraryService& library, INavigator& navigator, const Translator& tr);
