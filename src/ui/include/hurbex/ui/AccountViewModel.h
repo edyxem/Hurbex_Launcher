@@ -5,6 +5,7 @@
 // It knows nothing of the server: src/app plugs the actions on social/AccountService. Without the
 // social module (HURBEX_WITH_SOCIAL=OFF) `offered` is false and the section does not exist.
 
+#include "hurbex/core/Friends.h"
 #include "hurbex/ui/Translator.h"
 
 #include <RmlUi/Core/DataModelHandle.h>
@@ -55,6 +56,10 @@ struct AccountActions {
     // "Show my friends what I play": nothing while the server did not say (no name chosen yet…).
     std::function<std::optional<bool>()> sharing;
     std::function<void(bool)> setSharing;
+    // "What your friends see": the library and the figures, public (friends only) or private. Known
+    // at the same time as `sharing`. `error`: "", "offline" or "action_failed" (nothing changed).
+    std::function<ShownToFriends()> shown;
+    std::function<void(ShownToFriends, Done)> setShown;
     // Where friends already on Hurbex can be found ("Discord", "Steam"…, F-AM-03): named in the
     // introduction of the form. Only the ones that work: nothing is promised otherwise.
     std::vector<std::string> friendsFrom;
@@ -93,6 +98,7 @@ private:
     // left that step is ignored.
     void run(std::function<void(AccountActions::Done)> request, std::function<void()> onSuccess);
     void saveName();
+    void show(ShownToFriends wanted);
     void sendName(const std::string& name, bool suggested, int triesLeft);
     void changed();
     [[nodiscard]] std::string intro() const;
@@ -108,6 +114,8 @@ private:
     Rml::String email_, password_, code_, error_, notice_, signedInAs_, intro_;
     bool busy_ = false;
     bool sharing_ = true, canShare_ = false;
+    ShownToFriends shown_;
+    Rml::String shownError_; // why the last change of `shown_` did not happen
     // The Hurbex name: "connecting", "offline", "needed" or "chosen"; nothing when signed out.
     Rml::String nameState_, name_, wanted_, wantedHint_, nameError_;
     bool nameEditing_ = false, wantedSharing_ = true;

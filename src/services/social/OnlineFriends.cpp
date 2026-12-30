@@ -279,6 +279,8 @@ void OnlineFriends::answered(const HttpResponse& response, const std::string& ac
         s.link = FriendsLink::Ready;
         s.me = textOf(root, "name");
         s.sharing = yyjson_get_bool(yyjson_obj_get(root, "sharing"));
+        s.shown = {.library = yyjson_get_bool(yyjson_obj_get(root, "library_shown")),
+                   .figures = yyjson_get_bool(yyjson_obj_get(root, "figures_shown"))};
         if (yyjson_is_str(yyjson_obj_get(root, "photo"))) {
             s.myPhoto = textOf(root, "photo");
         }
@@ -287,9 +289,13 @@ void OnlineFriends::answered(const HttpResponse& response, const std::string& ac
             Friend f{.id = textOf(v, "id"), .name = textOf(v, "name"), .online = yyjson_get_bool(yyjson_obj_get(v, "online")),
                      .playing = textOf(v, "playing"), .since = timeOf(v, "since"), .lastSeen = timeOf(v, "last_seen"),
                      .unread = static_cast<int>(numberOf(v, "unread")), .byLink = yyjson_get_bool(yyjson_obj_get(v, "by_link")),
-                     .photo = textOf(v, "photo")};
+                     .photo = textOf(v, "photo"), .library = textOf(v, "library")};
+            if (yyjson_val* n = yyjson_obj_get(v, "figures"); yyjson_is_obj(n)) {
+                f.figures = FriendFigures{.level = static_cast<int>(numberOf(n, "level")), .hours = static_cast<int>(numberOf(n, "hours")),
+                                          .badges = static_cast<int>(numberOf(n, "badges"))};
+            }
             if (!f.playing.empty()) {
-                f.games.push_back({.name = f.playing}); // the only game of theirs that is known
+                f.games.push_back({.name = f.playing}); // their library, if they show it, comes with askLibrary()
             }
             someoneNew = someoneNew || (!mark_.empty() && std::ranges::find(server_.friends, f.id, &Friend::id) == server_.friends.end());
             s.friends.push_back(std::move(f));
@@ -350,6 +356,11 @@ void OnlineFriends::answered(const HttpResponse& response, const std::string& ac
             }
         });
         mark_ = textOf(root, "mark");
+        // Private again, or no longer a friend: their games are forgotten here too.
+        std::erase_if(libraries_, [&s](const auto& one) {
+            const auto f = std::ranges::find(s.friends, one.first, &Friend::id);
+            return f == s.friends.end() || f->library.empty();
+        });
         server_ = std::move(s);
         if (someoneNew) {
             lastMessage_ = 0;
@@ -359,6 +370,7 @@ void OnlineFriends::answered(const HttpResponse& response, const std::string& ac
     }
     flush();
     tellPlaying();
+    tellMine();
     lookInvitation();
     wake(pace_ ? pace_() : kUsualPace);
     if (askAgain_) {
@@ -372,6 +384,13 @@ void OnlineFriends::rebuild() {
     FriendsState s = server_;
     std::int64_t echoId = 0;
     for (Friend& f : s.friends) {
+        if (const auto it = libraries_.find(f.id); it != libraries_.end() && !it->second.hash.empty()) {
+            f.gamesKnown = true;
+            f.games.clear();
+            for (const auto& name : it->second.games) {
+                f.games.push_back({.name = name});
+            }
+        }
         const auto& texts = texts_[f.id];
         f.messages.insert(f.messages.end(), texts.begin(), texts.end());
         inOrder(f.messages);
@@ -444,6 +463,9 @@ void OnlineFriends::forget() {
     mark_.clear();
     lastMessage_ = lastGroupMessage_ = 0;
     serverPlaying_.reset();
+    libraries_.clear();
+    sentGames_.reset();
+    sentFigures_.reset();
     failures_ = 0;
     invitation_ = {.code = invitation_.code, .id = {}, .name = {}}; // a link opened before the sign-in waits for it
 }
@@ -512,7 +534,94 @@ void OnlineFriends::askPhotos(const std::vector<FriendId>& who, std::function<vo
 void OnlineFriends::setSharing(bool on) {
     server_.sharing = on; // at once: a game that starts now must not be told
     rebuild();
-    act("set_sharing", Json().yes("sharing", on).str());
+    call("set_sharing", Json().yes("sharing", on).str(), [this, on, account = account_](const HttpResponse& r) {
+        if (!good(r) && account == account_) {
+            server_.sharing = !on; // the screen must say what is true
+            rebuild();
+            tell(passing(r) ? "action_offline" : "action_failed");
+        }
+        sync();
+    });
+}
+
+// ---------- What the friends may see of the player, and the player of them ----------
+
+void OnlineFriends::setMine(std::function<std::vector<std::string>()> games, std::function<FriendFigures()> figures) {
+    myGames_ = std::move(games);
+    myFigures_ = std::move(figures);
+}
+
+void OnlineFriends::setShown(ShownToFriends shown, std::function<void(std::string)> done) {
+    const ShownToFriends before = server_.shown;
+    server_.shown = shown;
+    rebuild();
+    call("set_shown", Json().yes("library", shown.library).yes("figures", shown.figures).str(),
+         [this, before, account = account_, done = std::move(done)](const HttpResponse& r) {
+        if (account == account_) {
+            sentGames_.reset(); // what left before this answer may have been refused
+            sentFigures_.reset();
+            if (!good(r)) {
+                server_.shown = before;
+                rebuild();
+            }
+            sync(); // its answer sends what is now shown
+        }
+        done(good(r) ? "" : passing(r) ? "offline" : "action_failed");
+    });
+}
+
+void OnlineFriends::tellMine() {
+    if (!server_.shown.library) {
+        sentGames_.reset();
+    } else if (myGames_) {
+        if (std::string games = libraryText(myGames_()); sentGames_ != games) {
+            call("set_library", Json().text("games", games).str(), [this](const HttpResponse& r) {
+                if (!good(r)) {
+                    sentGames_.reset(); // sent again after the next answer
+                }
+            }, true);
+            sentGames_ = std::move(games);
+        }
+    }
+    if (!server_.shown.figures) {
+        sentFigures_.reset();
+    } else if (myFigures_) {
+        if (const FriendFigures mine = myFigures_(); sentFigures_ != mine) {
+            sentFigures_ = mine;
+            call("set_figures", Json().number("level", mine.level).number("hours", mine.hours).number("badges", mine.badges).str(),
+                 [this](const HttpResponse& r) {
+                if (!good(r)) {
+                    sentFigures_.reset();
+                }
+            }, true);
+        }
+    }
+}
+
+void OnlineFriends::askLibrary(const FriendId& who) {
+    const auto f = std::ranges::find(server_.friends, who, &Friend::id);
+    if (f == server_.friends.end() || f->library.empty()) {
+        return; // private
+    }
+    Library& known = libraries_[who];
+    if (known.asking || known.hash == f->library) {
+        return;
+    }
+    known.asking = true;
+    call("get_library", Json().text("player", who).str(), [this, who, hash = f->library](const HttpResponse& r) {
+        const auto it = libraries_.find(who);
+        if (it == libraries_.end()) {
+            return; // private again meanwhile, or signed out
+        }
+        it->second.asking = false;
+        const Doc doc = good(r) ? parse(r.body) : nullptr;
+        const char* games = doc ? yyjson_get_str(yyjson_doc_get_root(doc.get())) : nullptr;
+        if (games != nullptr) {
+            it->second.hash = hash;
+            it->second.games = libraryNames(games);
+            rebuild();
+        }
+    }, true);
 }
 
 void OnlineFriends::setPlaying(const std::string& game, Clock::time_point since) {

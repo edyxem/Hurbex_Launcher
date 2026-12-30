@@ -1,7 +1,9 @@
 #include "hurbex/core/FriendsRules.h"
 
 #include <algorithm>
+#include <map>
 #include <string>
+#include <utility>
 
 namespace hurbex {
 namespace {
@@ -30,6 +32,8 @@ std::string plainName(std::string_view name) {
 constexpr std::string_view kInvitePage = "hurbex.games/invitation#";
 constexpr std::string_view kInviteApp = "hurbex://invite/";
 constexpr std::size_t kInviteCode = 16; // letters (supabase: invite_links.code)
+constexpr std::size_t kGameNameBytes = 200, kLibraryBytes = 131072; // supabase: shared_profiles.games
+constexpr std::size_t kLibraryGames = 5000; // more is not a library: the rest is not read
 
 } // namespace
 
@@ -52,22 +56,56 @@ std::string inviteCodeIn(std::string_view text) {
 }
 
 bool sameGame(std::string_view a, std::string_view b) {
-    if (a.empty() || b.empty()) {
-        return false;
+    return !a.empty() && !b.empty() && (a == b || gameKey(a) == gameKey(b));
+}
+
+std::string gameKey(std::string_view name) {
+    std::string plain = plainName(name);
+    return plain.empty() ? std::string(name) : plain; // nothing but signs: the name as it is
+}
+
+std::string libraryText(const std::vector<std::string>& names) {
+    std::map<std::string, std::string> games; // by key: each one once, sorted
+    for (std::string name : names) {
+        std::ranges::replace_if(name, [](char c) { return static_cast<unsigned char>(c) < 0x20U; }, ' ');
+        if (name.size() > kGameNameBytes) {
+            std::size_t end = kGameNameBytes;
+            while (end > 0 && (static_cast<unsigned char>(name[end]) & 0xC0U) == 0x80U) {
+                --end; // never in the middle of a letter
+            }
+            name.resize(end);
+        }
+        if (name.find_first_not_of(' ') != std::string::npos) {
+            games.try_emplace(gameKey(name), std::move(name));
+        }
     }
-    if (a == b) {
-        return true;
+    std::string text;
+    for (const auto& [key, name] : games) {
+        if (text.size() + name.size() + 1 > kLibraryBytes) {
+            break;
+        }
+        text += (text.empty() ? "" : "\n") + name;
     }
-    const std::string plain = plainName(a);
-    return !plain.empty() && plain == plainName(b);
+    return text;
+}
+
+std::vector<std::string> libraryNames(std::string_view text) {
+    std::vector<std::string> names;
+    while (!text.empty() && names.size() < kLibraryGames) {
+        const auto end = std::min(text.find('\n'), text.size());
+        if (end > 0) {
+            names.emplace_back(text.substr(0, end));
+        }
+        text.remove_prefix(std::min(end + 1, text.size()));
+    }
+    return names;
 }
 
 bool canPlayTogether(const Friend& with, std::string_view game, PlayMode known) {
     if (known != PlayMode::Unknown) {
         return known == PlayMode::Multiplayer;
     }
-    const auto it = std::ranges::find_if(with.games, [&](const FriendGame& g) { return sameGame(g.name, game); });
-    return it == with.games.end() || it->mode != PlayMode::Solo;
+    return std::ranges::none_of(with.games, [&](const FriendGame& g) { return g.mode == PlayMode::Solo && sameGame(g.name, game); });
 }
 
 bool canPlayInGroup(const FriendsState& state, std::string_view game, PlayMode known) {

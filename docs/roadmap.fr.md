@@ -99,7 +99,7 @@ ciblés : chemins avec accents, espaces, caractères non latins, disques réseau
 
 Connexion avec Discord ou avec un e-mail et un mot de passe, profil en ligne avec une photo
 facultative, amis (dont les amis Discord si Discord accepte), retirer ou bloquer un joueur, présence « Joue à », chat, invitations, parties
-prévues, comptes de boutique liés, wishlist avec la meilleure offre légale, vue Étagère, lien de
+prévues, bibliothèque d'un ami quand il la rend publique (F-AM-18), comptes de boutique liés, wishlist avec la meilleure offre légale, vue Étagère, lien de
 profil public, suppression du compte. Tout le local continue de marcher si le serveur est coupé.
 Une politique de confidentialité est publiée avant.
 

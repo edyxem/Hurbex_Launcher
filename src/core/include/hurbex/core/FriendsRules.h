@@ -19,6 +19,13 @@ namespace hurbex {
 // Same game? The stores do not all write a name alike: capitals, spaces and signs are ignored
 // ("Tom Clancy's Ghost" = "TOM CLANCY’S GHOST™").
 [[nodiscard]] bool sameGame(std::string_view a, std::string_view b);
+// What the names of one game have in common ("tomclancysghost"): to look for a game among many.
+[[nodiscard]] std::string gameKey(std::string_view name);
+
+// The library a player shows to their friends (F-AM-18), as it travels: one name per line, each
+// game once, in alphabetical order. The caller leaves the hidden games out.
+[[nodiscard]] std::string libraryText(const std::vector<std::string>& names);
+[[nodiscard]] std::vector<std::string> libraryNames(std::string_view text);
 
 // Can this game be played with this friend: not when it is known to be a solo game. `known`: what
 // the player's own library says of it (the store, IGDB); when it says nothing, the friend's list.

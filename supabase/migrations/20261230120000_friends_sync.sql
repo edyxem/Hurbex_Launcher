@@ -87,11 +87,12 @@ begin
                coalesce(r.last_message, 0) as last_message, coalesce(r.last_invite, 0) as last_invite,
                -- Came through this player's link, not long ago: their Hurbex tells them.
                f.by_link and f.requester = me and f.created_at > now() - interval '30 days' as by_link,
-               ph.hash as photo
+               ph.hash as photo, sh.hash as library, sh.level, sh.hours, sh.badges
         from public.friendships f
         join public.profiles p on p.id = case when f.requester = me then f.addressee else f.requester end
         left join public.presence s on s.user_id = p.id
         left join public.photos ph on ph.user_id = p.id
+        left join public.shared_profiles sh on sh.user_id = p.id
         left join public.chat_reads r on r.user_id = me and r.friend = p.id
         where f.status = 'accepted' and me in (f.requester, f.addressee)
     ), chat as (
@@ -121,6 +122,8 @@ begin
     select jsonb_build_object(
         'name', my_name,
         'sharing', private.shares_playing(me),
+        'library_shown', coalesce((select library_shown from public.shared_profiles where user_id = me), false),
+        'figures_shown', coalesce((select figures_shown from public.shared_profiles where user_id = me), false),
         'photo', (select hash from public.photos where user_id = me), -- null: never chosen; '': taken away
         'playing', (select game_name from public.presence where user_id = me),
         'friends', (select coalesce(jsonb_agg(jsonb_build_object(
@@ -128,6 +131,8 @@ begin
                 'playing', case when f.online then f.game_name end,
                 'since', case when f.online then private.millis(f.since) end,
                 'last_seen', case when not f.online then private.millis(f.updated_at) end, 'by_link', f.by_link, 'photo', f.photo,
+                'library', f.library, -- the fingerprint of their games; null: private
+                'figures', case when f.level is not null then jsonb_build_object('level', f.level, 'hours', f.hours, 'badges', f.badges) end,
                 'unread', (select count(*) from (select 1 from public.messages x
                                where x.sender = f.id and x.recipient = me and x.id > f.last_message limit 99) u)
                         + (select count(*) from public.invites x

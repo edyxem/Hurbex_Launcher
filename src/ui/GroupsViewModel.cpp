@@ -9,6 +9,7 @@
 #include <RmlUi/Core/Input.h>
 
 #include <algorithm>
+#include <map>
 #include <utility>
 
 namespace hurbex {
@@ -21,6 +22,7 @@ template <typename VM> void setRound(VM& p, FriendsKit::Round round) {
 }
 
 constexpr std::size_t kFriendsListed = 20; // friends drawn at once: the search finds the others
+constexpr std::size_t kCommonListed = 8;   // games in common: the ones most members have
 constexpr std::size_t kGamesListed = 5;    // the same for the games to invite to
 constexpr std::size_t kSearchFrom = 6;     // a search box to add somebody, from 7 friends
 
@@ -319,6 +321,9 @@ void GroupsViewModel::refresh() {
     if (creating_) {
         refreshForm();
     } else if (const FriendGroup* g = current()) {
+        for (const GroupMember& m : g->members) {
+            friends_.askLibrary(m.id); // refresh() comes again with their games
+        }
         const auto now = Clock::now();
         refreshGroup(*g, now);
         refreshLines(*g, now);
@@ -372,6 +377,9 @@ void GroupsViewModel::refreshForm() {
             continue;
         }
         for (const FriendGame& game : f.games) {
+            if (gamePicks_.size() >= kCommonListed) {
+                break; // the search finds the others
+            }
             const bool shown = std::ranges::any_of(gamePicks_, [&](const GroupPersonVM& p) { return sameGame(p.name, game.name); });
             if (!shown && trimmed(gameSearch_).empty() && kit_.myGame(game.name) &&
                 canPlayInGroup(friends_.state(), game.name, kit_.myMode(game.name))) {
@@ -467,8 +475,10 @@ void GroupsViewModel::refreshGroup(const FriendGroup& g, TimePoint now) {
         std::vector<std::string> owners;
     };
     std::vector<Shared> shared;
-    if (!g.game.empty()) {
+    std::map<std::string, std::size_t> places; // gameKey -> place in `shared`
+    if (!g.game.empty() && kit_.myGame(g.game)) { // not on this PC, or hidden by the player: left out
         shared.push_back({g.game, {}});
+        places.emplace(gameKey(g.game), 0);
     }
     for (const GroupMember& m : g.members) {
         const Friend* f = friendOf(m.id);
@@ -476,19 +486,22 @@ void GroupsViewModel::refreshGroup(const FriendGroup& g, TimePoint now) {
             continue;
         }
         for (const FriendGame& game : f->games) {
-            const auto it = std::ranges::find_if(shared, [&](const Shared& s) { return sameGame(s.name, game.name); });
-            if (it != shared.end()) {
-                it->owners.push_back(f->name);
-            } else {
-                shared.push_back({game.name, {f->name}});
+            if (!kit_.myGame(game.name)) {
+                continue;
             }
+            const auto [it, added] = places.try_emplace(gameKey(game.name), shared.size());
+            if (added) {
+                shared.push_back({game.name, {}});
+            }
+            shared[it->second].owners.push_back(f->name);
         }
     }
+    const std::size_t inCommon = shared.size();
+    std::stable_sort(shared.begin() + (g.game.empty() || shared.empty() || !sameGame(shared[0].name, g.game) ? 0 : 1), shared.end(),
+                     [](const Shared& a, const Shared& b) { return a.owners.size() > b.owners.size(); });
+    shared.resize(std::min(shared.size(), kCommonListed));
     games_.clear();
     for (const Shared& s : shared) {
-        if (!kit_.myGame(s.name)) {
-            continue; // not on this PC (or hidden by the player)
-        }
         const bool together = canPlayInGroup(friends_.state(), s.name, kit_.myMode(s.name));
         std::string sub = s.owners.empty()                    ? kit_.text("group_only_you")
                           : s.owners.size() == g.members.size() ? kit_.text("group_everyone")
@@ -499,10 +512,10 @@ void GroupsViewModel::refreshGroup(const FriendGroup& g, TimePoint now) {
         games_.push_back({s.name, sub, kit_.artOf(s.name), together});
     }
     const bool gamesKnown = std::ranges::any_of(friends_.state().friends, [&g](const Friend& f) {
-        return !f.games.empty() && std::ranges::find(g.members, f.id, &GroupMember::id) != g.members.end();
+        return f.gamesKnown && std::ranges::find(g.members, f.id, &GroupMember::id) != g.members.end();
     });
     noCommon_ = gamesKnown ? kit_.text("no_common") : std::string(); // nothing known: say nothing
-    gamesLabel_ = kit_.text("common") + " · " + std::to_string(games_.size());
+    gamesLabel_ = kit_.text("common") + " · " + std::to_string(inCommon);
     refreshMyGames(kGamesListed, [&](const std::string& name) {
         return std::ranges::any_of(games_, [&](const GroupGameVM& game) { return sameGame(game.name, name); });
     });

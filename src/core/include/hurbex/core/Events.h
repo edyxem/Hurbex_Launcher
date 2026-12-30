@@ -21,6 +21,11 @@ struct JeuRetire {         // un jeu a été désinstallé
     GameId game;
 };
 
+struct JeuMasque {          // the player hid a game, or shows it again: friends must know at once
+    GameId game;
+    bool hidden = false;
+};
+
 struct MiseAJourRequise {  // la plateforme indique qu'une mise à jour est requise
     GameId game;
 };

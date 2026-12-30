@@ -252,9 +252,29 @@
                         <div class="grow"><div>{{ account_signed_in_as }}</div><div class="muted small">account.signed_in_help</div></div>
                         <span class="button ghost" data-event-click="account_sign_out()">account.signout</span>
                     </div>
-                    <div class="switch-row" data-if="account_can_share" data-event-click="account_toggle_sharing()">
-                        <div class="grow"><div>friends.sharing</div><div class="muted small">friends.sharing_help</div></div>
-                        <span class="switch" data-class-on="account_sharing"><span class="knob"></span></span>
+                    <div data-if="account_can_share">
+                        <div class="label">account.shown_title</div>
+                        <div class="switch-row" data-event-click="account_toggle_sharing()">
+                            <div class="grow"><div>friends.sharing</div><div class="muted small">friends.sharing_help</div></div>
+                            <span class="switch" data-class-on="account_sharing"><span class="knob"></span></span>
+                        </div>
+                        <!-- F-AM-18: each one private or public; public = the friends, nobody else. -->
+                        <div class="choice-row">
+                            <div class="grow"><div>account.shown_library</div><div class="muted small">account.shown_library_help</div></div>
+                            <div class="segmented">
+                                <span data-class-active="!account_library_shown" data-event-click="account_show_library(false)">account.shown_private</span>
+                                <span data-class-active="account_library_shown" data-event-click="account_show_library(true)">account.shown_public</span>
+                            </div>
+                        </div>
+                        <div class="choice-row">
+                            <div class="grow"><div>account.shown_figures</div><div class="muted small">account.shown_figures_help</div></div>
+                            <div class="segmented">
+                                <span data-class-active="!account_figures_shown" data-event-click="account_show_figures(false)">account.shown_private</span>
+                                <span data-class-active="account_figures_shown" data-event-click="account_show_figures(true)">account.shown_public</span>
+                            </div>
+                        </div>
+                        <div class="muted small under">account.shown_help</div>
+                        <div class="account-error" data-if="account_shown_error != ''">{{ account_shown_error }}</div>
                     </div>
                 </div>
                 <template src="account_form"/>

@@ -43,6 +43,10 @@ public:
     // accepted or declined like the others.
     virtual void openInviteLink(const std::string& code) = 0;
 
+    // Brings the games this friend shows into state(), when they are not there yet or changed.
+    // To call each time they are about to be shown: it does nothing most of the time.
+    virtual void askLibrary(const FriendId& who) = 0;
+
     // Conversation.
     virtual void send(const FriendId& to, const std::string& text) = 0;
     virtual void markRead(const FriendId& from) = 0;

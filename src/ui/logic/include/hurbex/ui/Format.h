@@ -24,6 +24,8 @@ struct Units {
 [[nodiscard]] std::string formatDuration(std::chrono::seconds duration, const Units& units);
 // Whole hours played: "78".
 [[nodiscard]] std::string formatHours(std::chrono::seconds duration);
+// Thousands separated like the mockup: "1 440" (fr) / "1,440" (en). Not for negative numbers.
+[[nodiscard]] std::string grouped(long long value, bool french);
 // 19/11/2026 21:05 (fr) or 2026-11-19 21:05 (en), in local time.
 [[nodiscard]] std::string formatDateTime(std::chrono::system_clock::time_point when, std::string_view locale);
 // 38,4 Go (fr) / 38.4 GB (en); 820 Mo / 820 MB below one gigabyte.

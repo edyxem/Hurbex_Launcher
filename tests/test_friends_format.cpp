@@ -1,4 +1,5 @@
 // Tests of the small texts and rules of the Friends screen (src/ui/logic/FriendsFormat.cpp).
+#include "hurbex/ui/Format.h"
 #include "hurbex/ui/FriendsFormat.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -166,4 +167,12 @@ TEST_CASE("Friends: the games to invite somebody to") {
     CHECK(first.shown == Places{0});
     CHECK(first.more);
     CHECK(asked == Places{0, 1, 3}); // stops as soon as it knows
+}
+
+TEST_CASE("Format: big numbers are easy to read, in French and in English") {
+    CHECK(grouped(0, true) == "0");
+    CHECK(grouped(999, true) == "999");
+    CHECK(grouped(1240, true) == "1 240");
+    CHECK(grouped(1240, false) == "1,240");
+    CHECK(grouped(1234567, false) == "1,234,567");
 }

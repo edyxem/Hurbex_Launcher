@@ -21,6 +21,18 @@ std::string formatHours(std::chrono::seconds duration) {
     return std::to_string(std::chrono::duration_cast<std::chrono::hours>(duration).count());
 }
 
+std::string grouped(long long value, bool french) {
+    std::string digits = std::to_string(value);
+    std::string out;
+    for (std::size_t i = 0; i < digits.size(); ++i) {
+        if (i > 0 && (digits.size() - i) % 3 == 0) {
+            out += french ? ' ' : ',';
+        }
+        out += digits[i];
+    }
+    return out;
+}
+
 std::string formatDateTime(std::chrono::system_clock::time_point when, std::string_view locale) {
     const std::time_t t = std::chrono::system_clock::to_time_t(when);
     std::tm local{};

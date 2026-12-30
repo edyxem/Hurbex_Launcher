@@ -78,6 +78,23 @@ DemoFriends::DemoFriends(const std::vector<std::string>& games, const Translate&
     lea.games = {{crown, hours(31), kAlone}, {orchard, hours(14), kAlone}};
     add(lea, {.text = text("lea_1"), .at = t - 40 * kDay});
 
+    // All of them show their games, except one: to see both cases.
+    for (Friend* f : {&aya, &moussa, &yann, &lea}) {
+        f->library = "demo";
+        f->gamesKnown = true;
+        std::chrono::seconds played{0};
+        for (const auto& g : f->games) {
+            played += g.playtime;
+        }
+        const int total = static_cast<int>(std::chrono::duration_cast<hours>(played).count());
+        f->figures = FriendFigures{.level = 3 + total / 12, .hours = total, .badges = 2 + total / 30};
+    }
+    // Games the player does not have.
+    for (const char* name : {"Abyss Relay", "Cinder Oath", "Glass Meridian", "Hollow Circuit", "Pale Horizon"}) {
+        yann.games.push_back({.name = name});
+    }
+    sarah.games.clear();
+
     state_.friends = {std::move(aya), std::move(moussa), std::move(yann), std::move(sarah), std::move(lea)};
 
     FriendGroup night{.id = "group-night", .name = text("group_night"), .members = {{"aya", "Aya K."}, {"moussa", "Moussa D."}, {"yann", "Yann T."}}};
@@ -129,6 +146,8 @@ void DemoFriends::fillUpTo(std::size_t total) {
             f.since = now_() - minutes(i);
         }
         f.games = games;
+        f.library = "demo";
+        f.gamesKnown = true;
         state_.friends.push_back(std::move(f));
     }
     notify();

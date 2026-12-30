@@ -316,9 +316,15 @@ body#friend-doc, body#group-doc { background-color: transparent; z-index: 18; }
     font-size: 10dp;
     text-align: center;
 }
-#profile { flex: 1; min-height: 0; padding: 16dp 18dp 6dp 18dp; overflow-y: auto; }
+#profile, #library { flex: 1; min-height: 0; padding: 16dp 18dp 6dp 18dp; overflow-y: auto; }
+#library .more { margin: 4dp 0 16dp 0; }
+#library .note.centre { margin: 30dp 20dp; }
+/* Level, hours and badges, when the friend shows them. */
+.figs { display: flex; gap: 8dp; margin-bottom: 12dp; }
+.fig { flex: 1; padding: 12dp 8dp; border-radius: 16dp; background-color: #0b0b0b; text-align: center; }
+.fig .n { font-family: Oxanium; font-weight: 700; font-size: 18dp; }
 #profile .row { margin-bottom: 12dp; }
-#profile .panel { margin-bottom: 12dp; }
+#profile .panel, #library .panel { margin-bottom: 12dp; }
 .bt.joinbig { height: 40dp; border-radius: 20dp; }
 .acc { display: flex; align-items: center; gap: 8dp; height: 30dp; padding: 0 12dp; border-radius: 15dp; background-color: #161616; font-size: 12dp; }
 .acc .st { font-family: Oxanium; font-weight: 600; font-size: 9.5dp; letter-spacing: 1.1dp; color: #a3a3a3; }

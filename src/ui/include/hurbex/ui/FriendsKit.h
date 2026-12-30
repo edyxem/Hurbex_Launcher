@@ -12,6 +12,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -67,6 +68,7 @@ private:
     std::function<const GameStatsById&()> stats_;
     FriendWords words_;
     std::vector<Game> myGames_;
+    std::unordered_map<std::string, std::size_t> places_; // gameKey -> its place: a friend's library asks for hundreds
 };
 
 } // namespace hurbex

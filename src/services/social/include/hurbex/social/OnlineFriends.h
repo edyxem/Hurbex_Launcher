@@ -49,6 +49,10 @@ public:
     // What the player plays now; empty = nothing, or a game not to be told (hidden ones never are).
     void setPlaying(const std::string& game, Clock::time_point since);
 
+    // What this PC can show to the friends: asked only while the player shows it (F-AM-18).
+    // `games`: the names of the installed games, without the hidden ones.
+    void setMine(std::function<std::vector<std::string>()> games, std::function<FriendFigures()> figures);
+
     [[nodiscard]] const FriendsState& state() const override { return state_; }
     void onChanged(std::function<void()> listener) override { listeners_.push_back(std::move(listener)); }
     void onTold(std::function<void(const std::string&, const std::string&)> listener) override { told_ = std::move(listener); }
@@ -62,6 +66,10 @@ public:
     // The photos of these players, at most 20; nothing = the server could not be reached.
     void askPhotos(const std::vector<FriendId>& who, std::function<void(std::optional<std::vector<OnlinePhoto>>)> done);
     void setSharing(bool on) override;
+    // Shows the library or the figures to the friends, or takes them back: the server then erases
+    // them. done: "", "offline" or "action_failed" (nothing changed).
+    void setShown(ShownToFriends shown, std::function<void(std::string)> done);
+    void askLibrary(const FriendId& who) override;
     void ask(const std::string& name) override;
     void accept(const FriendId& request) override;
     void decline(const FriendId& request) override;
@@ -108,6 +116,13 @@ private:
         bool looking = false; // the question is on its way
     };
 
+    // The games a friend shows, received once and kept until they change.
+    struct Library {
+        std::string hash; // the fingerprint of these games; empty = not received yet
+        std::vector<std::string> games;
+        bool asking = false;
+    };
+
     using Then = std::function<void(HttpResponse)>;
     void call(const std::string& function, std::string body, Then then, bool quietly = false);
     // An action: then a sync, or "action_failed" told to the player.
@@ -119,6 +134,7 @@ private:
     void write(std::string with, bool group, const std::string& text);
     void rebuild(); // state_ = what the server said + the echoes; then the listeners
     void tellPlaying();
+    void tellMine();
     void lookInvitation();
     void acceptInvitation();
     void tell(const std::string& key, const std::string& name = {}) const;
@@ -136,6 +152,11 @@ private:
     std::map<std::string, std::vector<GroupMessage>> groupTexts_; // …and by group
     std::vector<Echo> echoes_;
     std::map<std::string, Read> read_; // by friend or group
+    std::map<FriendId, Library> libraries_;
+    std::function<std::vector<std::string>()> myGames_;
+    std::function<FriendFigures()> myFigures_;
+    std::optional<std::string> sentGames_; // what the server has of this PC; nothing = to send
+    std::optional<FriendFigures> sentFigures_;
     std::string account_;              // whose friends these are
     std::string mark_;                 // of the last answer
     std::int64_t lastMessage_ = 0, lastGroupMessage_ = 0;

@@ -413,6 +413,8 @@ hurbex::AccountActions makeAccountActions(hurbex::AccountService& accounts, hurb
             return hurbex::friendsKnown(friends->state()) ? std::optional<bool>(friends->state().sharing) : std::nullopt;
         };
         actions.setSharing = [friends](bool on) { friends->setSharing(on); };
+        actions.shown = [friends] { return friends->state().shown; };
+        actions.setShown = [friends](hurbex::ShownToFriends shown, Done done) { friends->setShown(shown, std::move(done)); };
         actions.identity = [friends, &accounts] {
             using State = hurbex::AccountIdentity::State;
             const auto& s = friends->state();
@@ -1903,6 +1905,32 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         app.bus.subscribe<hurbex::events::PartieCommencee>([tellGame](const auto& e) { tellGame(e.game, e.at); });
         app.bus.subscribe<hurbex::events::PartieTerminee>([gameOver](const auto&) { gameOver(); });
         app.bus.subscribe<hurbex::events::PartieAbandonnee>([gameOver](const auto&) { gameOver(); });
+        // Hidden (or shown again) while it is being played: the friends no longer see it, now.
+        app.bus.subscribe<hurbex::events::JeuMasque>([&app, onlineFriends, gameOver](const auto& e) {
+            const auto running = app.launch->runningGames();
+            if (!running.empty() && running.back() == e.game) {
+                gameOver();
+            }
+            onlineFriends->sync(); // sends the library again, without it
+        });
+        // What the friends may see, once the player made it public (F-AM-18). A hidden game stays out
+        // of the list (F-BI-14), and so do the platforms taken out of the library.
+        const auto figures = std::make_shared<std::optional<hurbex::FriendFigures>>(); // read again after each session
+        app.bus.subscribe<hurbex::events::PartieTerminee>([figures](const auto&) { figures->reset(); });
+        onlineFriends->setMine(
+            [&app] {
+                std::vector<std::string> names;
+                for (const auto& game : app.library->games()) {
+                    names.push_back(game.nameChosen ? app.library->foundName(game.id) : game.name);
+                }
+                return names;
+            },
+            [figures, &profilePage] {
+                if (!*figures) {
+                    *figures = profilePage.figures();
+                }
+                return **figures;
+            });
         onlineFriends->sync();
     }
 #endif

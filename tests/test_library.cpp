@@ -182,3 +182,15 @@ TEST_CASE("Library: a hidden game stays hidden, also after it was uninstalled, a
     f.library.refresh();
     CHECK(f.library.hiddenCount() == 0);
 }
+
+TEST_CASE("Library: hiding a game is told to the rest of Hurbex, showing it again too") {
+    Fixture f;
+    f.steam->games = {test::FakePlatform::game(PlatformId::Steam, "1", "A")};
+    f.library.refresh();
+    std::vector<std::string> told;
+    f.bus.subscribe<events::JeuMasque>([&](const events::JeuMasque& e) { told.push_back(e.game + (e.hidden ? " hidden" : " shown")); });
+    f.library.setHidden("steam:1", true);
+    f.library.setHidden("steam:1", false);
+    f.library.setHidden("nobody:9", true); // an unknown game: nothing happened
+    CHECK(told == std::vector<std::string>{"steam:1 hidden", "steam:1 shown"});
+}

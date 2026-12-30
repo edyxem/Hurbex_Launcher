@@ -6,7 +6,7 @@
     <link type="text/rcss" href="../styles/friends.rcss"/>
 </head>
 <!-- The panel of one friend, on the right of the Friends screen (mockup screen Amis, drawer):
-     Profile and Messages. Same data model as friends.rml. -->
+     Profile, Library (F-AM-18) and Messages. Same data model as friends.rml. -->
 <body id="friend-doc" data-model="friends" data-event-keydown="key(ev.key_identifier)">
     <div id="backdrop" data-event-click="close()"></div>
     <div id="drawer">
@@ -21,6 +21,7 @@
         </div>
         <div id="tabs" class="pad-tabs">
             <div class="tab" data-class-active="tab == 'profile'" data-event-click="set_tab('profile')"><span>friends.profile</span><div class="line"></div></div>
+            <div class="tab" data-class-active="tab == 'library'" data-event-click="set_tab('library')"><span>friends.library</span><div class="line"></div></div>
             <div class="tab" data-class-active="tab == 'messages'" data-event-click="set_tab('messages')"><span>friends.messages</span><span class="nb" data-if="cur.unread > 0">{{ cur.unread }}</span><div class="line"></div></div>
         </div>
 
@@ -28,6 +29,11 @@
             <div class="row" data-if="cur.joinable"><div class="bt p joinbig" data-event-click="join(cur.id)"><span class="icon i-play-dark"></span><span>{{ join_label }}</span></div></div>
             <div class="row wrap" data-if="stores.size > 0">
                 <div class="acc" data-for="a : stores"><span class="st">{{ a.store }}</span><span>{{ a.name }}</span></div>
+            </div>
+            <div class="figs" data-if="has_figures">
+                <div class="fig"><div class="n">{{ fig_level }}</div><div class="sub">friends.fig_level</div></div>
+                <div class="fig"><div class="n">{{ fig_hours }}</div><div class="sub">friends.fig_hours</div></div>
+                <div class="fig"><div class="n">{{ fig_badges }}</div><div class="sub">friends.fig_badges</div></div>
             </div>
             <div class="panel" data-if="common.size > 0 || no_common != ''">
                 <div class="lab">{{ common_label }}</div>
@@ -37,6 +43,7 @@
                     <div class="cga" data-if="g.together">friends.invite</div>
                 </div>
                 <div class="note" data-if="common.size == 0">{{ no_common }}</div>
+                <div class="more" data-if="all_common != ''"><div class="sb" data-event-click="set_tab('library')"><span>{{ all_common }}</span></div></div>
             </div>
             <div class="panel">
                 <div class="lab">friends.invite_title</div>
@@ -61,6 +68,29 @@
                 <div class="vs"><span class="w">friends.you</span><div class="vb"><div class="bar" data-style-width="my_width"></div></div><span class="h">{{ my_hours }}</span></div>
                 <div class="vs"><span class="w">{{ first }}</span><div class="vb"><div class="bar other" data-style-width="their_width"></div></div><span class="h">{{ their_hours }}</span></div>
             </div>
+        </div>
+
+        <!-- The rows are drawn a few at a time: a library can have thousands of games. -->
+        <div id="library" data-if="tab == 'library'">
+            <input type="text" class="box find" maxlength="60" data-if="can_search_lib" data-attr-placeholder="lib_search_placeholder"
+                   data-value="lib_search" data-event-change="library_typed()"/>
+            <div class="note centre" data-if="lib_note != ''">{{ lib_note }}</div>
+            <div class="panel" data-if="lib_common.size > 0">
+                <div class="lab">{{ lib_common_label }}</div>
+                <div class="cgi" data-for="g, i : lib_common" data-class-solo="!g.together" data-event-click="invite_library(i)">
+                    <div class="cv" data-style-decorator="g.art"></div>
+                    <div class="tx"><div class="gn">{{ g.name }}</div><div class="sub">{{ g.sub }}</div></div>
+                    <div class="cga" data-if="g.together">friends.invite</div>
+                </div>
+            </div>
+            <div class="panel" data-if="lib_others.size > 0">
+                <div class="lab">{{ lib_others_label }}</div>
+                <div class="cgi solo" data-for="g : lib_others">
+                    <div class="cv" data-style-decorator="g.art"></div>
+                    <div class="tx"><div class="gn">{{ g.name }}</div></div>
+                </div>
+            </div>
+            <div class="more" data-if="lib_more != ''"><div class="sb" data-event-click="more_library()"><span>{{ lib_more }}</span></div></div>
         </div>
 
         <div id="chat" data-if="tab == 'messages'">

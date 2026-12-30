@@ -265,6 +265,7 @@ void LibraryService::setHidden(const GameId& id, bool hidden) {
     if (changed) {
         storage_.upsertGame(*changed);
         storage_.setSetting(hiddenKey(id), hidden ? "1" : "");
+        bus_.publish(events::JeuMasque{id, hidden});
     }
 }
 

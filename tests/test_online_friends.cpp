@@ -389,3 +389,131 @@ TEST_CASE("Online friends: photos leave and come back as base64, and are known a
     s.run();
     CHECK_FALSE(got.has_value());
 }
+
+namespace {
+// A server where the player shows `library` and `figures`, and Bob the library `hash`.
+std::string shelf(const std::string& mark, bool library, bool figures, const std::string& hash = {}) {
+    const auto word = [](bool yes) { return std::string(yes ? "true" : "false"); };
+    return R"({"name":"aya","sharing":true,"playing":null,"library_shown":)" + word(library) + R"(,"figures_shown":)" + word(figures) +
+           R"(,"mark":")" + mark + R"(","friends":[{"id":"bob","name":"bob","online":true,"playing":"Iron Vale","since":1000000,"unread":0,"library":)" +
+           (hash.empty() ? "null" : "\"" + hash + "\"") + R"(,"figures":)" + (hash.empty() ? "null" : R"({"level":7,"hours":120,"badges":4})") + "}]}";
+}
+int timesAsked(const Setup& s, const std::string& function) {
+    return static_cast<int>(std::ranges::count(s.network.asked, kRpc + function));
+}
+} // namespace
+
+TEST_CASE("Online friends: private, nothing of the library or the figures is read or sent") {
+    Setup s;
+    int read = 0;
+    s.friends->setMine([&] { ++read; return std::vector<std::string>{"Ember Rift"}; }, [&] { ++read; return FriendFigures{}; });
+    s.syncWith(shelf("a", false, false));
+    CHECK(read == 0);
+    CHECK(timesAsked(s, "set_library") == 0);
+    CHECK(timesAsked(s, "set_figures") == 0);
+    CHECK(s.friends->state().shown == ShownToFriends{});
+}
+
+TEST_CASE("Online friends: the library is sent once shown, again when it changes, and no more once private") {
+    Setup s;
+    std::vector<std::string> games = {"Iron Vale", "Ember Rift"};
+    s.friends->setMine([&] { return games; }, [] { return FriendFigures{.level = 3, .hours = 20, .badges = 1}; });
+    s.syncWith(shelf("a", false, false));
+
+    s.answer("set_shown", 204);
+    s.answer("set_library", 204);
+    s.answer("sync_friends", 200, shelf("b", true, false));
+    std::vector<std::string> answers;
+    s.friends->setShown({.library = true}, [&](const std::string& error) { answers.push_back(error); });
+    CHECK(s.friends->state().shown.library); // at once
+    CHECK(timesAsked(s, "set_library") == 0); // but nothing leaves before the server agreed
+    s.run();
+    CHECK(answers == std::vector<std::string>{""});
+    const std::string sent = R"({"games":"Ember Rift\nIron Vale"})";
+    CHECK(s.lastBodyOf("set_library") == sent);
+    CHECK(timesAsked(s, "set_figures") == 0); // the other choice stays private
+
+    s.syncWith(R"({"same":true})");
+    CHECK(timesAsked(s, "set_library") == 1); // nothing changed
+    games.pop_back(); // hidden, or uninstalled
+    s.syncWith(R"({"same":true})");
+    CHECK(timesAsked(s, "set_library") == 2);
+    const std::string less = R"({"games":"Iron Vale"})";
+    CHECK(s.lastBodyOf("set_library") == less);
+
+    s.answer("sync_friends", 200, shelf("c", false, false));
+    s.friends->setShown({}, [](const std::string&) {});
+    s.run();
+    games.emplace_back("Another");
+    s.syncWith(R"({"same":true})");
+    CHECK(timesAsked(s, "set_library") == 2);
+}
+
+TEST_CASE("Online friends: a library that could not be sent is sent again") {
+    Setup s;
+    s.friends->setMine([] { return std::vector<std::string>{"Iron Vale"}; }, [] { return FriendFigures{.level = 3, .hours = 20, .badges = 1}; });
+    s.answer("set_library", 0);
+    s.answer("set_figures", 500);
+    s.syncWith(shelf("a", true, true));
+    s.syncWith(R"({"same":true})");
+    CHECK(timesAsked(s, "set_library") == 2);
+    const std::string figures = R"({"level":3,"hours":20,"badges":1})";
+    CHECK(s.lastBodyOf("set_figures") == figures);
+    CHECK(timesAsked(s, "set_figures") == 2);
+}
+
+TEST_CASE("Online friends: a choice the server did not take comes back as it was") {
+    Setup s;
+    s.syncWith(shelf("a", true, false));
+    s.answer("set_shown", 0);
+    s.answer("sync_friends", 200, R"({"same":true})");
+    std::string said;
+    s.friends->setShown({}, [&](const std::string& error) { said = error; });
+    CHECK_FALSE(s.friends->state().shown.library);
+    s.run();
+    CHECK(said == "offline");
+    CHECK(s.friends->state().shown.library); // still public: the screen must not say otherwise
+
+    s.answer("set_sharing", 500);
+    s.friends->setSharing(false);
+    s.run();
+    CHECK(s.friends->state().sharing);
+    CHECK(s.told == std::vector<std::string>{"action_offline"});
+}
+
+TEST_CASE("Online friends: the library of a friend, asked when it is needed only") {
+    Setup s;
+    s.syncWith(shelf("a", false, false));
+    CHECK(s.first().library.empty());
+    CHECK_FALSE(s.first().figures);
+    s.friends->askLibrary("bob");
+    s.friends->askLibrary("nobody");
+    s.run();
+    CHECK(timesAsked(s, "get_library") == 0); // private
+
+    s.syncWith(shelf("b", false, false, "h1"));
+    CHECK(s.first().figures == FriendFigures{.level = 7, .hours = 120, .badges = 4});
+    CHECK_FALSE(s.first().gamesKnown);
+    s.answer("get_library", 200, R"("Ember Rift\nIron Vale")");
+    s.friends->askLibrary("bob");
+    s.friends->askLibrary("bob"); // already on its way
+    s.run();
+    CHECK(timesAsked(s, "get_library") == 1);
+    REQUIRE(s.first().gamesKnown);
+    REQUIRE(s.first().games.size() == 2);
+    CHECK(s.first().games[0].name == "Ember Rift");
+    s.friends->askLibrary("bob");
+    CHECK(timesAsked(s, "get_library") == 1); // known
+
+    s.syncWith(shelf("c", false, false, "h2")); // it changed: the old one stays until the new one comes
+    CHECK(s.first().games.size() == 2);
+    s.answer("get_library", 200, R"("Iron Vale")");
+    s.friends->askLibrary("bob");
+    s.run();
+    CHECK(s.first().games.size() == 1);
+
+    s.syncWith(shelf("d", false, false)); // private again: forgotten, only the game being played is known
+    CHECK_FALSE(s.first().gamesKnown);
+    REQUIRE(s.first().games.size() == 1);
+    CHECK(s.first().games[0].name == "Iron Vale");
+}

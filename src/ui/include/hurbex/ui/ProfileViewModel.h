@@ -3,6 +3,7 @@
 // name, level and XP, figures, showcase, recent activity, badges.
 // Numbers come from computeProgress / the services; this class only formats them.
 
+#include "hurbex/core/Friends.h"
 #include "hurbex/core/ports/IShareCard.h"
 #include "hurbex/core/ports/IStorage.h"
 #include "hurbex/library/LibraryService.h"
@@ -76,6 +77,8 @@ public:
     // Folder of Hurbex's fonts, used by the share card.
     void setFontsFolder(std::filesystem::path folder) { fontsFolder_ = std::move(folder); }
     [[nodiscard]] Rml::String initials() const;
+    // What friends see of these numbers, when the player shows them (F-AM-18). Reads every session.
+    [[nodiscard]] FriendFigures figures() const;
     // "+120 XP · level 7" for the end-of-session recap: XP won by the last session.
     [[nodiscard]] Rml::String lastSessionXpText();
     // Ids of the badges unlocked by the last recorded session.

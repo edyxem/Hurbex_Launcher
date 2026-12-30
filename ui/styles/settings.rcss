@@ -52,6 +52,10 @@ input[type="range"] sliderarrowdec, input[type="range"] sliderarrowinc { width: 
     cursor: pointer;
 }
 .switch-row.locked { cursor: auto; }
+/* A line with a choice between two words, on the right. */
+.choice-row { display: flex; align-items: center; gap: 20dp; padding: 14dp 0; }
+.choice-row .grow { min-width: 0; }
+.choice-row .segmented { flex-shrink: 0; white-space: nowrap; }
 .switch {
     display: inline-block;
     position: relative;

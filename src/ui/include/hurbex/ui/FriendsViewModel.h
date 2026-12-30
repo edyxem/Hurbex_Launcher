@@ -1,7 +1,7 @@
 #pragma once
 // View-model of the Friends screen (mockup screen Amis, data model "friends"). Two documents
 // share it: ui/screens/friends.rml (the page) and ui/screens/friend.rml (the panel of one
-// friend, on the right: Profile and Messages). The data comes from the IFriends port.
+// friend, on the right: Profile, Library and Messages). The data comes from the IFriends port.
 
 #include "hurbex/core/ports/IFriends.h"
 #include "hurbex/core/ports/IStorage.h"
@@ -130,6 +130,7 @@ private:
     void tellFriends() const;
     void setAdding(bool on);
     void refreshPanel(TimePoint now);
+    void refreshLibrary(const Friend& f);
     [[nodiscard]] FriendVM row(const Friend& f, TimePoint now) const;
     [[nodiscard]] const Friend* find(const FriendId& id) const;
     [[nodiscard]] std::string mainGame(const Friend& f) const; // the one to plan and to compare
@@ -178,7 +179,11 @@ private:
     Rml::String joinLabel_, commonLabel_, noCommon_, timeLabel_, planned_, placeholder_, first_;
     Rml::String myHours_, theirHours_, myWidth_, theirWidth_;
     std::vector<FriendStoreVM> stores_;
-    std::vector<FriendGameVM> common_;
+    std::vector<FriendGameVM> common_;      // all of them…
+    std::vector<FriendGameVM> commonShown_; // …and the first ones, on the Profile tab
+    Rml::String allCommon_;                 // "See all of them", empty = they are all shown
+    bool hasFigures_ = false;
+    Rml::String level_, hours_, badges_;
     std::vector<FriendGameVM> myGames_; // the player's other multiplayer games, to invite to
     Rml::String gameSearch_, gameSearchPlaceholder_, gamesNote_;
     bool canSearchGame_ = false; // more games than the list shows
@@ -186,6 +191,13 @@ private:
     std::vector<TimePoint> slotTimes_;
     std::vector<FriendLineVM> lines_;
     bool hasCompare_ = false, canPlan_ = false;
+
+    // The Library tab: the games in common first, then the friend's other ones.
+    std::vector<std::string> theirGames_; // the ones the player does not have
+    std::vector<FriendGameVM> libraryCommon_, libraryOthers_;
+    Rml::String librarySearch_, librarySearchPlaceholder_, libraryNote_, libraryMore_, libraryCommonLabel_, libraryOthersLabel_;
+    bool canSearchLibrary_ = false;
+    std::size_t libraryMax_ = 0; // rows of each list; "Show more" adds some
 };
 
 } // namespace hurbex

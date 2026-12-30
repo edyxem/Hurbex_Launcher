@@ -91,7 +91,7 @@ with accents, spaces, non-Latin characters, network drives.
 ## v1.1 — Online: accounts and friends (end of January 2027)
 
 Login with Discord or with an e-mail and a password, online profile with an optional
-photo, friends (Discord friends if Discord agrees), remove or block a player, "Playing" presence, chat, invitations, planned games,
+photo, friends (Discord friends if Discord agrees), remove or block a player, "Playing" presence, chat, invitations, planned games, a friend's library when they make it public (F-AM-18),
 linked store accounts, wishlist with the best legal deal, Shelf view, public profile link, account
 deletion. Everything local keeps working if the server is down. A privacy policy is published
 first.

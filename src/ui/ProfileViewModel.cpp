@@ -2,6 +2,7 @@
 
 #include "hurbex/core/PlayNews.h"
 #include "hurbex/sessions/RecentNews.h"
+#include "hurbex/ui/Format.h"
 #include "hurbex/ui/FriendsFormat.h" // capital
 #include "hurbex/ui/GameColor.h"
 #include "hurbex/ui/NewsText.h"
@@ -33,19 +34,6 @@ std::chrono::seconds localUtcOffset() {
     local.tm_isdst = 0;
     utc.tm_isdst = 0;
     return std::chrono::seconds(static_cast<long long>(std::difftime(std::mktime(&local), std::mktime(&utc))));
-}
-
-// Thousands separated like the mockup: "1 440" (fr) / "1,440" (en).
-std::string grouped(long long value, bool french) {
-    std::string digits = std::to_string(value);
-    std::string out;
-    for (std::size_t i = 0; i < digits.size(); ++i) {
-        if (i > 0 && (digits.size() - i) % 3 == 0) {
-            out += french ? ' ' : ',';
-        }
-        out += digits[i];
-    }
-    return out;
 }
 
 int titleTier(int level) { return std::min(level / 3, 6); }
@@ -150,6 +138,17 @@ Rml::String ProfileViewModel::initials() const {
         out += static_cast<char>(std::toupper(static_cast<unsigned char>(name[1])));
     }
     return out.empty() ? Rml::String("?") : out;
+}
+
+FriendFigures ProfileViewModel::figures() const {
+    const auto sessions = storage_.allSessions();
+    const auto progress = computeProgress(sessions, static_cast<int>(library_.games({.showHidden = false}).size()), localUtcOffset());
+    std::chrono::seconds total{0};
+    for (const auto& s : sessions) {
+        total += s.duration();
+    }
+    return {.level = progress.level, .hours = static_cast<int>(std::chrono::duration_cast<std::chrono::hours>(total).count()),
+            .badges = progress.unlockedBadges};
 }
 
 void ProfileViewModel::refresh() {

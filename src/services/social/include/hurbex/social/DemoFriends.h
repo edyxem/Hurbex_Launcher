@@ -24,6 +24,7 @@ public:
     void onTold(std::function<void(const std::string&, const std::string&)> listener) override { told_ = std::move(listener); }
     void chooseName(const std::string&, bool) override {} // the demo has its player already
     void setSharing(bool on) override { state_.sharing = on; }
+    void askLibrary(const FriendId&) override {} // they are all here from the start
     // Pretends that this friend writes (the demo then shows a notification).
     void receive(const FriendId& from, const std::string& text);
 

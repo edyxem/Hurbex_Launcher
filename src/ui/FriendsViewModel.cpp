@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <format>
 #include <iterator>
+#include <set>
 #include <sstream>
 
 namespace hurbex {
@@ -21,6 +22,8 @@ namespace {
 constexpr std::size_t kLiveFirst = 6, kLiveStep = 12; // cards shown at first, then added by "Show more"
 constexpr std::size_t kAllFirst = 24, kAllStep = 48;
 constexpr std::size_t kGamesListed = 5;     // games to invite to: the search finds the others
+constexpr std::size_t kCommonShown = 5;     // on the Profile tab: the Library tab has them all
+constexpr std::size_t kLibraryFirst = 30, kLibraryStep = 60, kLibrarySearchFrom = 8;
 constexpr std::size_t kNewsShown = 6;       // as in the mockup
 constexpr std::size_t kMaxName = 20;        // a Hurbex name (supabase: profiles.username)
 constexpr float kToastSeconds = 2.6F;
@@ -183,7 +186,22 @@ bool FriendsViewModel::bind(Rml::Context& context) {
     ctor.Bind("my_width", &myWidth_);
     ctor.Bind("their_width", &theirWidth_);
     ctor.Bind("stores", &stores_);
-    ctor.Bind("common", &common_);
+    ctor.Bind("common", &commonShown_);
+    ctor.Bind("all_common", &allCommon_);
+    ctor.Bind("has_figures", &hasFigures_);
+    ctor.Bind("fig_level", &level_);
+    ctor.Bind("fig_hours", &hours_);
+    ctor.Bind("fig_badges", &badges_);
+    ctor.Bind("lib_common", &libraryCommon_);
+    ctor.Bind("lib_others", &libraryOthers_);
+    ctor.Bind("lib_common_label", &libraryCommonLabel_);
+    ctor.Bind("lib_others_label", &libraryOthersLabel_);
+    ctor.Bind("lib_note", &libraryNote_);
+    ctor.Bind("lib_more", &libraryMore_);
+    ctor.Bind("lib_search", &librarySearch_);
+    librarySearchPlaceholder_ = kit_.text("library_search");
+    ctor.Bind("lib_search_placeholder", &librarySearchPlaceholder_);
+    ctor.Bind("can_search_lib", &canSearchLibrary_);
     ctor.Bind("my_games", &myGames_);
     ctor.Bind("game_search", &gameSearch_);
     gameSearchPlaceholder_ = kit_.text("game_search");
@@ -281,7 +299,16 @@ bool FriendsViewModel::bind(Rml::Context& context) {
             }
         });
     };
-    onGame("invite", common_);
+    onGame("invite", commonShown_);
+    onGame("invite_library", libraryCommon_);
+    on("more_library", [this](const Rml::VariantList&) {
+        libraryMax_ += kLibraryStep;
+        refresh();
+    });
+    on("library_typed", [this](const Rml::VariantList&) {
+        libraryMax_ = kLibraryFirst;
+        refresh();
+    });
     onGame("invite_mine", myGames_);
     on("game_typed", [this](const Rml::VariantList&) { refresh(); });
     on("plan", [this](const Rml::VariantList& args) { planWith(args.empty() ? -1 : args[0].Get<int>(-1)); });
@@ -370,6 +397,9 @@ void FriendsViewModel::refresh() {
         if (const Friend* f = find(openId_); f != nullptr && f->unread > 0) {
             friends_.markRead(openId_); // the player is reading them
         }
+    }
+    if (panelOpen()) {
+        friends_.askLibrary(openId_); // refresh() comes again with the games
     }
     refreshPage(now);
     refreshPanel(now);
@@ -556,22 +586,39 @@ void FriendsViewModel::refreshPanel(TimePoint now) {
         stores_.push_back({s.store, s.name});
     }
     common_.clear();
+    theirGames_.clear();
+    std::set<std::string> inBoth; // their keys: a library is long
     for (const auto& g : f->games) {
         if (!kit_.myGame(g.name)) {
+            theirGames_.push_back(g.name);
             continue;
         }
+        inBoth.insert(gameKey(g.name));
         const bool together = canPlayTogether(*f, g.name, kit_.myMode(g.name));
         const std::string sub = f->online && sameGame(f->playing, g.name) ? kit_.text("plays_now", {{"name", first_}})
                                                                           : kit_.text("both_installed");
         common_.push_back({g.name, together ? sub : sub + " · " + kit_.text("solo"), kit_.artOf(g.name), together});
     }
-    // Nothing known of their games (they are not sent online, except the one being played): say nothing.
-    noCommon_ = f->games.empty() ? std::string() : kit_.text("no_common");
+    // Played now, then the ones to play together.
+    std::ranges::stable_sort(common_, {}, [&](const FriendGameVM& g) {
+        return f->online && sameGame(f->playing, g.name) ? 0 : g.together ? 1 : 2;
+    });
+    commonShown_.assign(common_.begin(), common_.begin() + static_cast<std::ptrdiff_t>(std::min(common_.size(), kCommonShown)));
+    allCommon_ = common_.size() > kCommonShown ? kit_.text("see_all") : std::string();
+    // Their library is private: only the game they play is known, so nothing is said of the others.
+    noCommon_ = f->gamesKnown ? kit_.text("no_common") : std::string();
+    refreshLibrary(*f);
+    hasFigures_ = f->figures.has_value();
+    if (hasFigures_) {
+        level_ = std::to_string(f->figures->level);
+        hours_ = grouped(f->figures->hours, kit_.words().french) + " " + kit_.words().hour;
+        badges_ = std::to_string(f->figures->badges);
+    }
     commonLabel_ = kit_.text("common") + " · " + std::to_string(common_.size());
 
     // Any other multiplayer game of the player: the friend sees whether they have it.
     const auto inCommon = [&](const std::string& name) {
-        return std::ranges::any_of(common_, [&](const FriendGameVM& g) { return sameGame(g.name, name); }) || !canPlayTogether(*f, name, kit_.myMode(name));
+        return inBoth.contains(gameKey(name)) || !canPlayTogether(*f, name, kit_.myMode(name));
     };
     const auto games = kit_.gamesToPlay(gameSearch_, kGamesListed, inCommon);
     canSearchGame_ = games.more || !trimmed(gameSearch_).empty();
@@ -650,6 +697,44 @@ void FriendsViewModel::refreshPanel(TimePoint now) {
     }
 }
 
+// The Library tab: at most `libraryMax_` rows of each kind, whatever the size of the library.
+void FriendsViewModel::refreshLibrary(const Friend& f) {
+    libraryMax_ = std::max(libraryMax_, kLibraryFirst);
+    libraryCommon_.clear();
+    libraryOthers_.clear();
+    libraryMore_.clear();
+    libraryNote_.clear();
+    canSearchLibrary_ = f.gamesKnown && f.games.size() > kLibrarySearchFrom;
+    if (!f.gamesKnown) {
+        libraryNote_ = kit_.text(f.library.empty() ? "library_private"
+                                 : friends_.state().link == FriendsLink::Offline ? "library_offline" : "library_loading", {{"name", first_}});
+        return;
+    }
+    const std::string_view typed = canSearchLibrary_ ? std::string_view(librarySearch_) : std::string_view();
+    std::vector<std::string> names;
+    for (const auto& g : common_) {
+        names.push_back(g.name);
+    }
+    const FoundFriends both = findFriends(names, typed, libraryMax_);
+    for (const std::size_t i : both.shown) {
+        libraryCommon_.push_back(common_[i]);
+    }
+    const FoundFriends others = findFriends(theirGames_, typed, libraryMax_);
+    for (const std::size_t i : others.shown) {
+        libraryOthers_.push_back({theirGames_[i], {}, kit_.artOf(theirGames_[i]), false});
+    }
+    libraryCommonLabel_ = kit_.text("common") + " · " + std::to_string(both.shown.size() + both.more);
+    libraryOthersLabel_ = kit_.text("library_others") + " · " + std::to_string(others.shown.size() + others.more);
+    if (const std::size_t more = both.more + others.more; more > 0) {
+        libraryMore_ = kit_.text("library_more", {{"n", std::to_string(more)}});
+    }
+    if (f.games.empty()) {
+        libraryNote_ = kit_.text("library_empty", {{"name", first_}});
+    } else if (libraryCommon_.empty() && libraryOthers_.empty()) {
+        libraryNote_ = kit_.text("library_none");
+    }
+}
+
 void FriendsViewModel::open(const FriendId& id, const Rml::String& tab) {
     if (find(id) == nullptr) {
         return;
@@ -657,10 +742,12 @@ void FriendsViewModel::open(const FriendId& id, const Rml::String& tab) {
     openId_ = id;
     draft_.clear();
     gameSearch_.clear();
+    librarySearch_.clear();
+    libraryMax_ = kLibraryFirst;
     if (showPanel_) {
         showPanel_(true);
     }
-    openTab(tab == "messages" ? "messages" : "profile");
+    openTab(tab == "messages" || tab == "library" ? tab : Rml::String("profile"));
 }
 
 void FriendsViewModel::openFrom(const std::string& source, bool chat) {

@@ -44,6 +44,21 @@ struct FriendGame {
     PlayMode mode = PlayMode::Unknown;
 };
 
+// Level, hours played and badges, as whole numbers: no game is named.
+struct FriendFigures {
+    int level = 1;
+    int hours = 0;
+    int badges = 0;
+    bool operator==(const FriendFigures&) const = default;
+};
+
+// What the player lets their friends see besides their name (F-AM-18): private at the start.
+struct ShownToFriends {
+    bool library = false; // the names of the installed games, never the hidden ones
+    bool figures = false; // FriendFigures
+    bool operator==(const ShownToFriends&) const = default;
+};
+
 struct Friend {
     FriendId id;
     std::string name;
@@ -58,6 +73,9 @@ struct Friend {
     int unread = 0;
     bool byLink = false; // came through the player's own invitation link, not long ago
     std::string photo;   // the fingerprint of their photo (photos/ProfilePhotos.h); empty = none
+    std::string library; // the fingerprint of the games they show; empty = private
+    bool gamesKnown = false; // `games` is their library (IFriends::askLibrary), not only the game being played
+    std::optional<FriendFigures> figures; // nothing: private
 };
 
 // A photo as the server gives it: a small JPEG.
@@ -152,6 +170,7 @@ struct FriendsState {
     FriendsLink link = FriendsLink::Ready;
     std::string me;      // the player's own Hurbex name
     bool sharing = true; // friends see what the player plays (F-AM-11)
+    ShownToFriends shown; // the player's own choice
     std::optional<std::string> myPhoto; // nothing: never chosen; empty: taken away
     bool linkWaiting = false; // an invitation link was opened, but not read yet (signed out, no name…)
     std::vector<Friend> friends;

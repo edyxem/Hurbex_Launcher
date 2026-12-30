@@ -28,6 +28,15 @@ bool AccountViewModel::bind(Rml::Context& context, const char* model) {
     ctor.Bind("account_intro", &intro_);
     ctor.Bind("account_sharing", &sharing_);
     ctor.Bind("account_can_share", &canShare_);
+    ctor.Bind("account_library_shown", &shown_.library);
+    ctor.Bind("account_figures_shown", &shown_.figures);
+    ctor.Bind("account_shown_error", &shownError_);
+    ctor.BindEventCallback("account_show_library", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
+        show({.library = !args.empty() && args[0].Get<bool>(), .figures = shown_.figures});
+    });
+    ctor.BindEventCallback("account_show_figures", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
+        show({.library = shown_.library, .figures = !args.empty() && args[0].Get<bool>()});
+    });
     discord_ = static_cast<bool>(actions_.discord);
     ctor.Bind("account_discord", &discord_);
     ctor.Bind("account_from_discord", &fromDiscord_);
@@ -96,7 +105,8 @@ void AccountViewModel::changed() {
     for (const char* name : {"account_step", "account_email", "account_password", "account_code",
                              "account_error", "account_notice", "account_signed_in_as", "account_busy", "account_sharing", "account_can_share", "account_intro",
                              "account_name_state", "account_name", "account_name_editing", "account_name_error", "account_wanted",
-                             "account_wanted_hint", "account_wanted_sharing", "account_from_discord"}) {
+                             "account_wanted_hint", "account_wanted_sharing", "account_from_discord",
+                             "account_library_shown", "account_figures_shown", "account_shown_error"}) {
         model_.DirtyVariable(name);
     }
 }
@@ -118,6 +128,7 @@ void AccountViewModel::refresh() {
     nameEditing_ = false;
     wanted_.clear();
     nameError_.clear();
+    shownError_.clear();
     wantedSharing_ = true;
     refreshIdentity();
     changed();
@@ -130,6 +141,7 @@ void AccountViewModel::refreshIdentity() {
     const auto sharing = actions_.sharing ? actions_.sharing() : std::nullopt;
     const bool canShare = sharing.has_value();
     const bool isSharing = sharing.value_or(true);
+    const ShownToFriends shown = canShare && actions_.shown ? actions_.shown() : ShownToFriends{};
     const auto who = step_ == "in" && actions_.identity ? actions_.identity() : AccountIdentity{};
     const char* state = "";
     if (step_ == "in") {
@@ -140,7 +152,7 @@ void AccountViewModel::refreshIdentity() {
         case AccountIdentity::State::Chosen: state = "chosen"; break;
         }
     }
-    if (state == nameState_ && who.name == name_ && canShare == canShare_ && isSharing == sharing_) {
+    if (state == nameState_ && who.name == name_ && canShare == canShare_ && isSharing == sharing_ && shown == shown_) {
         return; // asked every few seconds: nothing is drawn again for the same answer
     }
     const bool asked = state == std::string_view("needed") && nameState_ != "needed";
@@ -152,10 +164,25 @@ void AccountViewModel::refreshIdentity() {
     fromDiscord_ = who.fromDiscord;
     canShare_ = canShare;
     sharing_ = isSharing;
+    shown_ = shown;
     changed();
     if (asked && onNameAsked_) {
         onNameAsked_();
     }
+}
+
+void AccountViewModel::show(ShownToFriends wanted) {
+    if (!canShare_ || !actions_.setShown || wanted == shown_) {
+        return;
+    }
+    shownError_.clear();
+    actions_.setShown(wanted, [this](const std::string& error) {
+        shownError_ = error.empty() ? std::string() : tr_.tr(error == "offline" ? "account.error_offline" : "friends." + error);
+        refreshIdentity();
+        changed();
+    });
+    refreshIdentity(); // at once; it comes back if the server refuses
+    changed();
 }
 
 // Nothing typed: the suggested name is taken, with other digits as long as somebody has it.

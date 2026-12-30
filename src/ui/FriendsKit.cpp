@@ -45,11 +45,15 @@ void FriendsKit::readLibrary() {
             g.name = library_.foundName(g.id);
         }
     }
+    places_.clear();
+    for (std::size_t i = 0; i < myGames_.size(); ++i) {
+        places_.try_emplace(gameKey(myGames_[i].name), i);
+    }
 }
 
 std::optional<Game> FriendsKit::myGame(std::string_view name) const {
-    const auto it = std::ranges::find_if(myGames_, [&](const Game& g) { return sameGame(g.name, name); });
-    return it == myGames_.end() ? std::nullopt : std::optional(*it);
+    const auto it = name.empty() ? places_.end() : places_.find(gameKey(name));
+    return it == places_.end() ? std::nullopt : std::optional(myGames_[it->second]);
 }
 
 PlayMode FriendsKit::myMode(std::string_view name) const {

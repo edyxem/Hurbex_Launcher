@@ -167,6 +167,7 @@ struct GivenFriends final : IFriends {
     void onTold(std::function<void(const std::string&, const std::string&)>) override {}
     void chooseName(const std::string&, bool) override {}
     void setSharing(bool) override {}
+    void askLibrary(const FriendId&) override {}
     void ask(const std::string&) override {}
     void accept(const FriendId&) override {}
     void decline(const FriendId&) override {}

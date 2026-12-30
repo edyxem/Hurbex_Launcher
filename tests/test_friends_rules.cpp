@@ -108,3 +108,31 @@ TEST_CASE("Hurbex name: cleaned as typed, suggested from any name") {
         CHECK(validPlayerName(suggestedPlayerName(any, "joueur", 4321)));
     }
 }
+
+TEST_CASE("Friends: a library travels as one name per line") {
+    CHECK(gameKey("Tom Clancy's Ghost") == gameKey("TOM CLANCY\u2019S GHOST\u2122"));
+    CHECK(gameKey("!!!") == "!!!"); // nothing but signs: still a game
+    CHECK_FALSE(sameGame("!!!", "???"));
+
+    const std::string text = libraryText({"Iron Vale", "Ember Rift", "", "  ", "EMBER RIFT\u2122", "Two\nLines"});
+    CHECK(text == "Ember Rift\nIron Vale\nTwo Lines"); // each game once, sorted, a name never makes two
+    CHECK(libraryNames(text) == std::vector<std::string>{"Ember Rift", "Iron Vale", "Two Lines"});
+    CHECK(libraryText({"b", "a"}) == libraryText({"a", "b"})); // the order of the PC does not matter
+    CHECK(libraryNames("").empty());
+    CHECK(libraryNames("\n\nA\n").size() == 1);
+}
+
+TEST_CASE("Friends: a library that is too big is cut, never in the middle of a letter") {
+    const std::string longName = libraryText({std::string(199, 'a') + "\u00E9"}); // the 200th byte is half of an "e" with its accent
+    CHECK(longName == std::string(199, 'a'));
+
+    std::vector<std::string> many;
+    for (int i = 0; i < 3000; ++i) {
+        many.push_back(std::to_string(i) + std::string(100, 'x'));
+    }
+    const std::string text = libraryText(many);
+    CHECK(text.size() <= 131072);
+    CHECK(text.size() > 130000);
+    CHECK(text.back() == 'x'); // whole names only
+    CHECK(libraryNames(std::string(20000, '\n') + "A").size() == 1);
+}

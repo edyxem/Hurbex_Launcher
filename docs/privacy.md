@@ -4,7 +4,8 @@
 
 *Last updated: 30 December 2026 — Hurbex v1.1.*
 
-Hurbex is local first: your library, your playtime and your saves stay on your PC. This policy
+Hurbex is local first: your library, your playtime and your saves stay on your PC, unless you choose to show the first
+two to your friends. This policy
 says what stays on the PC, what goes online, why, and what your rights are. The same text is in
 the app (Settings → About). The legal notice is in [legal.md](legal.md).
 
@@ -18,7 +19,8 @@ shares no data.
 
 ## 2. On your PC only
 
-Everything below is in `%LOCALAPPDATA%\Hurbex` and never leaves the PC. Nobody but you, not even
+Everything below is in `%LOCALAPPDATA%\Hurbex` and does not leave the PC, except what you choose
+yourself to show to your friends (part 4). Nobody but you, not even
 the publisher, has access to it.
 
 | What | Where |
@@ -88,7 +90,8 @@ deleted after one day, and links it to nothing else.
 ## 4. Account, friends and groups (version 1.1, optional)
 
 Hurbex works without an account. Nothing in this section exists until you create one yourself, and
-your library, your playtime, your notes and your saves stay on your PC even with an account.
+your notes and your saves stay on your PC even with an account. So do your library and your playtime,
+unless you make them public yourself (Settings → Account): both are private at the start.
 
 | What | Who can see it |
 |---|---|
@@ -98,6 +101,8 @@ your library, your playtime, your notes and your saves stay on your PC even with
 | Profile: username, short bio, colour, level | Your friends and the players you have a request with. Anybody else only finds you by typing your exact username |
 | Friendships and requests | The two players |
 | The game you are playing, since when | Your friends, and only while you share it. A game you hide from your friends is never sent |
+| Your library, only if you make it public: the names of your installed games, never the ones you have hidden | Your friends, nobody else. Back to private: erased from the server |
+| Your figures, only if you make them public: level, total playtime, number of badges | Your friends, nobody else. Back to private: erased from the server |
 | Messages and invitations, planned games | The players they are between; in a group, its members |
 
 - **Where**: at Supabase, in the European Union. The server checks each reading: a player only gets

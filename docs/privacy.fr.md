@@ -5,7 +5,7 @@
 *Dernière mise à jour : 30 décembre 2026 — Hurbex v1.1.*
 
 Hurbex est local d'abord : ta bibliothèque, ton temps de jeu et tes sauvegardes restent sur ton
-PC. Cette politique dit ce qui reste sur le PC, ce qui part en ligne, pourquoi, et quels sont tes
+PC, sauf si tu choisis de montrer les deux premiers à tes amis. Cette politique dit ce qui reste sur le PC, ce qui part en ligne, pourquoi, et quels sont tes
 droits. Le même texte est dans le logiciel (Paramètres → À propos). Les mentions légales sont dans
 [legal.fr.md](legal.fr.md).
 
@@ -19,8 +19,8 @@ ne partage aucune donnée.
 
 ## 2. Seulement sur ton PC
 
-Tout ce qui suit est dans `%LOCALAPPDATA%\Hurbex` et ne quitte jamais le PC. Personne d'autre que
-toi, pas même l'éditeur, n'y a accès.
+Tout ce qui suit est dans `%LOCALAPPDATA%\Hurbex` et ne quitte pas le PC, sauf ce que tu choisis
+toi-même de montrer à tes amis (partie 4). Personne d'autre que toi, pas même l'éditeur, n'y a accès.
 
 | Quoi | Où |
 |---|---|
@@ -91,7 +91,8 @@ l'adresse, pas l'adresse elle-même, effacée au bout d'un jour, et ne la relie 
 ## 4. Compte, amis et groupes (version 1.1, facultatif)
 
 Hurbex marche sans compte. Rien de cette partie n'existe tant que tu n'en crées pas un toi-même, et
-ta bibliothèque, ton temps de jeu, tes notes et tes sauvegardes restent sur ton PC même avec un compte.
+tes notes et tes sauvegardes restent sur ton PC même avec un compte. Ta bibliothèque et ton temps de
+jeu aussi, sauf si tu les rends publics toi-même (Paramètres → Compte) : les deux sont privés au départ.
 
 | Quoi | Qui peut le voir |
 |---|---|
@@ -101,6 +102,8 @@ ta bibliothèque, ton temps de jeu, tes notes et tes sauvegardes restent sur ton
 | Profil : pseudo, courte bio, couleur, niveau | Tes amis et les joueurs avec qui une demande est en cours. Les autres ne te trouvent qu'en tapant ton pseudo exact |
 | Amitiés et demandes | Les deux joueurs |
 | Le jeu auquel tu joues, depuis quand | Tes amis, et seulement tant que tu le partages. Un jeu que tu masques à tes amis n'est jamais envoyé |
+| Ta bibliothèque, seulement si tu la rends publique : le nom de tes jeux installés, jamais ceux que tu as masqués | Tes amis, personne d'autre. De retour en privé : effacée du serveur |
+| Tes infos, seulement si tu les rends publiques : niveau, temps de jeu total, nombre de badges | Tes amis, personne d'autre. De retour en privé : effacées du serveur |
 | Messages et invitations, parties prévues | Les joueurs concernés ; dans un groupe, ses membres |
 
 - **Où** : chez Supabase, dans l'Union européenne. Le serveur contrôle chaque lecture : un joueur ne

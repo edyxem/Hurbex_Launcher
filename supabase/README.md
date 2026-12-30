@@ -86,6 +86,7 @@ can talk to each other on this PC: see "Trying the friends" in
    URLs (it is in `config.toml`). Hurbex opens the page in the browser, which comes back with that link.
    Migration `20261230060000_discord_name.sql`: the Hurbex name is taken from the Discord name.
    Migration `20261230090000_photos.sql`: the profile photos (table `photos`, 40 KB at most each).
+   Migration `20261230100000_shared_profiles.sql`: the library and the figures shown to friends (private by default).
    Then put `"discord": true` in `assets/online.json`: without it Hurbex shows no Discord button.
 4. Discord friends: the `relationships.read` scope needs access to Discord's Social SDK (request
    form on Discord's OAuth2 documentation page). Without it, Hurbex suggests players who share a
