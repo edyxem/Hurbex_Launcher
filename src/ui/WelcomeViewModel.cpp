@@ -35,6 +35,8 @@ bool WelcomeViewModel::bind(Rml::Context& context) {
     }
     ctor.Bind("step", &step_);
     ctor.Bind("name", &name_);
+    ctor.Bind("account_offered", &accountOffered_);
+    ctor.Bind("account_form", &accountForm_);
     if (auto row = ctor.RegisterStruct<WelcomeFolderVM>()) {
         row.RegisterMember("path", &WelcomeFolderVM::path);
     }
@@ -56,6 +58,7 @@ bool WelcomeViewModel::bind(Rml::Context& context) {
 
 void WelcomeViewModel::start() {
     step_ = 1;
+    accountForm_ = false;
     name_ = storage_.setting(ProfileViewModel::kNameSetting).value_or("");
     folders_.clear();
     folderRows_.clear();
@@ -104,9 +107,19 @@ void WelcomeViewModel::onNext(Rml::DataModelHandle, Rml::Event&, const Rml::Vari
 }
 
 void WelcomeViewModel::onBack(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
-    if (step_ > 1) {
+    goBack();
+}
+
+// From the account form to the choice, otherwise to the step before.
+void WelcomeViewModel::goBack() {
+    if (step_ == 2 && accountForm_ && !signedIn_()) {
+        accountForm_ = false;
+        model_.DirtyVariable("account_form");
+    } else if (step_ > 1) {
         --step_;
+        accountForm_ = false;
         model_.DirtyVariable("step");
+        model_.DirtyVariable("account_form");
     }
 }
 
@@ -157,6 +170,9 @@ void WelcomeViewModel::onSounds(Rml::DataModelHandle, Rml::Event&, const Rml::Va
 void WelcomeViewModel::onKey(Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList& args) {
     const int key = args.empty() ? 0 : args[0].Get<int>(0);
     if (key == Rml::Input::KI_RETURN || key == Rml::Input::KI_NUMPADENTER) {
+        if (step_ == 2 && accountOffered_ && !signedIn_()) {
+            return; // Enter sends the form, or presses the chosen button: it never means "Later"
+        }
         // Enter validates the text box too (the name): the value comes with the change event first.
         if (event.GetTargetElement() != nullptr && event.GetTargetElement()->GetTagName() == "input") {
             event.GetTargetElement()->Blur();
@@ -167,8 +183,7 @@ void WelcomeViewModel::onKey(Rml::DataModelHandle, Rml::Event& event, const Rml:
         // Esc: one step back; on the first step it leaves the welcome (opened again from the
         // Settings by mistake, or skipped on the first start: the defaults stay).
         if (step_ > 1) {
-            --step_;
-            model_.DirtyVariable("step");
+            goBack();
         } else {
             finish();
         }

@@ -779,9 +779,12 @@
   },
   "welcome": {
     "headline": "Ta bibliothèque de jeux, en local, et rien d'autre.",
-    "intro": "Hurbex trouve les jeux installés sur ton PC et les lance sans ouvrir leurs launchers. Pas de compte, ça prend une minute.",
+    "intro": "Hurbex trouve les jeux installés sur ton PC et les lance sans ouvrir leurs launchers. Ça prend une minute.",
     "start": "Commencer",
     "step_name": "ÉTAPE 1 SUR 3",
+    "account_title": "Ton compte Hurbex",
+    "account_done": "Tu es connecté",
+    "account_done_help": "Tes amis et tes discussions t'attendent dans la page Amis.",
     "name_question": "Comment on t'appelle ?",
     "name_help": "Ton nom reste sur ce PC (profil local). Tu pourras le changer dans ton profil.",
     "step_games": "ÉTAPE 2 SUR 3",

@@ -1,0 +1,54 @@
+<template name="account_form">
+<head>
+</head>
+<!-- The form of the Hurbex account: sign in, sign up, code received, forgotten password. Shared by
+     Settings > Account and the welcome screen. Data: AccountViewModel, whose names all start with
+     "account_", in the data model of the screen that shows it. Its styles: styles/account.rcss. -->
+<body>
+    <div class="account" data-if="account_step != 'in'">
+        <div class="account-title" data-if="account_step == 'signin'">account.signin</div>
+        <div class="account-title" data-if="account_step == 'signup'">account.signup</div>
+        <div class="account-title" data-if="account_step == 'code'">account.code_title</div>
+        <div class="account-title" data-if="account_step == 'forgot' || account_step == 'reset'">account.forgot_title</div>
+        <div class="muted" data-if="account_step == 'signin' || account_step == 'signup'">{{ account_intro }}</div>
+        <div class="muted" data-if="account_step == 'forgot'">account.forgot_help</div>
+        <div class="muted" data-if="account_step == 'code'">account.code_help</div>
+        <div class="muted" data-if="account_step == 'reset'">account.reset_help</div>
+        <div class="address" data-if="account_step == 'code' || account_step == 'reset'">{{ account_email }}</div>
+
+        <div data-if="account_step == 'signin' || account_step == 'signup' || account_step == 'forgot'">
+            <div class="field">account.email</div>
+            <input type="text" class="text" maxlength="254" data-value="account_email" data-event-change="account_typed(ev.linebreak)"/>
+        </div>
+        <div data-if="account_step == 'code' || account_step == 'reset'">
+            <div class="field">account.code</div>
+            <input type="text" class="text code" maxlength="14" data-value="account_code" data-event-change="account_typed(ev.linebreak)"/>
+        </div>
+        <div data-if="account_step == 'signin' || account_step == 'signup' || account_step == 'reset'">
+            <div class="field" data-if="account_step != 'reset'">account.password</div>
+            <div class="field" data-if="account_step == 'reset'">account.new_password</div>
+            <input type="password" class="text" maxlength="72" data-value="account_password" data-event-change="account_typed(ev.linebreak)"/>
+            <div class="muted small" data-if="account_step != 'signin'">account.password_help</div>
+        </div>
+        <div class="account-error" data-if="account_error != ''">{{ account_error }}</div>
+        <div class="account-notice" data-if="account_notice != ''">{{ account_notice }}</div>
+
+        <div class="row account-actions">
+            <button data-class-busy="account_busy" data-event-click="account_submit()">
+                <span data-if="account_busy">account.working</span>
+                <span data-if="!account_busy && account_step == 'signin'">account.signin</span>
+                <span data-if="!account_busy && account_step == 'signup'">account.signup</span>
+                <span data-if="!account_busy && account_step == 'code'">account.confirm</span>
+                <span data-if="!account_busy && account_step == 'forgot'">account.send_code</span>
+                <span data-if="!account_busy && account_step == 'reset'">account.save_password</span>
+            </button>
+            <span class="button ghost" data-if="account_step == 'signin'" data-event-click="account_go_step('forgot')">account.forgot</span>
+            <span class="button ghost" data-if="account_step == 'code' || account_step == 'reset'" data-event-click="account_resend()">account.resend</span>
+            <span class="button ghost" data-if="account_step == 'forgot' || account_step == 'code' || account_step == 'reset'" data-event-click="account_go_step('signin')">account.back</span>
+        </div>
+        <div class="muted small" data-if="account_step == 'code'">account.code_missing</div>
+        <span class="button ghost" data-if="account_step == 'signin'" data-event-click="account_go_step('signup')">account.to_signup</span>
+        <span class="button ghost" data-if="account_step == 'signup'" data-event-click="account_go_step('signin')">account.to_signin</span>
+    </div>
+</body>
+</template>

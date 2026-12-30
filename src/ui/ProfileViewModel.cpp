@@ -346,6 +346,20 @@ void ProfileViewModel::onName(Rml::DataModelHandle, Rml::Event&, const Rml::Vari
     model_.DirtyVariable("initials_text");
 }
 
+void ProfileViewModel::nameFromAccount(const std::string& name) {
+    if (name.empty() || storage_.setting(kNameSetting).has_value()) {
+        return;
+    }
+    storage_.setSetting(kNameSetting, name);
+    name_ = name;
+    initialsText_ = initials();
+    if (onInitials_) {
+        onInitials_(initialsText_);
+    }
+    model_.DirtyVariable("name");
+    model_.DirtyVariable("initials_text");
+}
+
 void ProfileViewModel::onBadge(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
     selectedBadge_ = args.empty() ? -1 : args[0].Get<int>(-1);
     refresh();

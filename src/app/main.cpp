@@ -1380,7 +1380,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     settingsPage.setFriendsOffered(friends != nullptr);
     hurbex::AccountViewModel accountPage(translator, accountActions);
     settingsPage.bind(*context);
-    accountPage.bind(*context); // in the model of the Settings screen: after it
+    accountPage.bind(*context, "settings"); // in the model of the Settings screen: after it
     screens.add(hurbex::Screen::Settings, context->LoadDocument(screenFile("settings.rml")));
     openAccount = [&settingsPage, &screens] {
         settingsPage.showSection("account");
@@ -1427,13 +1427,25 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         }
     });
 
-    // Welcome screen: first launch (no account in v1), or "See the welcome screen again".
+    // Welcome screen: first launch (an account, or later), or "See the welcome screen again".
     hurbex::WelcomeViewModel welcome(*app.storage, screens, translator, settingsActions);
+    hurbex::AccountViewModel welcomeAccount(translator, accountActions); // the same form as in Settings
+    // The demo shows the choice too, to look at it: no server answers there.
+    if (accountActions.offered && (mode == hurbex::LibraryMode::Demo || !online.baseUrl.empty())) {
+        welcome.offerAccount([&accountActions] { return accountActions.email && !accountActions.email().empty(); });
+    }
     welcome.bind(*context);
+    welcomeAccount.bind(*context, "welcome");
+    welcomeAccount.setOnSignedIn([&screens] { // the keyboard leaves the password box, now hidden: Enter continues
+        if (Rml::ElementDocument* page = screens.document(hurbex::Screen::Welcome); page && page->IsVisible()) {
+            page->Focus();
+        }
+    });
     screens.add(hurbex::Screen::Welcome, context->LoadDocument(screenFile("welcome.rml")));
     welcome.setOnName([&nav, &profilePage] { nav.setProfileInitials(profilePage.initials()); });
-    screens.onScreenChanged([&welcome](hurbex::Screen s) {
+    screens.onScreenChanged([&welcome, &welcomeAccount](hurbex::Screen s) {
         if (s == hurbex::Screen::Welcome) {
+            welcomeAccount.refresh();
             welcome.start();
         }
     });
@@ -1711,6 +1723,8 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
 #ifdef HURBEX_WITH_SOCIAL
     if (onlineFriends != nullptr && friendsPage) {
         onlineFriends->onChanged([&dispatcher] { dispatcher.post([] {}); }); // something to draw
+        // The welcome screen offers an account instead of asking for a name: the profile takes the account's.
+        onlineFriends->onChanged([&profilePage, onlineFriends] { profilePage.nameFromAccount(onlineFriends->state().me); });
         onlineFriends->onChanged([&dispatcher, &screens, &backToFriends, onlineFriends] {
             const auto link = onlineFriends->state().link;
             if (backToFriends && (link == hurbex::FriendsLink::Ready || link == hurbex::FriendsLink::NameNeeded)) {

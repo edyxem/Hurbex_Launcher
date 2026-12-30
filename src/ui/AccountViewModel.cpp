@@ -9,9 +9,9 @@ namespace hurbex {
 AccountViewModel::AccountViewModel(const Translator& tr, AccountActions actions)
     : tr_(tr), actions_(std::move(actions)) {}
 
-bool AccountViewModel::bind(Rml::Context& context) {
-    // The model of the Settings screen, one per document: every name here starts with "account_".
-    Rml::DataModelConstructor ctor = context.GetDataModel("settings");
+bool AccountViewModel::bind(Rml::Context& context, const char* model) {
+    // The model of the screen, one per document: every name here starts with "account_".
+    Rml::DataModelConstructor ctor = context.GetDataModel(model);
     if (!ctor) {
         return false;
     }
@@ -73,6 +73,7 @@ void AccountViewModel::refresh() {
     sharing_ = sharing.value_or(true);
     intro_ = intro();
     password_.clear();
+    const bool justSignedIn = !signedInAs_.empty() && step_ != "in";
     if (!signedInAs_.empty()) {
         step_ = "in";
         email_.clear();
@@ -83,6 +84,9 @@ void AccountViewModel::refresh() {
         step_ = "signin";
     }
     changed();
+    if (justSignedIn && onSignedIn_) {
+        onSignedIn_();
+    }
 }
 
 std::string AccountViewModel::intro() const {

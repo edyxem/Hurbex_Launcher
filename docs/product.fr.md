@@ -96,7 +96,7 @@ La colonne Version dit quand une exigence arrive.
 ### 6.1 Premier lancement
 | ID | Exigence | Version |
 |---|---|---|
-| F-PL-01 | Écran d'accueil : « Commencer » sans compte, « Se connecter avec Discord » ou « Se connecter avec un e-mail » | v1 (compte en v1.1) |
+| F-PL-01 | Écran d'accueil. Sa première étape propose « Créer un compte », « Se connecter » ou « Plus tard », avec le même formulaire que Paramètres › Compte ; Discord s'y ajoutera avec sa connexion. On ne demande plus de nom : le profil prend le pseudo Hurbex du compte, ou reste « Joueur » jusqu'à ce qu'on le change dans le profil. Là où les comptes n'existent pas (compilé sans le module social), l'étape demande un nom, comme en v1 | v1 (compte en v1.1) |
 | F-PL-02 | Analyse automatique des boutiques et d'un dossier de jeux choisi, avec progression visible | v1 |
 | F-PL-03 | Choix de l'exécutable quand un jeu en a plusieurs | v1 |
 | F-PL-04 | Jaquette générée quand aucune info n'existe en ligne | v1 |

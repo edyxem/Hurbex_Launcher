@@ -1,5 +1,6 @@
 #pragma once
-// View-model of Settings > Account (ui/screens/settings.rml, in the data model "settings"): sign up with
+// View-model of the account form (ui/screens/account_form.rml), shown by Settings > Account and by the
+// welcome screen: one AccountViewModel for each, in the data model of that screen. Sign up with
 // an e-mail and a password, type the code received, sign in, choose a new password, sign out.
 // It knows nothing of the server: src/app plugs the actions on social/AccountService. Without the
 // social module (HURBEX_WITH_SOCIAL=OFF) `offered` is false and the section does not exist.
@@ -46,14 +47,16 @@ class AccountViewModel {
 public:
     AccountViewModel(const Translator& tr, AccountActions actions);
 
-    // After SettingsViewModel::bind(): RmlUi takes one data model per document.
-    bool bind(Rml::Context& context);
-    // When Settings opens, or the session changed: signed in or not. A code being waited for stays
+    // `model`: "settings" or "welcome", which must exist already (one data model per document).
+    bool bind(Rml::Context& context, const char* model);
+    // When the screen opens, or the session changed: signed in or not. A code being waited for stays
     // asked (the player went to read the e-mail); a password typed before is forgotten.
     void refresh();
     // Opens the form "Create an account" (the offer after an update); it leads to "I already have
     // an account" too. Nothing changes when the player is signed in.
     void showSignUp();
+    // Called when the player has just signed in with this form.
+    void setOnSignedIn(std::function<void()> signedIn) { onSignedIn_ = std::move(signedIn); }
 
 private:
     void go(const Rml::String& step);
@@ -67,6 +70,7 @@ private:
 
     const Translator& tr_;
     AccountActions actions_;
+    std::function<void()> onSignedIn_;
     Rml::DataModelHandle model_;
 
     // "signin", "signup", "code" (after signup), "forgot", "reset" (code + new password), "in".

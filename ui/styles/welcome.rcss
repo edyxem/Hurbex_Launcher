@@ -94,3 +94,16 @@ input.text:focus { border-color: #f2f2f2; }
 }
 .switch.on { background-color: #f2f2f2; }
 .switch.on .knob { left: 22dp; background-color: #000; }
+
+/* Step 2: the account. Two ways side by side, "Back" and "Later" quiet below. */
+.panel.tall { margin-top: -230dp; }
+.panel.tall .account-title { margin-top: 8dp; }
+.box .icon { margin-right: 10dp; }
+.row { display: flex; align-items: center; }
+.row .button { margin-left: 8dp; }
+.ways .button { margin-left: 10dp; }
+.links { margin: 22dp 0 0 -14dp; }
+.links span { display: inline-block; padding: 8dp 14dp; font-size: 13dp; color: #a3a3a3; cursor: pointer; }
+.links span:hover { color: #f2f2f2; }
+.account .small { margin: 6dp 0 0 0; }
+.account input.text { padding: 10dp 14dp; }

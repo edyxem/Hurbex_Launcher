@@ -779,9 +779,12 @@
   },
   "welcome": {
     "headline": "Your game library, on your PC, and nothing else.",
-    "intro": "Hurbex finds the games installed on your PC and starts them without opening their launchers. No account, it takes a minute.",
+    "intro": "Hurbex finds the games installed on your PC and starts them without opening their launchers. It takes a minute.",
     "start": "Get started",
     "step_name": "STEP 1 OF 3",
+    "account_title": "Your Hurbex account",
+    "account_done": "You are signed in",
+    "account_done_help": "Your friends and your chats are waiting on the Friends page.",
     "name_question": "What should we call you?",
     "name_help": "Your name stays on this PC (local profile). You can change it in your profile.",
     "step_games": "STEP 2 OF 3",
