@@ -1,5 +1,7 @@
 #include "hurbex/notifications/FriendsNotifier.h"
 
+#include "hurbex/core/FriendsRules.h"
+
 #include <algorithm>
 #include <map>
 #include <ranges>
@@ -105,6 +107,9 @@ FriendsNotifier::FriendsNotifier(IFriends& friends, NotificationService& notific
 void FriendsNotifier::check() {
     const auto now = now_();
     const FriendsState& s = friends_.state();
+    if (!friendsKnown(s)) {
+        return; // nothing received yet: what was told before stays told
+    }
     const Wanted wanted = wantedNow(s, now);
 
     std::set<std::string> keys;

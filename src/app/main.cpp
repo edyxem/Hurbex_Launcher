@@ -50,6 +50,7 @@
 #include "hurbex/ui/NotificationsViewModel.h"
 #include "hurbex/adapters/TrayIcon.h"
 #include "Alarm.h"
+#include "hurbex/core/FriendsRules.h"
 #include "hurbex/ui/PaletteViewModel.h"
 #include "hurbex/ui/ProfileViewModel.h"
 #include "hurbex/ui/SessionViewModel.h"
@@ -66,6 +67,7 @@
 #include "hurbex/social/DemoFriends.h"
 #include "hurbex/adapters/DpapiSecretStore.h"
 #include "hurbex/social/AccountService.h"
+#include "hurbex/social/OnlineFriends.h"
 #endif
 #include "hurbex/ui/VisualsViewModel.h"
 #include "hurbex/ui/WelcomeViewModel.h"
@@ -353,15 +355,21 @@ std::unique_ptr<hurbex::App> openApp(hurbex::UiDispatcher& dispatcher, hurbex::L
 #ifdef HURBEX_WITH_SOCIAL
 // The account as Settings > Account sees it: the answers come from the network thread, the
 // dispatcher brings them back to the UI thread.
+// `friends` (may be null) is told each time the player signs in or out.
 hurbex::AccountActions makeAccountActions(hurbex::AccountService& accounts, hurbex::UiDispatcher& dispatcher,
-                                          hurbex::Journal& journal) {
+                                          hurbex::Journal& journal, hurbex::OnlineFriends* friends) {
     using Done = hurbex::AccountActions::Done;
-    const auto onUi = [&dispatcher, &journal](const char* what, Done done) {
-        return [&dispatcher, &journal, what, done = std::move(done)](hurbex::AccountError error) {
+    const auto onUi = [&dispatcher, &journal, friends](const char* what, Done done) {
+        return [&dispatcher, &journal, friends, what, done = std::move(done)](hurbex::AccountError error) {
             // Never the e-mail: only what was asked and how it ended.
             const auto result = error == hurbex::AccountError::None ? std::string("ok") : std::string(hurbex::toKey(error));
             journal.write(std::string("account.") + what, "result=" + result);
-            dispatcher.post([done, key = std::string(hurbex::toKey(error))] { done(key); });
+            dispatcher.post([friends, done, key = std::string(hurbex::toKey(error))] {
+                done(key);
+                if (friends != nullptr && key.empty()) {
+                    friends->sync(); // perhaps signed in now
+                }
+            });
         };
     };
     using Text = const std::string&;
@@ -379,7 +387,18 @@ hurbex::AccountActions makeAccountActions(hurbex::AccountService& accounts, hurb
     actions.resetPassword = [&accounts, onUi](Text email, Text code, Text password, Done d) {
         accounts.resetPassword(email, code, password, onUi("reset_password", std::move(d)));
     };
-    actions.signOut = [&accounts] { accounts.signOut(); };
+    actions.signOut = [&accounts, friends] {
+        accounts.signOut();
+        if (friends != nullptr) {
+            friends->sync();
+        }
+    };
+    if (friends != nullptr) {
+        actions.sharing = [friends] {
+            return hurbex::friendsKnown(friends->state()) ? std::optional<bool>(friends->state().sharing) : std::nullopt;
+        };
+        actions.setSharing = [friends](bool on) { friends->setSharing(on); };
+    }
     return actions;
 }
 #endif
@@ -387,13 +406,24 @@ hurbex::AccountActions makeAccountActions(hurbex::AccountService& accounts, hurb
 } // namespace
 
 int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
-    hurbex::SingleInstance instance;
+    const std::string_view arguments = commandLine != nullptr ? commandLine : "";
+    // Trials of the online part, in debug builds only (docs/development.md): several Hurbex on one
+    // PC, each with its own data (--try-folder=aya), talking through a server of this PC
+    // (--try-online=http://127.0.0.1:54400).
+    std::string trialFolder, trialServer;
+#ifndef NDEBUG
+    trialFolder = argumentValue(arguments, "--try-folder=").value_or("");
+    trialServer = argumentValue(arguments, "--try-online=").value_or("");
+#endif
+    hurbex::SingleInstance instance(hurbex::pathFromUtf8(trialFolder).wstring());
     if (!instance.isFirst()) {
         return 0; // Hurbex est déjà ouvert
     }
+    if (!trialFolder.empty()) {
+        hurbex::paths::useDataDir(hurbex::paths::dataDir() / "trials" / hurbex::pathFromUtf8(trialFolder));
+    }
 
     const auto startTime = std::chrono::steady_clock::now(); // for the "first frame < 1 s" budget
-    const std::string_view arguments = commandLine != nullptr ? commandLine : "";
     // --bench never touches the real library: the demo games, or with --showcase the games of the
     // showcase (they have real pictures: the background behind Home is measured too).
     // --showcase: well-known real games for the website screenshots (docs/website-screenshots.md).
@@ -537,11 +567,50 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     hurbex::ScreenHost screens(nullptr);
     screens.setMotion(&motion);
     hurbex::NavViewModel nav(screens, translator);
-    // Friends (v1.1): the fake ones of the demo for now; without friends to show, no Friends tab.
+    // Address of the online project (assets/online.json; empty = Hurbex stays offline).
+    auto online = hurbex::readOnlineConfig(exeDir / "assets" / "online.json");
+    if (!trialServer.empty()) {
+        online = {};
+        online.baseUrl = trialServer;
+        online.anonKey = "trial";
+    }
+    // Account (Settings > Account). Its own network thread: signing in never waits behind the covers.
+    // The session waits on the disk, encrypted by Windows ("account.dat", erased with the rest by
+    // "Delete all my data"). Not in the demo, the showcase or the benchmark.
+    hurbex::AccountActions accountActions;
+#ifdef HURBEX_WITH_SOCIAL
+    hurbex::DpapiSecretStore accountStore(hurbex::paths::dataDir() / "account.dat");
+    hurbex::WinHttpNetwork accountNetwork;
+    const bool withAccount = !bench && (mode == hurbex::LibraryMode::Real || !trialServer.empty());
+    hurbex::AccountService accounts(
+        accountNetwork, accountStore,
+        hurbex::AccountConfig{withAccount ? online.baseUrl : std::string(), online.anonKey, {}});
+    if (withAccount) {
+        accounts.restore();
+    }
+    std::unique_ptr<hurbex::Alarm> syncAlarm;
+    hurbex::OnlineFriends* onlineFriends = nullptr; // `friends` below, when they are not the fake ones
+#endif
+    // Friends (v1.1): the ones of the online service, or the fake ones of the demo. Without friends
+    // to show, no Friends tab.
     std::unique_ptr<hurbex::IFriends> friends;
     std::function<void()> fakeNews; // --demo: something a friend does, a moment after the start
 #ifdef HURBEX_WITH_SOCIAL
-    if (mode == hurbex::LibraryMode::Demo) {
+    if (withAccount && !online.baseUrl.empty()) {
+        auto service = std::make_unique<hurbex::OnlineFriends>(
+            accountNetwork, accounts,
+            hurbex::OnlineFriendsConfig{.baseUrl = online.baseUrl,
+                                        .anonKey = online.anonKey,
+                                        .onUi = [&dispatcher](std::function<void()> work, bool quietly) {
+                                            quietly ? dispatcher.postQuiet(std::move(work)) : dispatcher.post(std::move(work));
+                                        },
+                                        .wakeAfter = [&syncAlarm](std::chrono::seconds s) { syncAlarm->set(hurbex::Clock::now() + s); }});
+        onlineFriends = service.get();
+        // Friends write with emojis, which our fonts do not have (2.4 MB, so only with an account service).
+        Rml::LoadFontFace(hurbex::paths::symbolFont().string(), true);
+        syncAlarm = std::make_unique<hurbex::Alarm>(dispatcher, [onlineFriends] { onlineFriends->sync(); }, true);
+        friends = std::move(service);
+    } else if (mode == hurbex::LibraryMode::Demo) {
         std::vector<std::string> names;
         for (const auto& game : hurbex::DemoPlatform{}.detect()) {
             names.push_back(game.name);
@@ -556,6 +625,10 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
             fakeNews = [&translator, fake = demo.get()] { fake->receive("aya", translator.tr("friends.demo_aya_3")); };
         }
         friends = std::move(demo);
+    }
+    accountActions = makeAccountActions(accounts, dispatcher, journal, onlineFriends);
+    if (!trialServer.empty()) {
+        accountActions.friendsFrom = {"Discord", "Steam", "Epic Games"}; // to see the text; none is linked yet (F-AM-03)
     }
 #endif
     nav.setFriendsOffered(friends != nullptr);
@@ -615,7 +688,6 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     // (assets/online.json; empty = offline). Only for games without a cover, asked once each,
     // when "Get covers and information online" is on. The network has its own thread.
     hurbex::WinHttpNetwork network;
-    const auto online = hurbex::readOnlineConfig(exeDir / "assets" / "online.json");
     hurbex::MetadataService metadata(
         network, *app.storage,
         hurbex::MetadataLinks{
@@ -977,6 +1049,8 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     });
 
     // Friends screen, and over it the panel of one friend (same view-model) or of a group.
+    std::function<void()> openAccount; // Settings > Account, once that screen exists (below)
+    bool backToFriends = false;        // it was opened from Friends: back there once signed in
     std::unique_ptr<hurbex::FriendsKit> friendsKit;
     std::unique_ptr<hurbex::GroupsViewModel> groupsPanel;
     std::unique_ptr<hurbex::FriendsViewModel> friendsPage;
@@ -1046,11 +1120,18 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
                     },
             });
             homeView.setOnFriendsRoom([&home](int room) { home.setFriendsRoom(room); });
-            friendsPage->setOnFriends([&home](const std::vector<hurbex::FriendVM>& all) {
+            friendsPage->setSignIn([&openAccount, &backToFriends] {
+                if (openAccount) {
+                    openAccount();
+                    backToFriends = true;
+                }
+            });
+            friendsPage->setOnFriends([&home, &friends](const std::vector<hurbex::FriendVM>& all) {
                 std::vector<hurbex::HomeFriendVM> column;
                 for (const auto& f : all) {
                     column.push_back({f.id, f.ini, f.tone, f.name, f.status, f.art, f.online, f.live});
                 }
+                home.setFriendsKnown(hurbex::friendsKnown(friends->state()));
                 home.setFriends(std::move(column));
             });
             screens.onScreenChanged([&friendsPage](hurbex::Screen s) {
@@ -1270,28 +1351,16 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     };
     hurbex::SettingsViewModel settingsPage(*app.storage, bench ? nullptr : &startupLaunchers, screens, translator,
                                            settingsActions);
-    // Account (Settings > Account). Its own network thread: signing in never waits behind the covers.
-    // The session waits on the disk, encrypted by Windows ("account.dat", erased with the rest by
-    // "Delete all my data"). Not in the demo, the showcase or the benchmark.
-    hurbex::AccountActions accountActions;
-#ifdef HURBEX_WITH_SOCIAL
-    hurbex::DpapiSecretStore accountStore(hurbex::paths::dataDir() / "account.dat");
-    hurbex::WinHttpNetwork accountNetwork;
-    const bool withAccount = mode == hurbex::LibraryMode::Real;
-    hurbex::AccountService accounts(
-        accountNetwork, accountStore,
-        hurbex::AccountConfig{withAccount ? online.baseUrl : std::string(), online.anonKey, {}});
-    if (withAccount) {
-        accounts.restore();
-    }
-    accountActions = makeAccountActions(accounts, dispatcher, journal);
-#endif
     settingsPage.setAccountOffered(accountActions.offered);
     settingsPage.setFriendsOffered(friends != nullptr);
     hurbex::AccountViewModel accountPage(translator, accountActions);
     settingsPage.bind(*context);
     accountPage.bind(*context); // in the model of the Settings screen: after it
     screens.add(hurbex::Screen::Settings, context->LoadDocument(screenFile("settings.rml")));
+    openAccount = [&settingsPage, &screens] {
+        settingsPage.showSection("account");
+        screens.show(hurbex::Screen::Settings);
+    };
     screens.onScreenChanged([&settingsPage, &accountPage](hurbex::Screen s) {
         if (s == hurbex::Screen::Settings) {
             settingsPage.refresh();
@@ -1614,6 +1683,45 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
             demoAlarm->set(hurbex::Clock::now() + std::chrono::seconds(20));
         }
     }
+#ifdef HURBEX_WITH_SOCIAL
+    if (onlineFriends != nullptr && friendsPage) {
+        onlineFriends->onChanged([&dispatcher] { dispatcher.post([] {}); }); // something to draw
+        onlineFriends->onChanged([&dispatcher, &screens, &backToFriends, onlineFriends] {
+            const auto link = onlineFriends->state().link;
+            if (backToFriends && (link == hurbex::FriendsLink::Ready || link == hurbex::FriendsLink::NameNeeded)) {
+                backToFriends = false;
+                dispatcher.post([&screens] {
+                    if (screens.current() == hurbex::Screen::Settings) {
+                        screens.show(hurbex::Screen::Friends);
+                    }
+                });
+            }
+        });
+        // A chat on screen: almost at once. Minimised, or during a game: just enough to stay "online".
+        onlineFriends->setPace([&windowSleep, &friendsPage, &groupsPanel, &screens] {
+            const bool panel = friendsPage->panelOpen() || groupsPanel->panelOpen();
+            return std::chrono::seconds(windowSleep.minimised() ? 60 : panel ? 3 : screens.current() == hurbex::Screen::Friends ? 8 : 20);
+        });
+        screens.onScreenChanged([onlineFriends, &backToFriends](hurbex::Screen s) {
+            backToFriends = backToFriends && s == hurbex::Screen::Settings;
+            if (s == hurbex::Screen::Friends) {
+                onlineFriends->sync();
+            }
+        });
+        // The game being played, by its store's name. A hidden game is never told (F-BI-14).
+        const auto tellGame = [&app, onlineFriends](const hurbex::GameId& id, hurbex::Clock::time_point since) {
+            onlineFriends->setPlaying(app.library->isHidden(id) ? std::string() : app.library->foundName(id), since);
+        };
+        const auto gameOver = [&app, onlineFriends, tellGame] {
+            const auto running = app.launch->runningGames();
+            running.empty() ? onlineFriends->setPlaying({}, {}) : tellGame(running.back(), hurbex::Clock::now());
+        };
+        app.bus.subscribe<hurbex::events::PartieCommencee>([tellGame](const auto& e) { tellGame(e.game, e.at); });
+        app.bus.subscribe<hurbex::events::PartieTerminee>([gameOver](const auto&) { gameOver(); });
+        app.bus.subscribe<hurbex::events::PartieAbandonnee>([gameOver](const auto&) { gameOver(); });
+        onlineFriends->sync();
+    }
+#endif
 
     // Controllers (services/gamepad + adapters/gamepad_sdl). The buttons become the keys Hurbex
     // already knows (arrows, Enter, Esc, the menu key), so every screen that works with the
@@ -1972,6 +2080,11 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
             if (friendsPage) {
                 friendsPage->refresh(); // a chat left open: its new messages are read now
             }
+#ifdef HURBEX_WITH_SOCIAL
+            if (onlineFriends != nullptr) {
+                onlineFriends->sync();
+            }
+#endif
         }
         if (sleepPolicy.sleeping()) {
             sleepPolicy.wokenByPlayer(); // shown again by the player during the game

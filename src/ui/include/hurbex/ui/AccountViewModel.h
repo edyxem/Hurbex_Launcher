@@ -10,7 +10,9 @@
 #include <RmlUi/Core/Types.h>
 
 #include <functional>
+#include <optional>
 #include <string>
+#include <vector>
 
 namespace Rml {
 class Context;
@@ -32,6 +34,12 @@ struct AccountActions {
     std::function<void(const std::string& email, Done)> askReset;
     std::function<void(const std::string& email, const std::string& code, const std::string& password, Done)> resetPassword;
     std::function<void()> signOut;
+    // "Show my friends what I play": nothing while the server did not say (no name chosen yet…).
+    std::function<std::optional<bool>()> sharing;
+    std::function<void(bool)> setSharing;
+    // Where friends already on Hurbex can be found ("Discord", "Steam"…, F-AM-03): named in the
+    // introduction of the form. Only the ones that work: nothing is promised otherwise.
+    std::vector<std::string> friendsFrom;
 };
 
 class AccountViewModel {
@@ -55,6 +63,7 @@ private:
     // left that step is ignored.
     void run(std::function<void(AccountActions::Done)> request, std::function<void()> onSuccess);
     void changed();
+    [[nodiscard]] std::string intro() const;
 
     const Translator& tr_;
     AccountActions actions_;
@@ -62,8 +71,9 @@ private:
 
     // "signin", "signup", "code" (after signup), "forgot", "reset" (code + new password), "in".
     Rml::String step_ = "signin";
-    Rml::String email_, password_, code_, error_, notice_, signedInAs_;
+    Rml::String email_, password_, code_, error_, notice_, signedInAs_, intro_;
     bool busy_ = false;
+    bool sharing_ = true, canShare_ = false;
     int request_ = 0; // the number of the request waited for
 };
 

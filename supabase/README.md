@@ -35,15 +35,20 @@ supabase functions deploy metadata
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File supabase/tests/run.ps1
-powershell -ExecutionPolicy Bypass -File supabase/tests/run.ps1 -OpenTables
+powershell -ExecutionPolicy Bypass -File supabase/tests/run.ps1 -Serve 54400
 ```
 
 It starts a throw-away PostgreSQL server in a temporary folder, applies every migration, then test
 players become friends, talk, create a group and try what is forbidden. The online project is never
 contacted. It needs the programs of PostgreSQL (https://www.postgresql.org/download/windows/).
-`-OpenTables` does the same as if Supabase opened every new table to signed-in players, as older
-projects do: the rules must hold both ways. Run both after any change in `migrations/`.
-It checks the database only: neither the login nor the app.
+The tests are played twice, at the same time: in a database where new tables are closed, and in one
+where they are open to signed-in players, as in older Supabase projects. Run it after any change in
+`migrations/`.
+
+`-Serve 54400` runs no test: it keeps that server on, behind a small imitation of Supabase
+(`tests/server.mjs`, needs Node.js; accounts are accepted without an e-mail), so that several Hurbex
+can talk to each other on this PC: see "Trying the friends" in
+[docs/development.md](../docs/development.md). Enter stops it, and everything in it is erased.
 
 ## Covers and game information (v1)
 

@@ -1,0 +1,563 @@
+#include "hurbex/social/OnlineFriends.h"
+
+#include "hurbex/core/FriendsRules.h"
+
+#include <yyjson.h>
+
+#include <algorithm>
+#include <cstdlib>
+#include <random>
+#include <tuple>
+#include <utility>
+
+namespace hurbex {
+namespace {
+
+using std::chrono::seconds;
+
+constexpr seconds kUsualPace{20};
+constexpr seconds kFirstRetry{10}, kLongestRetry{300}; // the network is down: less and less often
+constexpr seconds kUnavailableRetry{600};
+
+// ---------- Writing and reading JSON ----------
+
+class Json {
+public:
+    Json() : doc_(yyjson_mut_doc_new(nullptr)), root_(yyjson_mut_obj(doc_)) { yyjson_mut_doc_set_root(doc_, root_); }
+    ~Json() { yyjson_mut_doc_free(doc_); }
+    Json(const Json&) = delete;
+    Json& operator=(const Json&) = delete;
+
+    Json& text(const char* key, const std::string& value) {
+        yyjson_mut_obj_add_strncpy(doc_, root_, key, value.data(), value.size());
+        return *this;
+    }
+    // An empty text is sent as null.
+    Json& textOrNull(const char* key, const std::string& value) {
+        if (value.empty()) {
+            yyjson_mut_obj_add_null(doc_, root_, key);
+            return *this;
+        }
+        return text(key, value);
+    }
+    Json& number(const char* key, std::int64_t value) {
+        yyjson_mut_obj_add_sint(doc_, root_, key, value);
+        return *this;
+    }
+    Json& yes(const char* key, bool value) {
+        yyjson_mut_obj_add_bool(doc_, root_, key, value);
+        return *this;
+    }
+    Json& texts(const char* key, const std::vector<std::string>& values) {
+        yyjson_mut_val* list = yyjson_mut_obj_add_arr(doc_, root_, key);
+        for (const auto& value : values) {
+            yyjson_mut_arr_add_strncpy(doc_, list, value.data(), value.size());
+        }
+        return *this;
+    }
+    [[nodiscard]] std::string str() const {
+        char* raw = yyjson_mut_write(doc_, 0, nullptr);
+        std::string out = raw != nullptr ? raw : "{}";
+        std::free(raw);
+        return out;
+    }
+
+private:
+    yyjson_mut_doc* doc_;
+    yyjson_mut_val* root_;
+};
+
+struct FreeDoc {
+    void operator()(yyjson_doc* doc) const { yyjson_doc_free(doc); }
+};
+using Doc = std::unique_ptr<yyjson_doc, FreeDoc>;
+
+Doc parse(const std::string& json) { return Doc(yyjson_read(json.data(), json.size(), 0)); }
+
+std::string textOf(yyjson_val* object, const char* key) {
+    const char* text = yyjson_get_str(yyjson_obj_get(object, key));
+    return text != nullptr ? text : "";
+}
+std::int64_t numberOf(yyjson_val* object, const char* key) { return yyjson_get_sint(yyjson_obj_get(object, key)); }
+
+Clock::time_point timeOf(yyjson_val* object, const char* key) {
+    return Clock::time_point(std::chrono::duration_cast<Clock::duration>(std::chrono::milliseconds(numberOf(object, key))));
+}
+std::int64_t millis(Clock::time_point at) {
+    return std::chrono::duration_cast<std::chrono::milliseconds>(at.time_since_epoch()).count();
+}
+
+template <typename Work>
+void each(yyjson_val* object, const char* key, Work work) {
+    yyjson_val* list = yyjson_obj_get(object, key);
+    std::size_t i = 0, n = 0;
+    yyjson_val* item = nullptr;
+    yyjson_arr_foreach(list, i, n, item) { work(item); }
+}
+
+// A text answer of a function: "asked" (with its quotes) -> asked.
+std::string wordOf(const HttpResponse& response) {
+    const Doc doc = parse(response.body);
+    const char* text = doc ? yyjson_get_str(yyjson_doc_get_root(doc.get())) : nullptr;
+    return text != nullptr ? text : "";
+}
+
+FriendMessage::Answer answerOf(const std::string& word) {
+    return word.empty()    ? FriendMessage::Answer::Waiting
+           : word == "join" ? FriendMessage::Answer::Accepted
+                            : FriendMessage::Answer::Declined;
+}
+
+bool good(const HttpResponse& r) { return r.status >= 200 && r.status < 300; }
+// Worth another try later: no network, the server in trouble or too busy, a sign-in to renew.
+bool passing(const HttpResponse& r) {
+    return r.status == 0 || r.status >= 500 || r.status == 401 || r.status == 408 || r.status == 429;
+}
+
+// The texts and the invitations of a friend are in two tables, each with its own numbers. Here
+// they are lines of the same conversation, so: even numbers for the texts, odd for the invitations.
+std::int64_t textId(std::int64_t id) { return id * 2; }
+std::int64_t inviteId(std::int64_t id) { return id * 2 + 1; }
+std::int64_t serverId(std::int64_t id) { return id / 2; }
+
+template <typename Message>
+void inOrder(std::vector<Message>& messages) {
+    std::ranges::sort(messages, {}, [](const Message& m) { return std::tuple(m.at, m.id); });
+}
+
+// Adds a message received, unless it is already there (the server sends the last ones twice).
+template <typename Message>
+void addOnce(std::vector<Message>& messages, Message message) {
+    if (std::ranges::find(messages, message.id, &Message::id) == messages.end()) {
+        messages.push_back(std::move(message));
+    }
+}
+
+std::string randomKey() {
+    std::random_device random;
+    std::string key;
+    for (int i = 0; i < 32; ++i) {
+        key += "0123456789abcdef"[random() % 16];
+    }
+    return key;
+}
+
+} // namespace
+
+OnlineFriends::OnlineFriends(INetwork& network, AccountService& accounts, OnlineFriendsConfig config)
+    : network_(network), accounts_(accounts), config_(std::move(config)) {
+    if (!config_.newKey) {
+        config_.newKey = randomKey;
+    }
+    server_.link = state_.link = FriendsLink::Connecting; // until sync() is called
+}
+
+// ---------- Talking to the server ----------
+
+void OnlineFriends::call(const std::string& function, std::string body, Then then, bool quietly) {
+    // On the network thread `this` is only carried, never used: it may be gone. `back` returns to
+    // the UI thread, and looks there if it still lives.
+    auto back = [this, alive = std::weak_ptr<int>(alive_), onUi = config_.onUi, then = std::move(then), quietly](HttpResponse r) {
+        onUi([this, alive, then, r = std::move(r)] {
+            if (!alive.expired()) {
+                then(r);
+            }
+        }, quietly);
+    };
+    accounts_.withToken([&network = network_, url = config_.baseUrl + "/rest/v1/rpc/" + function, key = config_.anonKey,
+                         body = std::move(body), back = std::move(back)](const std::string& token, AccountError error) {
+        if (token.empty()) {
+            back({error == AccountError::WrongCredentials ? 401 : 0, {}});
+            return;
+        }
+        network.post(url, {{"apikey", key}, {"Authorization", "Bearer " + token}, {"Content-Type", "application/json"}}, body, back);
+    });
+}
+
+void OnlineFriends::act(const std::string& function, std::string body) {
+    call(function, std::move(body), [this](const HttpResponse& r) {
+        if (!good(r)) {
+            tell(passing(r) ? "action_offline" : "action_failed");
+        }
+        sync();
+    });
+}
+
+void OnlineFriends::sync() {
+    const auto who = accounts_.account();
+    if (config_.baseUrl.empty() || !who) {
+        forget();
+        setLink(config_.baseUrl.empty() ? FriendsLink::Unavailable : FriendsLink::SignedOut);
+        return; // nothing to ask before a sign-in: sync() is called again then
+    }
+    if (who->userId != account_) {
+        forget();
+        account_ = who->userId;
+        setLink(FriendsLink::Connecting);
+    }
+    if (asking_) {
+        askAgain_ = true; // one question at a time
+        return;
+    }
+    asking_ = true;
+    askAgain_ = false;
+    call("sync_friends",
+         Json().textOrNull("seen", mark_).number("after_message", lastMessage_).number("after_group_message", lastGroupMessage_).str(),
+         [this, account = account_](const HttpResponse& r) { answered(r, account); }, true);
+}
+
+void OnlineFriends::answered(const HttpResponse& response, const std::string& account) {
+    asking_ = false;
+    if (account != account_ || !accounts_.account()) {
+        sync(); // signed out, or in with another account, while the answer was coming
+        return;
+    }
+    const auto wake = [this](seconds after) {
+        if (config_.wakeAfter) {
+            config_.wakeAfter(after);
+        }
+    };
+    if (!good(response)) {
+        const bool later = passing(response);
+        setLink(later ? FriendsLink::Offline : FriendsLink::Unavailable);
+        wake(later ? std::min(kFirstRetry * (1 << std::min(failures_++, 5)), kLongestRetry) : kUnavailableRetry);
+        return;
+    }
+    failures_ = 0;
+    const Doc doc = parse(response.body);
+    yyjson_val* root = doc ? yyjson_doc_get_root(doc.get()) : nullptr;
+    if (!yyjson_is_obj(root)) {
+        setLink(FriendsLink::Offline);
+        wake(kLongestRetry);
+        return;
+    }
+    if (yyjson_get_bool(yyjson_obj_get(root, "same"))) {
+        setLink(FriendsLink::Ready);
+    } else if (textOf(root, "name").empty()) {
+        setLink(FriendsLink::NameNeeded);
+        return; // nothing can happen before a name is chosen
+    } else {
+        // Somebody who was not a friend at the last answer: what was said before with them (they
+        // were friends once) was never received, so everything is asked again, once.
+        bool someoneNew = false;
+        FriendsState s;
+        s.link = FriendsLink::Ready;
+        s.me = textOf(root, "name");
+        s.sharing = yyjson_get_bool(yyjson_obj_get(root, "sharing"));
+        serverPlaying_ = textOf(root, "playing");
+        each(root, "friends", [&](yyjson_val* v) {
+            Friend f{.id = textOf(v, "id"), .name = textOf(v, "name"), .online = yyjson_get_bool(yyjson_obj_get(v, "online")),
+                     .playing = textOf(v, "playing"), .since = timeOf(v, "since"), .lastSeen = timeOf(v, "last_seen"),
+                     .unread = static_cast<int>(numberOf(v, "unread"))};
+            if (!f.playing.empty()) {
+                f.games.push_back({.name = f.playing}); // the only game of theirs that is known
+            }
+            someoneNew = someoneNew || (!mark_.empty() && std::ranges::find(server_.friends, f.id, &Friend::id) == server_.friends.end());
+            s.friends.push_back(std::move(f));
+        });
+        each(root, "requests", [&](yyjson_val* v) { s.requests.push_back({.id = textOf(v, "id"), .name = textOf(v, "name")}); });
+        each(root, "sent", [&](yyjson_val* v) { s.sent.push_back({.id = textOf(v, "id"), .name = textOf(v, "name")}); });
+        each(root, "messages", [&](yyjson_val* v) {
+            const std::int64_t id = numberOf(v, "id");
+            lastMessage_ = std::max(lastMessage_, id);
+            if (const std::string key = textOf(v, "key"); !key.empty()) {
+                std::erase_if(echoes_, [&](const Echo& e) { return e.key == key; });
+            }
+            addOnce(texts_[textOf(v, "with")], FriendMessage{.id = textId(id), .mine = yyjson_get_bool(yyjson_obj_get(v, "mine")),
+                                                             .text = textOf(v, "text"), .at = timeOf(v, "at")});
+        });
+        each(root, "invites", [&](yyjson_val* v) {
+            const auto f = std::ranges::find(s.friends, textOf(v, "with"), &Friend::id);
+            if (f != s.friends.end()) {
+                f->messages.push_back({.id = inviteId(numberOf(v, "id")), .mine = yyjson_get_bool(yyjson_obj_get(v, "mine")),
+                                       .inviteGame = textOf(v, "game"), .answer = answerOf(textOf(v, "answer")), .at = timeOf(v, "at")});
+            }
+        });
+        const auto nameOf = [&s](const std::string& id) {
+            const auto f = std::ranges::find(s.friends, id, &Friend::id);
+            return f != s.friends.end() ? f->name : std::string();
+        };
+        each(root, "plans", [&](yyjson_val* v) {
+            const std::string with = textOf(v, "with");
+            if (const std::string name = nameOf(with); !name.empty()) {
+                s.plans.push_back({with, name, textOf(v, "game"), timeOf(v, "at")});
+            }
+        });
+        each(root, "groups", [&](yyjson_val* v) {
+            FriendGroup g{.id = textOf(v, "id"), .name = textOf(v, "name"), .game = textOf(v, "game"),
+                          .unread = static_cast<int>(numberOf(v, "unread"))};
+            each(v, "members", [&](yyjson_val* m) { g.members.push_back({textOf(m, "id"), textOf(m, "name")}); });
+            if (yyjson_val* plan = yyjson_obj_get(v, "plan"); yyjson_is_obj(plan)) {
+                s.plans.push_back({g.id, g.name, textOf(plan, "game"), timeOf(plan, "at")});
+            }
+            s.groups.push_back(std::move(g));
+        });
+        std::ranges::sort(s.plans, {}, &PlannedGame::at);
+        each(root, "group_messages", [&](yyjson_val* v) {
+            const std::int64_t id = numberOf(v, "id");
+            lastGroupMessage_ = std::max(lastGroupMessage_, id);
+            if (const std::string key = textOf(v, "key"); !key.empty()) {
+                std::erase_if(echoes_, [&](const Echo& e) { return e.key == key; });
+            }
+            addOnce(groupTexts_[textOf(v, "group")], GroupMessage{.id = id, .from = textOf(v, "from"), .fromName = textOf(v, "from_name"),
+                                                                  .text = textOf(v, "text"), .at = timeOf(v, "at")});
+        });
+        each(root, "group_invites", [&](yyjson_val* v) {
+            const auto g = std::ranges::find(s.groups, textOf(v, "group"), &FriendGroup::id);
+            if (g != s.groups.end()) {
+                g->messages.push_back({.id = numberOf(v, "id"), .from = textOf(v, "from"), .fromName = textOf(v, "from_name"),
+                                       .inviteGame = textOf(v, "game"), .answer = answerOf(textOf(v, "answer")),
+                                       .accepted = static_cast<int>(numberOf(v, "accepted")), .at = timeOf(v, "at")});
+            }
+        });
+        mark_ = textOf(root, "mark");
+        server_ = std::move(s);
+        if (someoneNew) {
+            lastMessage_ = 0;
+            askAgain_ = true;
+        }
+        rebuild();
+    }
+    flush();
+    tellPlaying();
+    wake(pace_ ? pace_() : kUsualPace);
+    if (askAgain_) {
+        sync();
+    }
+}
+
+// ---------- What is shown ----------
+
+void OnlineFriends::rebuild() {
+    FriendsState s = server_;
+    std::int64_t echoId = 0;
+    for (Friend& f : s.friends) {
+        const auto& texts = texts_[f.id];
+        f.messages.insert(f.messages.end(), texts.begin(), texts.end());
+        inOrder(f.messages);
+        Read newest;
+        for (const auto& m : f.messages) {
+            if (!m.mine) {
+                std::int64_t& last = m.inviteGame.empty() ? newest.text : newest.invite;
+                last = std::max(last, serverId(m.id));
+            }
+        }
+        if (const auto it = read_.find(f.id); it != read_.end() && it->second.text >= newest.text && it->second.invite >= newest.invite) {
+            f.unread = 0;
+        }
+    }
+    for (FriendGroup& g : s.groups) {
+        const auto& texts = groupTexts_[g.id];
+        g.messages.insert(g.messages.end(), texts.begin(), texts.end());
+        inOrder(g.messages);
+        std::int64_t newest = 0;
+        for (const auto& m : g.messages) {
+            newest = m.from.empty() ? newest : std::max(newest, m.id);
+        }
+        if (const auto it = read_.find(g.id); it != read_.end() && it->second.text >= newest) {
+            g.unread = 0;
+        }
+    }
+    // After the sort: the clock of this PC may be late, but what was just written comes last.
+    for (const Echo& e : echoes_) {
+        --echoId;
+        if (e.group) {
+            if (const auto g = std::ranges::find(s.groups, e.with, &FriendGroup::id); g != s.groups.end()) {
+                g->messages.push_back({.id = echoId, .text = e.text, .at = e.at});
+            }
+        } else if (const auto f = std::ranges::find(s.friends, e.with, &Friend::id); f != s.friends.end()) {
+            f->messages.push_back({.id = echoId, .mine = true, .text = e.text, .at = e.at});
+        }
+    }
+    state_ = std::move(s);
+    for (const auto& listener : listeners_) {
+        listener();
+    }
+}
+
+void OnlineFriends::setLink(FriendsLink link) {
+    if (server_.link != link) {
+        server_.link = link;
+        rebuild();
+    }
+}
+
+void OnlineFriends::forget() {
+    const FriendsLink link = server_.link;
+    server_ = {};
+    server_.link = link;
+    texts_.clear();
+    groupTexts_.clear();
+    echoes_.clear();
+    read_.clear();
+    account_.clear();
+    mark_.clear();
+    lastMessage_ = lastGroupMessage_ = 0;
+    serverPlaying_.reset();
+    failures_ = 0;
+}
+
+void OnlineFriends::tell(const std::string& key, const std::string& name) const {
+    if (told_) {
+        told_(key, name);
+    }
+}
+
+// ---------- The player ----------
+
+void OnlineFriends::chooseName(const std::string& name, bool sharing) {
+    call("choose_name", Json().text("name", name).yes("sharing", sharing).str(), [this](const HttpResponse& r) {
+        if (!good(r)) {
+            tell(passing(r) ? "action_offline" : "action_failed");
+        } else if (const std::string answer = wordOf(r); answer != "ok") {
+            tell(answer); // "name_bad", "name_taken"
+        }
+        sync();
+    });
+}
+
+void OnlineFriends::setSharing(bool on) {
+    server_.sharing = on; // at once: a game that starts now must not be told
+    rebuild();
+    act("set_sharing", Json().yes("sharing", on).str());
+}
+
+void OnlineFriends::setPlaying(const std::string& game, Clock::time_point since) {
+    playing_ = game;
+    playingSince_ = since;
+    tellPlaying();
+}
+
+void OnlineFriends::tellPlaying() {
+    const std::string wanted = server_.sharing ? playing_ : std::string();
+    if (server_.link != FriendsLink::Ready || serverPlaying_ == wanted) {
+        return;
+    }
+    serverPlaying_ = wanted;
+    call("set_playing", Json().text("game", wanted).number("since_ms", millis(playingSince_)).str(), [this](const HttpResponse& r) {
+        if (!good(r)) {
+            serverPlaying_.reset(); // told again after the next answer
+        }
+    });
+}
+
+// ---------- Friend requests ----------
+
+void OnlineFriends::ask(const std::string& name) {
+    call("ask_friend", Json().text("name", name).str(), [this, name](const HttpResponse& r) {
+        static constexpr std::pair<std::string_view, const char*> kSaid[] = {
+            {"asked", "asked_toast"}, {"accepted", "accepted"}, {"already", "already_friend"},
+            {"unknown", "unknown_player"}, {"yourself", "yourself"}, {"too_many", "too_many_requests"}};
+        const char* key = passing(r) ? "action_offline" : "action_failed";
+        if (good(r)) {
+            const std::string word = wordOf(r);
+            for (const auto& [answer, text] : kSaid) {
+                key = word == answer ? text : key;
+            }
+        }
+        tell(key, name);
+        sync();
+    });
+}
+
+void OnlineFriends::accept(const FriendId& request) { act("accept_friend", Json().text("player", request).str()); }
+void OnlineFriends::decline(const FriendId& request) { act("end_friendship", Json().text("player", request).str()); }
+void OnlineFriends::cancel(const FriendId& sentRequest) { act("end_friendship", Json().text("player", sentRequest).str()); }
+void OnlineFriends::askSuggested(const FriendId&) {} // no suggestion yet (friends of the stores: F-AM-03)
+
+// ---------- Messages ----------
+
+void OnlineFriends::write(std::string with, bool group, const std::string& text) {
+    echoes_.push_back({.key = config_.newKey(), .with = std::move(with), .group = group, .text = text, .at = config_.now()});
+    rebuild();
+    flush();
+}
+
+void OnlineFriends::flush() {
+    for (Echo& e : echoes_) {
+        if (std::exchange(e.leaving, true)) {
+            continue;
+        }
+        Json body;
+        body.text(e.group ? "the_group" : "player", e.with).text("message", e.text).text("key", e.key);
+        call(e.group ? "send_group_message" : "send_message", body.str(), [this, key = e.key](const HttpResponse& r) {
+            const auto it = std::ranges::find(echoes_, key, &Echo::key);
+            if (it != echoes_.end() && passing(r)) {
+                it->leaving = false; // it leaves again with the next answer of the server
+                setLink(FriendsLink::Offline);
+            } else if (it != echoes_.end() && !good(r)) {
+                echoes_.erase(it); // refused: no longer friends, for example
+                rebuild();
+                tell("message_not_sent");
+            }
+            sync();
+        });
+    }
+}
+
+void OnlineFriends::send(const FriendId& to, const std::string& text) { write(to, false, text); }
+void OnlineFriends::sendToGroup(const std::string& group, const std::string& text) { write(group, true, text); }
+
+void OnlineFriends::markRead(const FriendId& from) {
+    const auto f = std::ranges::find(state_.friends, from, &Friend::id);
+    if (f == state_.friends.end() || f->unread == 0) {
+        return;
+    }
+    Read& read = read_[from];
+    for (const auto& m : f->messages) {
+        if (!m.mine) {
+            std::int64_t& last = m.inviteGame.empty() ? read.text : read.invite;
+            last = std::max(last, serverId(m.id));
+        }
+    }
+    call("read_chat", Json().text("player", from).number("message", read.text).number("invite", read.invite).str(), [](const HttpResponse&) {});
+    rebuild();
+}
+
+void OnlineFriends::markGroupRead(const std::string& group) {
+    const auto g = std::ranges::find(state_.groups, group, &FriendGroup::id);
+    if (g == state_.groups.end() || g->unread == 0) {
+        return;
+    }
+    Read& read = read_[group];
+    for (const auto& m : g->messages) {
+        read.text = m.from.empty() ? read.text : std::max(read.text, m.id);
+    }
+    call("read_group", Json().text("the_group", group).number("message", read.text).str(), [](const HttpResponse&) {});
+    rebuild();
+}
+
+// ---------- Playing together ----------
+
+void OnlineFriends::invite(const FriendId& to, const std::string& game) {
+    act("send_invite", Json().text("player", to).text("game", game).str());
+}
+void OnlineFriends::answerInvite(const FriendId&, std::int64_t message, bool accept) {
+    act("answer_invite", Json().number("invite", serverId(message)).text("answer", accept ? "join" : "no").str());
+}
+void OnlineFriends::plan(const FriendId& with, const std::string& game, Clock::time_point at) {
+    act("plan_game", Json().text("player", with).text("game", game).number("at_ms", millis(at)).str());
+}
+
+// ---------- Groups ----------
+
+void OnlineFriends::createGroup(const std::string& name, const std::vector<FriendId>& members, const std::string& game) {
+    if (groupProblem(state_, name, members, game).empty()) {
+        act("create_group", Json().text("name", name).texts("members", members).textOrNull("game", game).str());
+    }
+}
+void OnlineFriends::addToGroup(const std::string& group, const FriendId& who) {
+    act("add_to_group", Json().text("the_group", group).text("player", who).str());
+}
+void OnlineFriends::leaveGroup(const std::string& group) { act("leave_group", Json().text("the_group", group).str()); }
+void OnlineFriends::inviteGroup(const std::string& group, const std::string& game) {
+    act("invite_group", Json().text("the_group", group).text("game", game).str());
+}
+void OnlineFriends::answerGroupInvite(const std::string&, std::int64_t message, bool accept) {
+    act("answer_group_invite", Json().number("message", message).text("answer", accept ? "join" : "no").str());
+}
+void OnlineFriends::planWithGroup(const std::string& group, const std::string& game, Clock::time_point at) {
+    act("plan_group_game", Json().text("the_group", group).text("game", game).number("at_ms", millis(at)).str());
+}
+
+} // namespace hurbex

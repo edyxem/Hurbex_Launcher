@@ -18,7 +18,8 @@ class Alarm {
 public:
     using Time = std::chrono::system_clock::time_point;
 
-    Alarm(UiDispatcher& dispatcher, std::function<void()> ring);
+    // quiet: ringing alone does not draw a frame (UiDispatcher::postQuiet).
+    Alarm(UiDispatcher& dispatcher, std::function<void()> ring, bool quiet = false);
 
     // Replaces the time asked before; nothing = no alarm.
     void set(std::optional<Time> at);
@@ -28,6 +29,7 @@ private:
 
     UiDispatcher& dispatcher_;
     std::function<void()> ring_;
+    bool quiet_;
     std::mutex mutex_;
     std::condition_variable_any changed_;
     std::optional<Time> at_;

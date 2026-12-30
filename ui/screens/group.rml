@@ -29,9 +29,6 @@
                    data-value="new_name" data-event-change="name_typed(ev.linebreak)"/>
             <div class="panel">
                 <div class="lab">{{ who_label }}</div>
-                <div class="row wrap picked" data-if="chosen.size > 0">
-                    <div class="slot active" data-for="c : chosen" data-event-click="pick(c.id)"><span>{{ c.name }}</span><span class="icon i-close-dark"></span></div>
-                </div>
                 <input type="text" class="box find" maxlength="20" data-attr-placeholder="search_placeholder"
                        data-value="search" data-event-change="search_typed(ev.linebreak)"/>
                 <div class="cgi" data-for="p : picks" data-event-click="pick(p.id)">
@@ -41,6 +38,10 @@
                 </div>
                 <div class="note" data-if="search_note != ''">{{ search_note }}</div>
                 <div class="note" data-if="picks.size == 0 && search == ''">friends.none</div>
+                <!-- Under the list: it must not move when somebody is chosen. -->
+                <div class="row wrap picked" data-if="chosen.size > 0">
+                    <div class="slot active" data-for="c : chosen" data-event-click="pick(c.id)"><span>{{ c.name }}</span><span class="icon i-close-dark"></span></div>
+                </div>
             </div>
             <div class="panel">
                 <div class="lab">friends.group_game</div>
@@ -62,7 +63,7 @@
                     <div class="tx"><div class="gn">{{ g.name }}</div><div class="sub">{{ g.sub }}</div></div>
                     <div class="cga" data-if="g.together">friends.group_invite</div>
                 </div>
-                <div class="note" data-if="games.size == 0">friends.no_common</div>
+                <div class="note" data-if="games.size == 0">{{ no_common }}</div>
             </div>
             <div class="panel" data-if="can_plan">
                 <div class="lab">friends.plan_title</div>

@@ -157,6 +157,7 @@ public:
     };
     void setFriendActions(FriendActions actions);
     void setFriends(std::vector<HomeFriendVM> friends); // in the order to show
+    void setFriendsKnown(bool known); // signed out: no column
     void setFriendsRoom(int room);                      // how many pictures fit (HomeView)
 
     // Relit la bibliothèque (après une analyse, une partie…) et met l'écran à jour.

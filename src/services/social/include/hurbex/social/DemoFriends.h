@@ -21,6 +21,9 @@ public:
 
     [[nodiscard]] const FriendsState& state() const override { return state_; }
     void onChanged(std::function<void()> listener) override { listeners_.push_back(std::move(listener)); }
+    void onTold(std::function<void(const std::string&, const std::string&)> listener) override { told_ = std::move(listener); }
+    void chooseName(const std::string&, bool) override {} // the demo has its player already
+    void setSharing(bool on) override { state_.sharing = on; }
     // Pretends that this friend writes (the demo then shows a notification).
     void receive(const FriendId& from, const std::string& text);
 
@@ -59,6 +62,7 @@ private:
 
     FriendsState state_;
     std::vector<std::function<void()>> listeners_;
+    std::function<void(const std::string&, const std::string&)> told_;
     Now now_;
     std::string thanks_; // what a new friend writes
     std::int64_t nextMessage_ = 1;

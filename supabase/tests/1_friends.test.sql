@@ -41,7 +41,9 @@ select test.did('alice', format('insert into presence (user_id, game_name, since
 select test.expect('Bruno sees what Alice plays', test.did('bruno', 'select game_name from presence'), 'Iron Vale');
 select test.expect('Eve does not', test.did('eve', 'select count(*) from presence'), '0');
 select test.did('alice', 'update profiles set share_playing = false where id = auth.uid()');
-select test.expect('Alice stops sharing: Bruno sees nothing', test.did('bruno', 'select count(*) from presence'), '0');
+select test.expect('Alice stops sharing: Bruno sees her online, without a game', test.did('bruno', $$select coalesce(game_name, 'none') from presence$$), 'none');
+select test.did('alice', $$update presence set game_name = 'Iron Vale'$$);
+select test.expect('...even if a game is sent all the same', test.did('bruno', $$select coalesce(game_name, 'none') from presence$$), 'none');
 
 -- ---- Invitation, planned game ----
 select test.expect('Alice invites Bruno', test.did('alice', format('insert into invites (sender, recipient, game_name) values (%L, %L, ''Iron Vale'')', test.id('alice'), test.id('bruno'))), '1 rows');

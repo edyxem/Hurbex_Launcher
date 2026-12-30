@@ -6,6 +6,7 @@
 
 #include <string>
 #include <system_error>
+#include <utility>
 
 namespace hurbex::paths {
 namespace {
@@ -20,16 +21,21 @@ std::filesystem::path knownFolder(REFKNOWNFOLDERID id) {
     return out;
 }
 
+std::filesystem::path g_dataDir; // empty = the usual one
+
 } // namespace
 
+void useDataDir(std::filesystem::path folder) { g_dataDir = std::move(folder); }
+
 std::filesystem::path dataDir() {
-    auto dir = knownFolder(FOLDERID_LocalAppData) / L"Hurbex";
+    auto dir = g_dataDir.empty() ? knownFolder(FOLDERID_LocalAppData) / L"Hurbex" : g_dataDir;
     std::error_code ec;
     std::filesystem::create_directories(dir, ec);
     return dir;
 }
 
 std::filesystem::path programData() { return knownFolder(FOLDERID_ProgramData); }
+std::filesystem::path symbolFont() { return knownFolder(FOLDERID_Fonts) / L"seguisym.ttf"; }
 
 std::vector<std::filesystem::path> fixedDrives() {
     std::vector<std::filesystem::path> drives;

@@ -4,8 +4,8 @@
 
 namespace hurbex {
 
-Alarm::Alarm(UiDispatcher& dispatcher, std::function<void()> ring)
-    : dispatcher_(dispatcher), ring_(std::move(ring)), thread_([this](const std::stop_token& stop) { run(stop); }) {}
+Alarm::Alarm(UiDispatcher& dispatcher, std::function<void()> ring, bool quiet)
+    : dispatcher_(dispatcher), ring_(std::move(ring)), quiet_(quiet), thread_([this](const std::stop_token& stop) { run(stop); }) {}
 
 void Alarm::set(std::optional<Time> at) {
     {
@@ -31,7 +31,7 @@ void Alarm::run(const std::stop_token& stop) {
             continue; // the clock of the PC was changed meanwhile
         }
         at_.reset();
-        dispatcher_.post(ring_);
+        quiet_ ? dispatcher_.postQuiet(ring_) : dispatcher_.post(ring_);
     }
 }
 

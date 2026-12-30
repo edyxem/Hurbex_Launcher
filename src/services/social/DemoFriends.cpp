@@ -143,6 +143,9 @@ void DemoFriends::notify() const {
 void DemoFriends::ask(const std::string& name) {
     state_.sent.push_back({"sent-" + std::to_string(nextRequest_++), name});
     notify();
+    if (told_) {
+        told_("asked_toast", name);
+    }
 }
 
 void DemoFriends::accept(const FriendId& request) {

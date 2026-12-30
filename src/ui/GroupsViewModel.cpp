@@ -96,6 +96,7 @@ bool GroupsViewModel::bind(Rml::Context& context) {
     ctor.Bind("toast", &toast_);
     ctor.Bind("members_label", &membersLabel_);
     ctor.Bind("games_label", &gamesLabel_);
+    ctor.Bind("no_common", &noCommon_);
     ctor.Bind("members", &members_);
     ctor.Bind("others", &others_);
     ctor.Bind("games", &games_);
@@ -439,6 +440,10 @@ void GroupsViewModel::refreshGroup(const FriendGroup& g, TimePoint now) {
         }
         games_.push_back({s.name, sub, kit_.artOf(s.name), together});
     }
+    const bool gamesKnown = std::ranges::any_of(friends_.state().friends, [&g](const Friend& f) {
+        return !f.games.empty() && std::ranges::find(g.members, f.id, &GroupMember::id) != g.members.end();
+    });
+    noCommon_ = kit_.text(gamesKnown ? "no_common" : "group_games_unknown");
     gamesLabel_ = kit_.text("common") + " · " + std::to_string(games_.size());
 
     const auto& plans = friends_.state().plans;

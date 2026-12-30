@@ -10,6 +10,12 @@
 
 namespace hurbex {
 
+// Do we know the player's friends (even from before the network went down)? Otherwise an empty
+// list says nothing: not that everybody left.
+[[nodiscard]] inline bool friendsKnown(const FriendsState& state) {
+    return state.link == FriendsLink::Ready || (state.link == FriendsLink::Offline && !state.me.empty());
+}
+
 // Same game? The stores do not all write a name alike: capitals, spaces and signs are ignored
 // ("Tom Clancy's Ghost" = "TOM CLANCY’S GHOST™").
 [[nodiscard]] bool sameGame(std::string_view a, std::string_view b);
@@ -30,6 +36,9 @@ inline constexpr std::size_t kMessageMax = 2000;  // letters (supabase: messages
 // Empty: nothing. The same friend twice counts once; someone who is not a friend does not count.
 [[nodiscard]] std::string groupProblem(const FriendsState& state, std::string_view name,
                                        const std::vector<FriendId>& members, std::string_view game);
+
+// A Hurbex name (supabase: profiles.username): 3 to 20 small letters, digits, "." and "_".
+[[nodiscard]] bool validPlayerName(std::string_view name);
 
 // How many letters a text has ("é" is one letter, but two bytes).
 [[nodiscard]] std::size_t letterCount(std::string_view utf8);

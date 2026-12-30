@@ -226,3 +226,16 @@ Edge Functions qui gardent les clés d'API. `supabase/tests/run.ps1` teste les r
 joueurs sur un serveur local jetable. Installation et commandes :
 [supabase/README.md](../supabase/README.md). Sans projet, `assets/online.json` peut rester vide :
 Hurbex marche alors entièrement hors ligne.
+
+**Essayer les amis sur un seul PC** (version debug ; il faut PostgreSQL et Node.js). Démarre le
+serveur d'essai, puis un Hurbex par joueur, chacun avec ses données dans
+`%LOCALAPPDATA%\Hurbex\trials\<nom>` :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File supabase/tests/run.ps1 -Serve 54400
+build\debug\src\app\hurbex.exe --demo --try-online=http://127.0.0.1:54400 --try-folder=aya
+build\debug\src\app\hurbex.exe --demo --try-online=http://127.0.0.1:54400 --try-folder=bob
+```
+
+Crée un compte dans chacun (n'importe quelle adresse, un mot de passe de 8 caractères), choisis un
+pseudo, ajoute l'autre. Rien ne sort du PC. Ces deux options n'existent pas dans la version publiée.

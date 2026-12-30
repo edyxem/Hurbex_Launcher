@@ -164,6 +164,9 @@ struct GivenFriends final : IFriends {
     FriendsState s;
     [[nodiscard]] const FriendsState& state() const override { return s; }
     void onChanged(std::function<void()>) override {}
+    void onTold(std::function<void(const std::string&, const std::string&)>) override {}
+    void chooseName(const std::string&, bool) override {}
+    void setSharing(bool) override {}
     void ask(const std::string&) override {}
     void accept(const FriendId&) override {}
     void decline(const FriendId&) override {}
@@ -214,4 +217,21 @@ TEST_CASE("Friends notifier: an unread invitation is not also counted as a messa
     const auto list = service.latest();
     REQUIRE(list.size() == 1);
     CHECK(list[0].kind == Kind::FriendInvite);
+}
+
+TEST_CASE("Friends notifier: before the first answer of the server, nothing is forgotten") {
+    test::MemoryStorage storage;
+    EventBus bus;
+    NotificationService service(storage, bus);
+    GivenFriends friends;
+    friends.s.requests = {{.id = "zoe", .name = "Zoe"}};
+    FriendsNotifier(friends, service, storage).check();
+    REQUIRE(service.latest().size() == 1);
+
+    GivenFriends starting; // Hurbex starts again: the list is empty because nobody answered yet
+    starting.s.link = FriendsLink::Connecting;
+    FriendsNotifier(starting, service, storage).check();
+    CHECK(service.latest().size() == 1);
+    FriendsNotifier(friends, service, storage).check();
+    CHECK(service.latest().size() == 1); // told once
 }

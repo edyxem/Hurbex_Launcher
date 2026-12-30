@@ -1,7 +1,7 @@
 #pragma once
 // Port "friends": what the Friends screen reads, and what the player can do there.
-// Implemented by social/DemoFriends (fake friends, --demo); the online version comes with the
-// next steps of v1.1. Everything is called from the UI thread and never waits: an action that
+// Implemented by social/DemoFriends (fake friends, --demo) and social/OnlineFriends (the online
+// service). Everything is called from the UI thread and never waits: an action that
 // needs the network answers later, through the change listener.
 
 #include "hurbex/core/Friends.h"
@@ -19,7 +19,15 @@ public:
     // own actions. The listeners are called in the order they came.
     virtual void onChanged(std::function<void()> listener) = 0;
 
-    // Friend requests.
+    // What became of an action, when state() does not say it: the key of a text ("friends.<key>")
+    // and the name it is about. On the UI thread.
+    virtual void onTold(std::function<void(const std::string& key, const std::string& name)> listener) = 0;
+
+    // The player's own Hurbex name (validPlayerName, FriendsRules.h), and if friends see their games.
+    virtual void chooseName(const std::string& name, bool sharing) = 0;
+    virtual void setSharing(bool on) = 0;
+
+    // Friend requests. The answer of ask() comes through onTold ("asked_toast", "unknown_player"…).
     virtual void ask(const std::string& name) = 0;
     virtual void accept(const FriendId& request) = 0;
     virtual void decline(const FriendId& request) = 0;

@@ -98,4 +98,10 @@ void hideGame(FriendsState& state, const FriendId& who, std::string_view game) {
     std::erase_if(state.activity, [&](const FriendActivity& a) { return a.who == who && sameGame(a.game, game); });
 }
 
+bool validPlayerName(std::string_view name) {
+    return name.size() >= 3 && name.size() <= 20 && std::ranges::all_of(name, [](char c) {
+        return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '.';
+    });
+}
+
 } // namespace hurbex

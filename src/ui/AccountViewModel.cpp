@@ -23,6 +23,15 @@ bool AccountViewModel::bind(Rml::Context& context) {
     ctor.Bind("account_notice", &notice_);
     ctor.Bind("account_signed_in_as", &signedInAs_);
     ctor.Bind("account_busy", &busy_);
+    ctor.Bind("account_intro", &intro_);
+    ctor.Bind("account_sharing", &sharing_);
+    ctor.Bind("account_can_share", &canShare_);
+    ctor.BindEventCallback("account_toggle_sharing", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+        if (canShare_ && actions_.setSharing) {
+            actions_.setSharing(!sharing_);
+            refresh();
+        }
+    });
     ctor.BindEventCallback("account_go_step", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
         if (!args.empty() && !busy_) {
             go(args[0].Get<Rml::String>());
@@ -52,13 +61,17 @@ void AccountViewModel::changed() {
         return;
     }
     for (const char* name : {"account_step", "account_email", "account_password", "account_code",
-                             "account_error", "account_notice", "account_signed_in_as", "account_busy"}) {
+                             "account_error", "account_notice", "account_signed_in_as", "account_busy", "account_sharing", "account_can_share", "account_intro"}) {
         model_.DirtyVariable(name);
     }
 }
 
 void AccountViewModel::refresh() {
     signedInAs_ = actions_.email ? actions_.email() : std::string();
+    const auto sharing = actions_.sharing ? actions_.sharing() : std::nullopt;
+    canShare_ = sharing.has_value();
+    sharing_ = sharing.value_or(true);
+    intro_ = intro();
     password_.clear();
     if (!signedInAs_.empty()) {
         step_ = "in";
@@ -70,6 +83,22 @@ void AccountViewModel::refresh() {
         step_ = "signin";
     }
     changed();
+}
+
+std::string AccountViewModel::intro() const {
+    const auto& from = actions_.friendsFrom;
+    if (from.empty()) {
+        return tr_.tr("account.intro");
+    }
+    std::string names; // "Discord, Steam and Epic Games"
+    for (std::size_t i = 0; i < from.size(); ++i) {
+        names += (i == 0 ? "" : i + 1 == from.size() ? " " + tr_.tr("account.and") + " " : ", ") + from[i];
+    }
+    std::string text = tr_.tr("account.intro_friends");
+    if (const auto at = text.find("{stores}"); at != std::string::npos) {
+        text.replace(at, 8, names);
+    }
+    return text;
 }
 
 void AccountViewModel::showSignUp() {

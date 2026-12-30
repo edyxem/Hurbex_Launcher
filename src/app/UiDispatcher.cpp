@@ -2,11 +2,16 @@
 
 #include <windows.h>
 
+#include <utility>
+
 namespace hurbex {
 
 UiDispatcher::UiDispatcher() : uiThreadId_(GetCurrentThreadId()) {}
 
-void UiDispatcher::post(std::function<void()> work) {
+void UiDispatcher::post(std::function<void()> work) { add({std::move(work), false}); }
+void UiDispatcher::postQuiet(std::function<void()> work) { add({std::move(work), true}); }
+
+void UiDispatcher::add(Work work) {
     {
         std::scoped_lock lock(mutex_);
         queue_.push_back(std::move(work));
@@ -15,15 +20,17 @@ void UiDispatcher::post(std::function<void()> work) {
 }
 
 bool UiDispatcher::drain() {
-    std::vector<std::function<void()>> work;
+    std::vector<Work> all;
     {
         std::scoped_lock lock(mutex_);
-        work.swap(queue_);
+        all.swap(queue_);
     }
-    for (auto& w : work) {
-        w();
+    bool shown = false;
+    for (auto& work : all) {
+        work.run();
+        shown = shown || !work.quiet;
     }
-    return !work.empty();
+    return shown;
 }
 
 } // namespace hurbex

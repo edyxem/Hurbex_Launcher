@@ -133,6 +133,15 @@ bool FriendsViewModel::bind(Rml::Context& context) {
     namePlaceholder_ = kit_.text("name_placeholder");
     ctor.Bind("name_placeholder", &namePlaceholder_);
     ctor.Bind("adding", &adding_);
+    ctor.Bind("known", &known_);
+    ctor.Bind("link", &link_);
+    ctor.Bind("link_title", &linkTitle_);
+    ctor.Bind("link_text", &linkText_);
+    ctor.Bind("my_name", &myName_);
+    ctor.Bind("wanted_name", &wantedName_);
+    ctor.Bind("wanted_sharing", &wantedSharing_);
+    wantedPlaceholder_ = kit_.text("link_name_placeholder");
+    ctor.Bind("link_name_placeholder", &wantedPlaceholder_);
     ctor.Bind("groups", &groupCards_);
     ctor.Bind("live", &liveShown_);
     ctor.Bind("all", &allShown_);
@@ -159,6 +168,7 @@ bool FriendsViewModel::bind(Rml::Context& context) {
     ctor.Bind("first", &first_);
     ctor.Bind("join_label", &joinLabel_);
     ctor.Bind("common_label", &commonLabel_);
+    ctor.Bind("no_common", &noCommon_);
     ctor.Bind("time_label", &timeLabel_);
     ctor.Bind("planned", &planned_);
     ctor.Bind("placeholder", &placeholder_);
@@ -192,6 +202,21 @@ bool FriendsViewModel::bind(Rml::Context& context) {
         if (!args.empty() && args[0].Get<bool>() && later_) {
             later_(0.0F, [this] { sendDraft(); });
         }
+    });
+    on("sign_in", [this](const Rml::VariantList&) {
+        if (signIn_) {
+            signIn_();
+        }
+    });
+    on("choose_name", [this](const Rml::VariantList&) { chooseName(); });
+    on("wanted_typed", [this](const Rml::VariantList& args) {
+        if (!args.empty() && args[0].Get<bool>() && later_) {
+            later_(0.0F, [this] { chooseName(); });
+        }
+    });
+    on("toggle_wanted_sharing", [this](const Rml::VariantList&) {
+        wantedSharing_ = !wantedSharing_;
+        model_.DirtyVariable("wanted_sharing");
     });
     on("send", [this](const Rml::VariantList&) { sendDraft(); });
     on("accept", [this](const Rml::VariantList& args) {
@@ -239,6 +264,7 @@ bool FriendsViewModel::bind(Rml::Context& context) {
 
     model_ = ctor.GetModelHandle();
     friends_.onChanged([this] { refresh(); });
+    friends_.onTold([this](const std::string& key, const std::string& name) { toast(kit_.text(key.c_str(), {{"name", name}})); });
     refresh();
     return true;
 }
@@ -339,8 +365,28 @@ void FriendsViewModel::showLists() {
     }
 }
 
+void FriendsViewModel::refreshLink() {
+    const FriendsState& s = friends_.state();
+    known_ = friendsKnown(s);
+    const auto show = [this](const char* id, const char* title, const char* text) {
+        link_ = id;
+        linkTitle_ = kit_.text(title);
+        linkText_ = *text != '\0' ? kit_.text(text) : std::string();
+    };
+    switch (s.link) {
+    case FriendsLink::Ready: link_.clear(); break;
+    case FriendsLink::SignedOut: show("signed_out", "link_out_title", "link_out"); break;
+    case FriendsLink::NameNeeded: show("name_needed", "link_name_title", "link_name"); break;
+    case FriendsLink::Connecting: show("connecting", "link_connecting", ""); break;
+    case FriendsLink::Offline: show("offline", "link_offline_title", "link_offline"); break;
+    case FriendsLink::Unavailable: show("unavailable", "link_unavailable_title", "link_unavailable"); break;
+    }
+    myName_ = s.me.empty() ? std::string() : kit_.text("my_name", {{"name", s.me}});
+}
+
 void FriendsViewModel::refreshPage(TimePoint now) {
     const FriendsState& s = friends_.state();
+    refreshLink();
     std::vector<std::string> liveIds, allIds;
     for (const Friend& f : s.friends) {
         allIds.push_back(f.id);
@@ -482,6 +528,8 @@ void FriendsViewModel::refreshPanel(TimePoint now) {
                                                                           : kit_.text("both_installed");
         common_.push_back({g.name, together ? sub : sub + " · " + kit_.text("solo"), kit_.artOf(g.name), together});
     }
+    // Nothing known of their games (they are not sent online, except the one being played).
+    noCommon_ = kit_.text(f->games.empty() ? "games_unknown" : "no_common", {{"name", f->name}});
     commonLabel_ = kit_.text("common") + " · " + std::to_string(common_.size());
 
     // Plan: the slots, for the first game in common that is not a solo one.
@@ -510,6 +558,7 @@ void FriendsViewModel::refreshPanel(TimePoint now) {
             mySeconds += session.duration();
         }
         const auto theirs = std::ranges::find_if(f->games, [&](const FriendGame& g) { return sameGame(g.name, game); });
+        hasCompare_ = theirs != f->games.end() && theirs->playtime.count() > 0; // not told: nothing to compare
         const std::chrono::seconds theirSeconds = theirs != f->games.end() ? theirs->playtime : std::chrono::seconds{0};
         const double most = static_cast<double>(std::max<long long>({mySeconds.count(), theirSeconds.count(), 1}));
         const auto width = [most](std::chrono::seconds s) { return std::format("{:.0f}%", 100.0 * static_cast<double>(s.count()) / most); };
@@ -628,8 +677,7 @@ void FriendsViewModel::ask() {
         toast(kit_.text("already_asked", {{"name", name}}));
         return;
     }
-    adding_ = false;
-    newName_.clear();
+    setAdding(false);
     // This player has already asked: the answer is simply yes.
     if (const auto request = std::ranges::find_if(s.requests, same); request != s.requests.end()) {
         const std::string done = kit_.text("accepted", {{"name", request->name}});
@@ -637,8 +685,17 @@ void FriendsViewModel::ask() {
         toast(done);
         return;
     }
-    friends_.ask(name);
-    toast(kit_.text("asked_toast", {{"name", name}}));
+    friends_.ask(name); // its answer comes through onTold
+}
+
+void FriendsViewModel::chooseName() {
+    std::string name = trimmed(wantedName_);
+    std::ranges::transform(name, name.begin(), [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + ('a' - 'A')) : c; });
+    if (!validPlayerName(name)) {
+        toast(kit_.text("name_bad"));
+        return;
+    }
+    friends_.chooseName(name, wantedSharing_);
 }
 
 void FriendsViewModel::sendDraft() {

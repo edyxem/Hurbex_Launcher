@@ -485,6 +485,15 @@ void HomeViewModel::setFriends(std::vector<HomeFriendVM> friends) {
     showFriends();
 }
 
+void HomeViewModel::setFriendsKnown(bool known) {
+    if (friendsOn_ != known) {
+        friendsOn_ = known;
+        if (model_) {
+            model_.DirtyVariable("friends_on");
+        }
+    }
+}
+
 void HomeViewModel::setFriendsRoom(int room) {
     if (room != friendsRoom_) {
         friendsRoom_ = room;

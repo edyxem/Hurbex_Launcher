@@ -129,7 +129,20 @@ struct FriendActivity {
     Clock::time_point at{};
 };
 
+// Can the friends be shown now? The fake ones of the demo are always Ready.
+enum class FriendsLink {
+    Ready,
+    SignedOut,   // no account on this PC
+    NameNeeded,  // signed in, but no Hurbex name chosen yet
+    Connecting,  // the first answer of the server is on its way
+    Offline,     // not reachable: what was received before stays shown
+    Unavailable, // the server does not have this service
+};
+
 struct FriendsState {
+    FriendsLink link = FriendsLink::Ready;
+    std::string me;      // the player's own Hurbex name
+    bool sharing = true; // friends see what the player plays (F-AM-11)
     std::vector<Friend> friends;
     std::vector<FriendRequest> requests;
     std::vector<SentRequest> sent;

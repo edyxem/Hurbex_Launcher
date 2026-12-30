@@ -16,17 +16,37 @@
                 <div class="grow">
                     <div class="page-title big">friends.title</div>
                     <div class="muted" data-if="all.size > 0">{{ subtitle }}</div>
+                    <div class="muted" data-if="my_name != ''">{{ my_name }}</div>
                 </div>
-                <div class="add" data-class-active="adding" data-event-click="toggle_add()">
+                <div class="add" data-if="known" data-class-active="adding" data-event-click="toggle_add()">
                     <span class="icon i-plus"></span><span>friends.add_friend</span></div>
             </div>
-            <div id="add-form" class="pop" data-if="adding">
+            <!-- No friends to show yet, or no connection: what to do about it (FriendsLink). -->
+            <div class="sec link" data-if="link != ''">
+                <div class="head"><span class="h">{{ link_title }}</span></div>
+                <div class="muted" data-if="link_text != ''">{{ link_text }}</div>
+                <div class="row acts" data-if="link == 'signed_out'">
+                    <div class="bt p tall" data-event-click="sign_in()"><span>friends.link_out_button</span></div>
+                </div>
+                <div data-if="link == 'name_needed'">
+                    <div class="row acts">
+                        <input id="my-name" type="text" class="box find" maxlength="20" data-attr-placeholder="link_name_placeholder"
+                               data-value="wanted_name" data-event-change="wanted_typed(ev.linebreak)"/>
+                        <div class="bt p tall" data-event-click="choose_name()"><span>friends.link_name_button</span></div>
+                    </div>
+                    <div class="cgi share" data-event-click="toggle_wanted_sharing()">
+                        <div class="tick" data-class-on="wanted_sharing"><span class="icon alone i-check-dark"></span></div>
+                        <div class="tx"><div class="gn">friends.sharing</div><div class="sub">friends.sharing_help</div></div>
+                    </div>
+                </div>
+            </div>
+            <div id="add-form" class="pop" data-if="adding && known">
                 <input id="new-name" type="text" class="box" maxlength="20" data-attr-placeholder="name_placeholder"
                        data-value="new_name" data-event-change="name_typed(ev.linebreak)"/>
                 <div class="bt p tall" data-event-click="ask()"><span>friends.send_request</span></div>
             </div>
 
-            <div id="columns">
+            <div id="columns" data-if="known">
                 <div id="col-main" class="cascade">
                     <div class="sec first" data-if="requests.size > 0 || sent.size > 0">
                         <div class="head"><span class="h">friends.requests</span><span class="nb hot" data-if="requests.size > 0">{{ requests.size }}</span></div>

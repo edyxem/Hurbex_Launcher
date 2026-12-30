@@ -74,5 +74,6 @@ décisions s'ajoutent à la fin de leur section.
 | 2026-12-15 | **Une branche git par version** (par ex. `1.0.1`), fusionnée dans `main` quand la version est publiée | `main` correspond toujours à la dernière version publiée |
 | 2026-12-05 | Hurbex s'ouvre **en plein écran sans la barre de titre de Windows** ; sa propre barre (réduire, simple fenêtre, fermer) descend quand la souris touche le haut ; la simple fenêtre (barre de titre de Windows, « Agrandir » = retour au plein écran) est retenue ; `--windowed` impose une fenêtre normale | Un launcher pour le canapé et le grand écran ; rien de Windows par-dessus les jaquettes |
 | 2026-12-29 | Les bords des formes rondes sont **lissés forme par forme** (`SmoothEdges.h`), le MSAA reste coupé ; RmlUi dessine **directement dans la fenêtre** | Ronds et boutons en escalier ; MSAA x4 mesuré à nouveau : 30 images par seconde et 39 Mio de plus, la bande ne coûte rien de mesurable |
+| 2026-12-30 | Les amis sont **demandés régulièrement** (une seule fonction, `sync_friends`), sans connexion permanente ; seul le jeu en cours est envoyé, ni la liste des jeux installés ni le temps de jeu | Simple, 0 % de processeur entre deux questions, tient dans l'offre gratuite ; la politique de confidentialité dit que la bibliothèque reste sur le PC |
 
 Le détail de chaque fonction à venir est dans [roadmap.fr.md](roadmap.fr.md).

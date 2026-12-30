@@ -101,7 +101,7 @@ private:
     std::string openId_;
     bool creating_ = false, leaving_ = false, canPlan_ = false, canAdd_ = false;
     int unread_ = 0;
-    Rml::String tab_ = "group", title_, ini_, tone_, sub_, planned_, draft_, placeholder_, toast_, membersLabel_, gamesLabel_;
+    Rml::String tab_ = "group", title_, ini_, tone_, sub_, planned_, draft_, placeholder_, toast_, membersLabel_, gamesLabel_, noCommon_;
     std::vector<GroupPersonVM> members_, others_;
     std::vector<GroupGameVM> games_;
     std::vector<GroupSlotVM> slots_;

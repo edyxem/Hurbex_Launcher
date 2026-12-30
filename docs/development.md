@@ -216,3 +216,15 @@ The `supabase/` folder holds the SQL migrations (every table with Row Level Secu
 Edge Functions that keep the API keys. `supabase/tests/run.ps1` tests the rules with several players
 on a throw-away local server. Setup and commands: [supabase/README.md](../supabase/README.md).
 Without a project, `assets/online.json` can stay empty: Hurbex then works fully offline.
+
+**Trying the friends on one PC** (debug build; needs PostgreSQL and Node.js). Start the trial server,
+then one Hurbex per player, each with its own data in `%LOCALAPPDATA%\Hurbex\trials\<name>`:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File supabase/tests/run.ps1 -Serve 54400
+build\debug\src\app\hurbex.exe --demo --try-online=http://127.0.0.1:54400 --try-folder=aya
+build\debug\src\app\hurbex.exe --demo --try-online=http://127.0.0.1:54400 --try-folder=bob
+```
+
+Create an account in each (any address, any password of 8 characters), choose a name, add the other
+one. Nothing leaves the PC. These two options do not exist in the published version.

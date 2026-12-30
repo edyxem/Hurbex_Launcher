@@ -84,6 +84,8 @@ public:
     void setTintLookup(std::function<std::optional<Rgb>(const GameId&)> lookup) { tintOf_ = std::move(lookup); }
     // Starts a game; returns what to tell the player (empty: nothing).
     void setPlay(std::function<std::string(const GameId&)> play) { play_ = std::move(play); }
+    // Leads to Settings > Account (the page of a player who is signed out).
+    void setSignIn(std::function<void()> signIn) { signIn_ = std::move(signIn); }
     // Runs `work` on the UI thread after this many seconds.
     void setTimer(std::function<void(float, std::function<void()>)> later) { later_ = std::move(later); }
 
@@ -110,6 +112,8 @@ private:
     void open(const FriendId& id, const Rml::String& tab);
     void openTab(const Rml::String& tab);
     void ask();
+    void chooseName();
+    void refreshLink();
     void sendDraft();
     void join(const FriendId& id);
     void answer(const FriendId& id, std::int64_t message, bool accept);
@@ -139,12 +143,16 @@ private:
     std::function<std::optional<Rgb>(const GameId&)> tintOf_;
     std::function<std::string(const GameId&)> play_;
     std::function<void(float, std::function<void()>)> later_;
+    std::function<void()> signIn_;
     Rml::DataModelHandle model_;
     int toastTicket_ = 0, minuteTicket_ = 0;
     bool shown_ = false;
 
     // The page.
     Rml::String subtitle_, toast_, newName_, namePlaceholder_;
+    // Can the friends be shown, and what to do if not (FriendsLink).
+    Rml::String link_, linkTitle_, linkText_, myName_, wantedName_, wantedPlaceholder_;
+    bool known_ = true, wantedSharing_ = true;
     Rml::String liveWidth_ = "100%", allWidth_ = "100%";
     bool adding_ = false;
     std::vector<FriendVM> live_, all_;
@@ -164,7 +172,7 @@ private:
     FriendId openId_;
     Rml::String tab_ = "profile", draft_;
     FriendVM current_;
-    Rml::String joinLabel_, commonLabel_, timeLabel_, planned_, placeholder_, first_;
+    Rml::String joinLabel_, commonLabel_, noCommon_, timeLabel_, planned_, placeholder_, first_;
     Rml::String myHours_, theirHours_, myWidth_, theirWidth_;
     std::vector<FriendStoreVM> stores_;
     std::vector<FriendGameVM> common_;

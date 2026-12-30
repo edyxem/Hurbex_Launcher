@@ -98,7 +98,7 @@ ce qui touche Windows, le disque, le réseau ou une boutique s'y branche par une
 | `export/` | `DataExport` : les données du joueur en JSON et CSV |
 | `update/` | `UpdateService` : demande à GitHub la dernière version, compare les versions, télécharge l'installateur et vérifie sa signature avant de le lancer ; `WhatsNew` : les notes à montrer une fois après une mise à jour, lues dans le journal des changements livré avec l'application |
 | `gamepad/` | `GamepadService` : les boutons des manettes deviennent des actions (répétition quand on maintient, disposition Nintendo), copies de DS4Windows cachées, batterie faible, seulement le bouton PS / Guide quand Hurbex est derrière |
-| `social/` | Module optionnel (v1.1). `AccountService` : compte avec un e-mail et un mot de passe (Supabase Auth), session renouvelée toute seule ; `SocialService` : connexion Discord, squelette pour l'instant |
+| `social/` | Module optionnel (v1.1). `AccountService` : compte avec un e-mail et un mot de passe (Supabase Auth), session renouvelée toute seule ; `OnlineFriends` : les amis du serveur, demandés toutes les 3 à 60 s selon ce qui est à l'écran (quelques octets si rien n'a changé), messages gardés hors connexion ; `DemoFriends` : les faux ; `SocialService` : connexion Discord, squelette pour l'instant |
 
 ### `src/platforms` — une boutique par dossier
 

@@ -1,0 +1,257 @@
+// Tests of the online friends (src/services/social/OnlineFriends.cpp): a fake server answers,
+// nothing goes on the network.
+#include "FakeNetwork.h"
+#include "FakeSecretStore.h"
+#include "hurbex/social/OnlineFriends.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <algorithm>
+#include <deque>
+#include <memory>
+#include <string>
+
+using namespace hurbex;
+using namespace std::chrono_literals;
+
+namespace {
+
+const std::string kBase = "https://demo.supabase.co";
+const std::string kRpc = kBase + "/rest/v1/rpc/";
+const std::string kSession = R"({"access_token":"A","refresh_token":"R","expires_at":9000,"user":{"id":"me","email":"a@example.com"}})";
+
+struct Setup {
+    test::FakeNetwork network;
+    test::FakeSecretStore store;
+    AccountService accounts{network, store, AccountConfig{kBase, "anon", [] { return std::int64_t{1000}; }}};
+    std::deque<std::function<void()>> ui; // the UI thread: what waits to run there
+    std::chrono::seconds wake{0};
+    int keys = 0, changes = 0;
+    std::vector<std::string> told;
+    std::unique_ptr<OnlineFriends> friends = std::make_unique<OnlineFriends>(
+        network, accounts,
+        OnlineFriendsConfig{.baseUrl = kBase, .anonKey = "anon",
+                            .onUi = [this](std::function<void()> work, bool) { ui.push_back(std::move(work)); },
+                            .wakeAfter = [this](std::chrono::seconds s) { wake = s; },
+                            .now = [] { return Clock::time_point(5000s); },
+                            .newKey = [this] { return "key-" + std::to_string(++keys); }});
+
+    explicit Setup(bool signedIn = true) {
+        friends->onChanged([this] { ++changes; });
+        friends->onTold([this](const std::string& key, const std::string&) { told.push_back(key); });
+        if (signedIn) {
+            store.save(kSession);
+            accounts.restore();
+        }
+    }
+    void run() {
+        while (!ui.empty()) {
+            auto work = std::move(ui.front());
+            ui.pop_front();
+            work();
+        }
+    }
+    void answer(const std::string& function, int status, const std::string& body = {}) { network.answers[kRpc + function] = {status, body}; }
+    void syncWith(const std::string& body) {
+        answer("sync_friends", 200, body);
+        friends->sync();
+        run();
+    }
+    [[nodiscard]] const Friend& first() const { return friends->state().friends.at(0); }
+    [[nodiscard]] std::string lastBodyOf(const std::string& function) const {
+        for (std::size_t i = network.asked.size(); i-- > 0;) { // every request here is a POST: same places
+            if (network.asked[i] == kRpc + function) {
+                return network.bodies[i];
+            }
+        }
+        return {};
+    }
+};
+
+std::string world(const std::string& mark, const std::string& messages, int unread = 0, const std::string& more = {}) {
+    return R"({"name":"aya","sharing":true,"playing":null,"mark":")" + mark +
+           R"(","friends":[{"id":"bob","name":"bob","online":true,"playing":"Iron Vale","since":1000000,"last_seen":null,"unread":)" +
+           std::to_string(unread) + R"(}],"messages":[)" + messages + "]" + more + "}";
+}
+const std::string kHello = R"({"id":7,"with":"bob","mine":false,"text":"Salut","at":2000000,"key":null})";
+
+} // namespace
+
+TEST_CASE("Online friends: signed out, nothing is asked; signed in without a name, one is needed") {
+    Setup s(false);
+    s.friends->sync();
+    s.run();
+    CHECK(s.friends->state().link == FriendsLink::SignedOut);
+    CHECK(s.network.asked.empty());
+
+    s.store.save(kSession);
+    s.accounts.restore();
+    s.syncWith(R"({"name":null})");
+    CHECK(s.friends->state().link == FriendsLink::NameNeeded);
+
+    s.answer("choose_name", 200, R"("name_taken")");
+    s.friends->chooseName("aya", false);
+    s.run();
+    CHECK(s.told == std::vector<std::string>{"name_taken"});
+    const std::string expected = R"({"name":"aya","sharing":false})";
+    CHECK(s.lastBodyOf("choose_name") == expected);
+}
+
+TEST_CASE("Online friends: the answer becomes the state; the same answer changes nothing") {
+    Setup s;
+    s.syncWith(world("m1", kHello, 1, R"(,"invites":[{"id":7,"with":"bob","mine":false,"game":"Iron Vale","answer":null,"at":1500000}],
+        "requests":[{"id":"zoe","name":"zoe"}],"sent":[{"id":"max","name":"max"}],"plans":[{"with":"bob","game":"Kassia","at":9000000}],
+        "groups":[{"id":"g1","name":"Trio","game":null,"unread":1,"members":[{"id":"bob","name":"bob"},{"id":"eva","name":"eva"}],"plan":null}],
+        "group_messages":[{"id":3,"group":"g1","from":"eva","from_name":"eva","text":"On joue ?","at":3000000,"key":null}],
+        "group_invites":[{"id":4,"group":"g1","from":null,"from_name":null,"game":"Iron Vale","at":4000000,"answer":null,"accepted":1}])"));
+    const auto& state = s.friends->state();
+    CHECK(state.link == FriendsLink::Ready);
+    CHECK(state.me == "aya");
+    CHECK(s.first().playing == "Iron Vale");
+    REQUIRE(s.first().messages.size() == 2); // the invitation came first, and they share the number 7
+    CHECK(s.first().messages[0].inviteGame == "Iron Vale");
+    CHECK(s.first().messages[1].text == "Salut");
+    CHECK(s.first().messages[0].id != s.first().messages[1].id);
+    CHECK(state.requests.at(0).name == "zoe");
+    CHECK(state.sent.at(0).name == "max");
+    CHECK(state.plans.at(0).withName == "bob");
+    REQUIRE(state.groups.at(0).messages.size() == 2);
+    CHECK(state.groups[0].messages[0].fromName == "eva");
+    CHECK(state.groups[0].messages[1].accepted == 1);
+    CHECK(s.wake == 20s);
+
+    const int before = s.changes;
+    s.syncWith(R"({"same":true})");
+    CHECK(s.changes == before);
+    const std::string expected = R"({"seen":"m1","after_message":7,"after_group_message":3})";
+    CHECK(s.lastBodyOf("sync_friends") == expected);
+
+    s.answer("answer_invite", 204);
+    s.friends->answerInvite("bob", s.first().messages[0].id, true);
+    s.run();
+    const std::string yes = R"({"invite":7,"answer":"join"})";
+    CHECK(s.lastBodyOf("answer_invite") == yes);
+}
+
+TEST_CASE("Online friends: my message shows at once, then the server's takes its place") {
+    Setup s;
+    s.syncWith(world("m1", kHello));
+    s.answer("send_message", 204);
+    s.answer("sync_friends", 200, R"({"same":true})");
+    s.friends->send("bob", "Ça va ?");
+    REQUIRE(s.first().messages.size() == 2);
+    CHECK(s.first().messages[1].text == "Ça va ?");
+    CHECK(s.first().messages[1].mine);
+    s.run();
+    CHECK(s.first().messages.size() == 2);
+    // The server sends it back, with the last one again: neither appears twice.
+    s.syncWith(world("m2", kHello + R"(,{"id":8,"with":"bob","mine":true,"text":"Ça va ?","at":5100000,"key":"key-1"})"));
+    REQUIRE(s.first().messages.size() == 2);
+    CHECK(s.first().messages[1].id > 0);
+}
+
+TEST_CASE("Online friends: without a network, a message waits and leaves later, once") {
+    Setup s;
+    s.syncWith(world("m1", kHello));
+    s.answer("send_message", 0);
+    s.answer("sync_friends", 0);
+    s.friends->send("bob", "Tu es là ?");
+    s.run();
+    CHECK(s.friends->state().link == FriendsLink::Offline);
+    CHECK(s.first().messages.size() == 2); // the friends stay shown
+    CHECK(s.wake == 10s);
+    s.friends->sync();
+    s.run();
+    CHECK(s.wake > 10s); // less and less often
+
+    s.answer("send_message", 204);
+    s.syncWith(R"({"same":true})");
+    CHECK(s.friends->state().link == FriendsLink::Ready);
+    const std::string expected = R"({"player":"bob","message":"Tu es là ?","key":"key-1"})";
+    CHECK(s.lastBodyOf("send_message") == expected); // the same key: the server would keep it once
+    CHECK(std::ranges::count(s.network.asked, kRpc + "send_message") == 2);
+    CHECK(s.told.empty());
+}
+
+TEST_CASE("Online friends: a refused message goes away, and the player is told") {
+    Setup s;
+    s.syncWith(world("m1", kHello));
+    s.answer("send_message", 403, R"({"code":"42501"})");
+    s.answer("sync_friends", 200, R"({"same":true})");
+    s.friends->send("bob", "?");
+    s.run();
+    CHECK(s.first().messages.size() == 1);
+    CHECK(s.told == std::vector<std::string>{"message_not_sent"});
+}
+
+TEST_CASE("Online friends: what was read stays read, even if an older answer says otherwise") {
+    Setup s;
+    s.syncWith(world("m1", kHello, 1));
+    CHECK(s.first().unread == 1);
+    s.friends->markRead("bob");
+    CHECK(s.first().unread == 0);
+    const std::string expected = R"({"player":"bob","message":7,"invite":0})";
+    CHECK(s.lastBodyOf("read_chat") == expected);
+    s.syncWith(world("m2", kHello, 1));
+    CHECK(s.first().unread == 0);
+    s.syncWith(world("m3", R"({"id":9,"with":"bob","mine":false,"text":"Alors ?","at":6000000,"key":null})", 1));
+    CHECK(s.first().unread == 1); // a new one
+}
+
+TEST_CASE("Online friends: the game played is told, never when the player does not share") {
+    Setup s;
+    s.answer("set_playing", 204);
+    s.friends->setPlaying("Iron Vale", Clock::time_point(4000s)); // before the first answer
+    CHECK(s.network.asked.empty());
+    s.syncWith(world("m1", ""));
+    const std::string expected = R"({"game":"Iron Vale","since_ms":4000000})";
+    CHECK(s.lastBodyOf("set_playing") == expected);
+
+    Setup quiet;
+    quiet.answer("set_playing", 204);
+    quiet.friends->setPlaying("Iron Vale", Clock::time_point(4000s));
+    quiet.syncWith(R"({"name":"aya","sharing":false,"playing":null,"mark":"m1"})");
+    quiet.friends->setPlaying("Kassia", Clock::time_point(4500s));
+    quiet.run();
+    CHECK(quiet.lastBodyOf("set_playing").empty());
+}
+
+TEST_CASE("Online friends: asking somebody tells what became of it") {
+    Setup s;
+    s.syncWith(world("m1", ""));
+    for (const auto& [word, key] : {std::pair{"\"asked\"", "asked_toast"}, {"\"unknown\"", "unknown_player"}, {"\"accepted\"", "accepted"}}) {
+        s.told.clear();
+        s.answer("ask_friend", 200, word);
+        s.friends->ask("zoe");
+        s.run();
+        CHECK(s.told == std::vector<std::string>{key});
+    }
+}
+
+TEST_CASE("Online friends: signing out forgets everybody, a late answer is ignored") {
+    Setup s;
+    s.syncWith(world("m1", kHello));
+    s.friends->sync(); // the answer waits for the UI thread…
+    s.accounts.signOut();
+    s.friends->sync();
+    CHECK(s.friends->state().friends.empty());
+    s.run(); // …and comes after the sign-out
+    CHECK(s.friends->state().link == FriendsLink::SignedOut);
+    CHECK(s.friends->state().friends.empty());
+
+    Setup closed;
+    closed.syncWith(world("m1", kHello));
+    closed.friends->sync();
+    closed.friends.reset(); // Hurbex closes while an answer is on its way
+    closed.run();
+    CHECK(closed.ui.empty());
+}
+
+TEST_CASE("Online friends: a server without this service is asked rarely") {
+    Setup s;
+    s.answer("sync_friends", 404, R"({"code":"PGRST202"})");
+    s.friends->sync();
+    s.run();
+    CHECK(s.friends->state().link == FriendsLink::Unavailable);
+    CHECK(s.wake == 600s);
+}

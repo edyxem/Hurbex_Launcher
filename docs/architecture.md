@@ -96,7 +96,7 @@ touches Windows, the disk, the network or a store plugs into it through an inter
 | `export/` | `DataExport`: the player's data as JSON and CSV |
 | `update/` | `UpdateService`: asks GitHub for the latest release, compares versions, downloads the installer and checks its signature before it is run; `WhatsNew`: the notes to show once after an update, read from the changelog shipped with the app |
 | `gamepad/` | `GamepadService`: the controllers' buttons become actions (repeat while held, Nintendo layout), copies made by DS4Windows hidden, low battery, only the PS / Guide button when Hurbex is behind |
-| `social/` | Optional module (v1.1). `AccountService`: account with an e-mail and a password (Supabase Auth), session renewed by itself; `SocialService`: Discord login, skeleton today |
+| `social/` | Optional module (v1.1). `AccountService`: account with an e-mail and a password (Supabase Auth), session renewed by itself; `OnlineFriends`: the friends of the server, asked every 3 to 60 s depending on what is on screen (a few bytes when nothing changed), messages kept while offline; `DemoFriends`: the fake ones; `SocialService`: Discord login, skeleton today |
 
 ### `src/platforms` — one store per folder
 

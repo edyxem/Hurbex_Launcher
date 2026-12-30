@@ -36,7 +36,7 @@
                     <div class="tx"><div class="gn">{{ g.name }}</div><div class="sub">{{ g.sub }}</div></div>
                     <div class="cga" data-if="g.together">friends.invite</div>
                 </div>
-                <div class="note" data-if="common.size == 0">friends.no_common</div>
+                <div class="note" data-if="common.size == 0">{{ no_common }}</div>
             </div>
             <div class="panel" data-if="can_plan">
                 <div class="lab">friends.plan_title</div>

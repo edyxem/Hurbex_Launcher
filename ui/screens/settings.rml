@@ -225,13 +225,17 @@
                         <div class="grow"><div>{{ account_signed_in_as }}</div><div class="muted small">account.signed_in_help</div></div>
                         <span class="button ghost" data-event-click="account_sign_out()">account.signout</span>
                     </div>
+                    <div class="switch-row" data-if="account_can_share" data-event-click="account_toggle_sharing()">
+                        <div class="grow"><div>friends.sharing</div><div class="muted small">friends.sharing_help</div></div>
+                        <span class="switch" data-class-on="account_sharing"><span class="knob"></span></span>
+                    </div>
                 </div>
                 <div class="account" data-if="account_step != 'in'">
                     <div class="account-title" data-if="account_step == 'signin'">account.signin</div>
                     <div class="account-title" data-if="account_step == 'signup'">account.signup</div>
                     <div class="account-title" data-if="account_step == 'code'">account.code_title</div>
                     <div class="account-title" data-if="account_step == 'forgot' || account_step == 'reset'">account.forgot_title</div>
-                    <div class="muted" data-if="account_step == 'signin' || account_step == 'signup'">account.intro</div>
+                    <div class="muted" data-if="account_step == 'signin' || account_step == 'signup'">{{ account_intro }}</div>
                     <div class="muted" data-if="account_step == 'forgot'">account.forgot_help</div>
                     <div class="muted" data-if="account_step == 'code'">account.code_help</div>
                     <div class="muted" data-if="account_step == 'reset'">account.reset_help</div>

@@ -4,8 +4,8 @@
 
 namespace hurbex {
 
-SingleInstance::SingleInstance() {
-    mutex_ = CreateMutexW(nullptr, TRUE, L"Local\\Hurbex.SingleInstance");
+SingleInstance::SingleInstance(const std::wstring& trial) {
+    mutex_ = CreateMutexW(nullptr, TRUE, (L"Local\\Hurbex.SingleInstance" + trial).c_str());
     first_ = mutex_ != nullptr && GetLastError() != ERROR_ALREADY_EXISTS;
     // TODO (semaine 6) : si !first_, envoyer les arguments (lien hurbex://) à la fenêtre déjà ouverte.
 }

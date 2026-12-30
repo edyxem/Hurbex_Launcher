@@ -114,7 +114,14 @@ HttpResponse WinHttpNetwork::send(const Request& request) const {
                               std::wstring(parts.lpszExtraInfo, parts.dwExtraInfoLength);
     // HTTPS only, whoever asks: an http:// address would travel in clear and could be changed
     // on the way (a cover, an update). WinHTTP never follows a redirection from https to http.
-    if (parts.nScheme != INTERNET_SCHEME_HTTPS) {
+    const bool secure = parts.nScheme == INTERNET_SCHEME_HTTPS;
+#ifndef NDEBUG
+    // Debug builds only: the trial server of supabase/tests, on this very PC.
+    const bool trial = parts.nScheme == INTERNET_SCHEME_HTTP && host == L"127.0.0.1";
+#else
+    constexpr bool trial = false;
+#endif
+    if (!secure && !trial) {
         return {};
     }
 
@@ -123,7 +130,7 @@ HttpResponse WinHttpNetwork::send(const Request& request) const {
         return {};
     }
     const Handle req(WinHttpOpenRequest(connection.get(), request.verb.c_str(), path.c_str(), nullptr, WINHTTP_NO_REFERER,
-                                        WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE));
+                                        WINHTTP_DEFAULT_ACCEPT_TYPES, secure ? WINHTTP_FLAG_SECURE : 0));
     if (!req) {
         return {};
     }

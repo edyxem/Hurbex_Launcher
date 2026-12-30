@@ -1,0 +1,130 @@
+#pragma once
+// The friends of the online service (v1.1): what the Friends screen shows comes from the server
+// (Supabase), and what the player does goes there. See supabase/migrations/…_friends_sync.sql.
+//
+// How it works: one request, "sync_friends", brings everything the screen shows. It is asked again
+// every few seconds (setPace), and the server answers "same" in a few bytes when nothing changed.
+// Each action of the player is a small request of its own, followed by a sync.
+// A message written by the player is shown at once ("echo"), then replaced by the server's; when
+// the network is down it waits here and leaves with the next answer of the server.
+//
+// Threads: everything here runs on the UI thread. The answers come on the network thread and are
+// brought back with `onUi`, so the screen never waits.
+
+#include "hurbex/core/ports/IFriends.h"
+#include "hurbex/core/ports/INetwork.h"
+#include "hurbex/social/AccountService.h"
+
+#include <chrono>
+#include <cstdint>
+#include <functional>
+#include <map>
+#include <memory>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace hurbex {
+
+struct OnlineFriendsConfig {
+    std::string baseUrl; // https://<project>.supabase.co
+    std::string anonKey; // public key of the project
+    // Quietly: for the regular questions, which draw nothing when nothing changed.
+    std::function<void(std::function<void()> work, bool quietly)> onUi; // runs this on the UI thread, soon (never at once)
+    std::function<void(std::chrono::seconds)> wakeAfter; // calls sync() after this time (replaces the last one)
+    std::function<Clock::time_point()> now = Clock::now;
+    std::function<std::string()> newKey;                 // another text each time (empty: a random one)
+};
+
+class OnlineFriends final : public IFriends {
+public:
+    // `network` and `accounts` must live longer than this object.
+    OnlineFriends(INetwork& network, AccountService& accounts, OnlineFriendsConfig config);
+
+    // Asks the server now. Also to call after signing in or out, and when Hurbex is shown again.
+    void sync();
+    // How long to wait between two questions (asked each time: it depends on what is on screen).
+    void setPace(std::function<std::chrono::seconds()> pace) { pace_ = std::move(pace); }
+    // What the player plays now; empty = nothing, or a game not to be told (hidden ones never are).
+    void setPlaying(const std::string& game, Clock::time_point since);
+
+    [[nodiscard]] const FriendsState& state() const override { return state_; }
+    void onChanged(std::function<void()> listener) override { listeners_.push_back(std::move(listener)); }
+    void onTold(std::function<void(const std::string&, const std::string&)> listener) override { told_ = std::move(listener); }
+
+    void chooseName(const std::string& name, bool sharing) override;
+    void setSharing(bool on) override;
+    void ask(const std::string& name) override;
+    void accept(const FriendId& request) override;
+    void decline(const FriendId& request) override;
+    void cancel(const FriendId& sentRequest) override;
+    void askSuggested(const FriendId& suggestion) override;
+    void send(const FriendId& to, const std::string& text) override;
+    void markRead(const FriendId& from) override;
+    void invite(const FriendId& to, const std::string& game) override;
+    void answerInvite(const FriendId& from, std::int64_t message, bool accept) override;
+    void plan(const FriendId& with, const std::string& game, Clock::time_point at) override;
+
+    void createGroup(const std::string& name, const std::vector<FriendId>& members, const std::string& game) override;
+    void addToGroup(const std::string& group, const FriendId& who) override;
+    void leaveGroup(const std::string& group) override;
+    void sendToGroup(const std::string& group, const std::string& text) override;
+    void markGroupRead(const std::string& group) override;
+    void inviteGroup(const std::string& group, const std::string& game) override;
+    void answerGroupInvite(const std::string& group, std::int64_t message, bool accept) override;
+    void planWithGroup(const std::string& group, const std::string& game, Clock::time_point at) override;
+
+private:
+    // A message of the player that the server did not send back yet.
+    struct Echo {
+        std::string key;    // its own, known by the server: never kept twice there
+        std::string with;   // a friend or a group
+        bool group = false;
+        std::string text;
+        Clock::time_point at{};
+        bool leaving = false; // a request is on its way, or the server has it
+    };
+    // How far the player has read, told to the server: its next answer may still ignore it.
+    struct Read {
+        std::int64_t text = 0, invite = 0;
+    };
+
+    using Then = std::function<void(HttpResponse)>;
+    void call(const std::string& function, std::string body, Then then, bool quietly = false);
+    // An action: then a sync, or "action_failed" told to the player.
+    void act(const std::string& function, std::string body);
+    void answered(const HttpResponse& response, const std::string& account);
+    void setLink(FriendsLink link);
+    void forget(); // signed out, or another account
+    void flush();  // sends the echoes that wait
+    void write(std::string with, bool group, const std::string& text);
+    void rebuild(); // state_ = what the server said + the echoes; then the listeners
+    void tellPlaying();
+    void tell(const std::string& key, const std::string& name = {}) const;
+
+    INetwork& network_;
+    AccountService& accounts_;
+    OnlineFriendsConfig config_;
+    std::function<std::chrono::seconds()> pace_;
+    std::vector<std::function<void()>> listeners_;
+    std::function<void(const std::string&, const std::string&)> told_;
+
+    FriendsState state_;  // what is shown
+    FriendsState server_; // the last answer of the server, without the texts of the messages…
+    std::map<std::string, std::vector<FriendMessage>> texts_;     // …all those received, by friend
+    std::map<std::string, std::vector<GroupMessage>> groupTexts_; // …and by group
+    std::vector<Echo> echoes_;
+    std::map<std::string, Read> read_; // by friend or group
+    std::string account_;              // whose friends these are
+    std::string mark_;                 // of the last answer
+    std::int64_t lastMessage_ = 0, lastGroupMessage_ = 0;
+    std::string playing_;
+    std::optional<std::string> serverPlaying_; // what the server believes; nothing = not known
+    Clock::time_point playingSince_{};
+    bool asking_ = false, askAgain_ = false;
+    int failures_ = 0;
+    std::shared_ptr<int> alive_ = std::make_shared<int>(0); // gone with this object: late answers are dropped
+};
+
+} // namespace hurbex
