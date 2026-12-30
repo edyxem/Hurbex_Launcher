@@ -415,6 +415,14 @@ hurbex::AccountActions makeAccountActions(hurbex::AccountService& accounts, hurb
         actions.setSharing = [friends](bool on) { friends->setSharing(on); };
         actions.shown = [friends] { return friends->state().shown; };
         actions.setShown = [friends](hurbex::ShownToFriends shown, Done done) { friends->setShown(shown, std::move(done)); };
+        actions.blocked = [friends] { return friends->state().blocked; };
+        actions.unblock = [friends](const hurbex::FriendId& who, Done done) { friends->unblock(who, std::move(done)); };
+        actions.deleteAccount = [friends, &journal](Done done) {
+            friends->deleteAccount([&journal, done = std::move(done)](const std::string& error) {
+                journal.write("account.delete", "result=" + (error.empty() ? std::string("ok") : error));
+                done(error);
+            });
+        };
         actions.identity = [friends, &accounts] {
             using State = hurbex::AccountIdentity::State;
             const auto& s = friends->state();
@@ -733,6 +741,16 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         .remove = [&photos] { photos->remove(); },
     });
     photos->onChanged([&myPhoto] { myPhoto.refresh(); });
+    if (accountActions.deleteAccount) {
+        accountActions.deleteAccount = [&photos, erase = accountActions.deleteAccount](hurbex::AccountActions::Done done) {
+            erase([&photos, done = std::move(done)](const std::string& error) {
+                if (error.empty() && photos) {
+                    photos->accountDeleted(); // what is on this PC does not change
+                }
+                done(error);
+            });
+        };
+    }
     nav.setFriendsOffered(friends != nullptr);
     nav.bind(*context);
     myPhoto.bind(*context, "nav");
@@ -1257,7 +1275,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
 
     g_shortcuts.closeFriendsPanel = [&friendsPage, &groupsPanel] {
         const bool open = (friendsPage && friendsPage->panelOpen()) || (groupsPanel && groupsPanel->panelOpen());
-        if (open) {
+        if (open && !friendsPage->closeMenu()) {
             friendsPage->closePanel();
             groupsPanel->close();
         }

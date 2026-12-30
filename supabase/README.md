@@ -87,6 +87,9 @@ can talk to each other on this PC: see "Trying the friends" in
    Migration `20261230060000_discord_name.sql`: the Hurbex name is taken from the Discord name.
    Migration `20261230090000_photos.sql`: the profile photos (table `photos`, 40 KB at most each).
    Migration `20261230100000_shared_profiles.sql`: the library and the figures shown to friends (private by default).
+   Migration `20261229120000_blocks.sql`: the blocked players (table `blocks`).
+   Migration `20261230210000_delete_account.sql`: `delete_account()`, called by "Delete my account". Check it once
+   online with a trial account: the `postgres` role must be allowed to delete a row of `auth.users`.
    Then put `"discord": true` in `assets/online.json`: without it Hurbex shows no Discord button.
 4. Discord friends: the `relationships.read` scope needs access to Discord's Social SDK (request
    form on Discord's OAuth2 documentation page). Without it, Hurbex suggests players who share a

@@ -105,6 +105,7 @@ jeu aussi, sauf si tu les rends publics toi-même (Paramètres → Compte) : les
 | Ta bibliothèque, seulement si tu la rends publique : le nom de tes jeux installés, jamais ceux que tu as masqués | Tes amis, personne d'autre. De retour en privé : effacée du serveur |
 | Tes infos, seulement si tu les rends publiques : niveau, temps de jeu total, nombre de badges | Tes amis, personne d'autre. De retour en privé : effacées du serveur |
 | Messages et invitations, parties prévues | Les joueurs concernés ; dans un groupe, ses membres |
+| Les joueurs que tu as bloqués | Toi seul. Hurbex ne le leur dit pas |
 
 - **Où** : chez Supabase, dans l'Union européenne. Le serveur contrôle chaque lecture : un joueur ne
   reçoit que ses données et ce que ses amis partagent.
@@ -112,8 +113,11 @@ jeu aussi, sauf si tu les rends publics toi-même (Paramètres → Compte) : les
   l'éditeur pourrait donc techniquement y accéder. Ils ne servent à rien d'autre qu'à être montrés
   aux joueurs concernés. N'y mets ni mot de passe, ni numéro de carte bancaire.
 - **Combien de temps** : jusqu'à ce que tu les supprimes ou que tu supprimes ton compte. Supprimer
-  un compte supprime son profil, ses amitiés, ses messages, ses invitations et ses parties prévues.
-- **Supprimer ton compte** : écris à **contact.hurbex@protonmail.com** depuis son adresse e-mail.
+  un compte supprime tout de suite son profil, sa photo, ses amitiés, ses messages (aussi chez ceux
+  qui les ont reçus), ses invitations, ses parties prévues et ses blocages.
+- **Supprimer ton compte** : Paramètres → Compte → « Supprimer mon compte ». Ce qui est sur ton PC ne
+  change pas. L'autorisation que tu as donnée à Hurbex chez Discord se retire dans les réglages de
+  Discord. Sans accès à Hurbex, écris à **contact.hurbex@protonmail.com** depuis l'adresse e-mail du compte.
 - **Sur ton PC** : la connexion est gardée dans `account.dat`, chiffré par Windows pour ta session
   seulement. Te déconnecter l'efface.
 
@@ -137,7 +141,8 @@ texte du message. Elles se désactivent (Paramètres → Animations et sons).
 
 Tu as le droit de savoir quelles données te concernent, de les recevoir, de les corriger, de les
 effacer et de t'opposer à leur traitement. Pour les données de ton PC, tu le fais toi-même : export
-dans les Paramètres, effacement en supprimant le dossier. Pour le reste, écris à
+dans les Paramètres, effacement en supprimant le dossier. Ton compte se supprime dans Paramètres →
+Compte. Pour le reste, écris à
 **contact.hurbex@protonmail.com** ; une réponse est donnée sous un mois.
 
 Hurbex est édité depuis la Côte d'Ivoire : la loi ivoirienne n° 2013-450 relative à la protection

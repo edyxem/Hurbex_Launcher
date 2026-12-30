@@ -209,6 +209,21 @@ TEST_CASE("Photos: another account on the same PC never receives the photo of th
     CHECK(pc.photos->mine().empty());
 }
 
+TEST_CASE("Photos: after the account is deleted, the photo stays on the PC and goes to the next account") {
+    Server server;
+    Pc pc(server);
+    pc.choose("cat");
+    pc.sync();
+    server.photos.clear();
+    pc.signOut();
+    pc.photos->accountDeleted();
+    CHECK(pc.shows("cat"));
+    pc.me = "again";
+    pc.sync();
+    CHECK(pc.shows("cat"));
+    CHECK(server.photos["again"] == jpeg("cat"));
+}
+
 TEST_CASE("Photos: the one of Discord comes by itself, and never against the player") {
     Server server;
     Pc pc(server);

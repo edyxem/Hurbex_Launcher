@@ -68,6 +68,7 @@
                                 <div class="tx"><div class="nm">{{ r.name }}</div><div class="sub">{{ r.sub }}</div></div>
                                 <div class="cb ok" data-event-click="accept(r.id)"><span class="icon alone i-check-dark"></span></div>
                                 <div class="cb" data-event-click="decline(r.id)"><span class="icon alone i-close"></span></div>
+                                <div class="cb" data-event-click="block(r.id)"><span class="icon alone i-block"></span></div>
                             </div>
                             <div class="req" data-for="r : sent">
                                 <div class="av" data-style-background-color="r.tone">{{ r.ini }}</div>

@@ -91,6 +91,7 @@
                 <div class="who-row" data-for="m : members">
                     <div class="av tiny" data-style-background-color="m.tone" data-class-away="!m.online && m.photo != 'none'" data-style-decorator="m.photo">{{ m.ini }}</div>
                     <div class="tx"><div class="gn">{{ m.name }}</div><div class="sub">{{ m.sub }}</div></div>
+                    <div class="cga" data-if="m.block != ''" data-event-click="block(m.id)">{{ m.block }}</div>
                 </div>
                 <input type="text" class="box find" maxlength="20" data-if="can_add && can_search" data-attr-placeholder="search_placeholder"
                        data-value="search" data-event-change="search_typed(ev.linebreak)"/>

@@ -5,7 +5,8 @@
 --   * opening it tells nobody anything. They become friends when the one who received it accepts:
 --     the owner already said yes, by sending the link;
 --   * one link per player. It works for 30 days after they last copied it, for several friends;
---     the player can stop it, and ending a friendship stops it too (or that person could come back).
+--     the player can stop it, and ending a friendship stops it too (or that person could come back);
+--   * between two players when one blocked the other, a link is worth nothing.
 
 create table public.invite_links (
     owner uuid primary key references public.profiles on delete cascade,
@@ -40,7 +41,8 @@ language sql stable security definer set search_path = '' as $$
         select jsonb_build_object('id', p.id, 'name', p.username, 'state',
             case when p.id = auth.uid() then 'yourself' when private.are_friends(p.id, auth.uid()) then 'friends' else 'open' end)
         from public.invite_links l join public.profiles p on p.id = l.owner
-        where l.code = link and l.expires_at > now() and auth.uid() is not null), '{"state": "unknown"}');
+        where l.code = link and l.expires_at > now() and auth.uid() is not null
+          and not private.blocked_between(p.id, auth.uid())), '{"state": "unknown"}');
 $$;
 
 -- Friends at once. Gives 'accepted', 'already', 'yourself' or 'unknown' (stopped, or too old).
@@ -53,6 +55,7 @@ begin
     select l.owner into them from public.invite_links l where l.code = link and l.expires_at > now();
     if them is null or not exists (select 1 from public.profiles where id = me) then return 'unknown'; end if;
     if them = me then return 'yourself'; end if;
+    if private.blocked_between(me, them) then return 'unknown'; end if;
     insert into public.friendships (requester, addressee, status, by_link) values (them, me, 'accepted', true) on conflict do nothing;
     if found then return 'accepted'; end if;
     -- One of them had asked the other: both want it now.

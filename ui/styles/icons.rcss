@@ -119,6 +119,10 @@
 .i-wifi-dark { decorator: image(../../assets/icons/wifi-dark.tga fill); }
 .i-wrench { decorator: image(../../assets/icons/wrench.tga fill); }
 .i-wrench-dark { decorator: image(../../assets/icons/wrench-dark.tga fill); }
+.i-more { decorator: image(../../assets/icons/more.tga fill); }
+.i-more-dark { decorator: image(../../assets/icons/more-dark.tga fill); }
+.i-block { decorator: image(../../assets/icons/block.tga fill); }
+.i-block-dark { decorator: image(../../assets/icons/block-dark.tga fill); }
 .i-mail { decorator: image(../../assets/icons/mail.tga fill); }
 .i-mail-dark { decorator: image(../../assets/icons/mail-dark.tga fill); }
 .i-discord { decorator: image(../../assets/icons/discord.tga fill); }

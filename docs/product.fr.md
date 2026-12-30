@@ -188,8 +188,8 @@ La colonne Version dit quand une exigence arrive.
 | F-AM-06 | Rejoindre un ami en jeu, autant que le jeu et sa boutique le permettent (section 6.8.1) | v1.2 |
 | F-AM-07 | Chaque jeu sait comment il se joue : solo seulement, multijoueur (en ligne, local) et/ou coopération, d'après les catégories de la boutique Steam et les modes de jeu d'IGDB ; affiché sur la fiche du jeu | v1.1 (solo ou non) ; le détail et la fiche du jeu en v1.2 |
 | F-AM-08 | Un jeu uniquement solo ne propose jamais Rejoindre ni Inviter : les amis voient seulement « Joue à X ». Un jeu dont personne ne dit rien peut quand même servir à inviter | v1.1 |
-| F-AM-09 | Retirer un ami (il n'est pas prévenu) | v1.1 |
-| F-AM-10 | Bloquer un joueur : il ne peut plus me trouver, m'écrire ni m'inviter | v1.1 |
+| F-AM-09 | Retirer un ami (il n'est pas prévenu) : bouton « … » de son panneau, avec une confirmation. Les parties prévues ensemble disparaissent ; les messages reviennent si l'amitié reprend | v1.1 |
+| F-AM-10 | Bloquer un joueur : il ne peut plus me trouver, m'écrire ni m'inviter, et n'est pas prévenu. Depuis le panneau d'un ami, une demande d'ami ou les membres d'un groupe (où ses messages me sont alors cachés). La liste des joueurs bloqués, avec « Débloquer », est dans Paramètres > Compte | v1.1 |
 | F-AM-11 | « Montrer à mes amis à quoi je joue » (Paramètres, activé par défaut, demandé à la première connexion) : désactivé, les amis me voient en ligne sans jeu, et aucun jeu n'est envoyé au serveur | v1.1 |
 | F-AM-12 | Masquer un jeu à mes amis (fiche du jeu, clic droit) : quand j'y joue, les amis me voient en ligne sans jeu ; le jeu n'est jamais envoyé au serveur (filtré sur le PC, pas seulement caché à l'écran). Aujourd'hui : « Masquer le jeu », qui le retire aussi des écrans du joueur (F-BI-14) ; masqué en pleine partie, il quitte aussitôt l'écran des amis | v1.1 |
 | F-AM-13 | Groupes d'amis (20 personnes au plus), pour discuter ou pour jouer : chat commun, invitation de tout le groupe à un jeu multijoueur, parties prévues ; chaque membre peut partir ; on trouve ses amis en tapant une partie de leur nom | v1.1 |
@@ -284,7 +284,7 @@ Une version qui dépasse un budget de performance ne sort pas.
 | NF-SE-01 | Sécurité | Aucune clé secrète dans l'appli ni dans le dépôt public ; appels aux API par une fonction serveur |
 | NF-SE-02 | Sécurité | Aucun mot de passe de boutique saisi dans Hurbex ; connexions sur les pages officielles |
 | NF-SE-03 | Sécurité | Aucune injection dans un jeu ; aucun contournement d'anti-triche, de connexion ou de protection |
-| NF-VP-01 | Vie privée | RGPD : politique de confidentialité, suppression du compte en un clic, hébergement dans l'UE, données minimales |
+| NF-VP-01 | Vie privée | RGPD : politique de confidentialité, suppression du compte depuis Paramètres > Compte (une confirmation, effet immédiat), hébergement dans l'UE, données minimales |
 | NF-VP-02 | Vie privée | Rapports de plantage envoyés seulement après accord du joueur |
 | NF-FI-01 | Fiabilité | Aucune sauvegarde de jeu écrasée sans copie de sécurité ; une copie abîmée n'est jamais restaurée ; base locale en mode WAL, avec une copie de secours chaque jour et avant chaque changement de ses tables |
 | NF-FI-02 | Fiabilité | Hors ligne, tout le local reste utilisable ; le social revient tout seul |

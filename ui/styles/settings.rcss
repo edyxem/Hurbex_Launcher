@@ -18,6 +18,7 @@
 #menu .item.active { background-color: #161616; color: #f2f2f2; }
 #content { margin-left: 310dp; margin-top: 76dp; max-width: 1100dp; }
 #content .label { margin: 20dp 0 10dp 0; }
+#content .label.apart { margin-top: 32dp; }
 .status { margin-bottom: 10dp; }
 .box {
     padding: 14dp 16dp;
@@ -131,4 +132,10 @@ input[type="range"] sliderarrowdec, input[type="range"] sliderarrowinc { width: 
 .erase-title { color: #ff6b6b; margin-bottom: 4dp; }
 .erase-check { display: flex; align-items: center; cursor: pointer; margin: 10dp 0 12dp 0; }
 .erase-check .switch { margin-right: 12dp; }
+.button.busy { opacity: 0.6; }
+.erase-buttons { margin-top: 12dp; }
+.erase-buttons .button:first-child { margin-left: 0; }
+.delete-row { margin-top: 26dp; border-bottom-width: 0; }
+.delete-row .grow { margin-right: 18dp; }
 .erase-box .button.danger { background-color: #ff6b6b; color: #000; }
+.erase-box .button.small.danger:hover { background-color: #ff8585; color: #000; }

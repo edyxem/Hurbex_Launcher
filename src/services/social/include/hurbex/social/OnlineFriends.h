@@ -75,6 +75,13 @@ public:
     void decline(const FriendId& request) override;
     void cancel(const FriendId& sentRequest) override;
     void askSuggested(const FriendId& suggestion) override;
+    void remove(const FriendId& who) override;
+    void block(const FriendId& who) override;
+    // They can ask again; they do not become friends for all that. done: "", "offline" or "action_failed".
+    void unblock(const FriendId& who, std::function<void(std::string)> done);
+    // Deletes the online account and everything the server keeps about the player, for good, then
+    // signs out. done: "", "offline" or "action_failed" (still signed in, to try again).
+    void deleteAccount(std::function<void(std::string)> done);
     void makeInviteLink(std::function<void(const std::string& code)> then) override;
     void stopInviteLink() override;
     void openInviteLink(const std::string& code) override;
@@ -128,6 +135,8 @@ private:
     // An action: then a sync, or "action_failed" told to the player.
     void act(const std::string& function, std::string body);
     void answered(const HttpResponse& response, const std::string& account);
+    // An action about one person: `told` says it is done, with their name.
+    void actOn(const std::string& function, const FriendId& who, const char* told);
     void setLink(FriendsLink link);
     void forget(); // signed out, or another account
     void flush();  // sends the echoes that wait

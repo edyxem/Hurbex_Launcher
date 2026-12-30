@@ -99,6 +99,7 @@ public:
     void hide();
     void refresh(); // reads IFriends again
     void closePanel();
+    [[nodiscard]] bool closeMenu(); // Esc: the "…" menu first, if it is open (true), then the panel
     // From a notification; `source` = a friend or a group. The Friends screen is already shown.
     void openFrom(const std::string& source, bool chat);
     void answerInviteOf(const std::string& source, bool accept); // the newest invitation waiting
@@ -122,6 +123,8 @@ private:
     void answer(const FriendId& id, std::int64_t message, bool accept);
     void invite(const FriendGameVM& game);
     void planWith(int slot);
+    void showMenu(const Rml::String& step);
+    void endWith(); // the confirmation was clicked
     void playGame(const std::string& name);
     void toast(const Rml::String& text);
     void everyMinute(int ticket);
@@ -191,6 +194,9 @@ private:
     std::vector<TimePoint> slotTimes_;
     std::vector<FriendLineVM> lines_;
     bool hasCompare_ = false, canPlan_ = false;
+
+    // "…" of the panel: "" (closed), "menu", then "remove" or "block", which ask to be confirmed.
+    Rml::String menu_, menuTitle_, menuText_, menuYes_;
 
     // The Library tab: the games in common first, then the friend's other ones.
     std::vector<std::string> theirGames_; // the ones the player does not have

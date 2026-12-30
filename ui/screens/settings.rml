@@ -276,6 +276,29 @@
                         <div class="muted small under">account.shown_help</div>
                         <div class="account-error" data-if="account_shown_error != ''">{{ account_shown_error }}</div>
                     </div>
+                    <!-- F-AM-10: only when there is somebody in the list. -->
+                    <div data-if="account_blocked.size > 0">
+                        <div class="label apart">account.blocked_title</div>
+                        <div class="box row" data-for="name, i : account_blocked">
+                            <span class="grow">{{ name }}</span>
+                            <span class="button ghost small" data-event-click="account_unblock(i)">account.unblock</span>
+                        </div>
+                        <div class="muted small under">account.blocked_help</div>
+                    </div>
+                    <div class="account-error" data-if="account_blocked_error != ''">{{ account_blocked_error }}</div>
+                    <div class="switch-row locked delete-row">
+                        <div class="grow"><div>account.delete_title</div><div class="muted small">account.delete_help</div></div>
+                        <span class="button ghost small danger" data-if="!account_delete_asked" data-event-click="account_delete_ask(true)">account.delete_button</span>
+                    </div>
+                    <div class="erase-box" data-if="account_delete_asked">
+                        <div class="erase-title">account.delete_confirm_title</div>
+                        <div class="muted small">account.delete_confirm_text</div>
+                        <div class="account-error" data-if="account_delete_error != ''">{{ account_delete_error }}</div>
+                        <div class="row erase-buttons">
+                            <span class="button ghost small" data-class-busy="account_deleting" data-event-click="account_delete_ask(false)">account.name_cancel</span>
+                            <span class="button small danger" data-class-busy="account_deleting" data-event-click="account_delete_now()">account.delete_now</span>
+                        </div>
+                    </div>
                 </div>
                 <template src="account_form"/>
             </div>

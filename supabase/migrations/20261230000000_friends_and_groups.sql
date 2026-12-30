@@ -54,7 +54,8 @@ create unique index friendships_pair on public.friendships (least(requester, add
 drop policy if exists "friendships_ask" on public.friendships;
 
 -- "Add a friend" with their exact name. Gives: 'asked'; 'accepted' (they had already asked: both
--- want it); 'already' (friends); 'unknown'; 'yourself'; 'too_many' (50 requests waiting).
+-- want it); 'already' (friends); 'unknown' (also for somebody who blocked this player: they are not
+-- told); 'blocked' (by this player: to unblock first); 'yourself'; 'too_many' (50 requests waiting).
 create function public.ask_friend(name text) returns text
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -65,6 +66,8 @@ begin
     select p.id into them from public.profiles p where p.username = lower(trim(ask_friend.name));
     if me is null or them is null then return 'unknown'; end if;
     if them = me then return 'yourself'; end if;
+    if exists (select 1 from public.blocks b where b.blocker = me and b.blocked = them) then return 'blocked'; end if;
+    if private.blocked_between(me, them) then return 'unknown'; end if;
     update public.friendships set status = 'accepted' where requester = them and addressee = me and status = 'pending';
     if found then return 'accepted'; end if;
     if (select count(*) from public.friendships where requester = me and status = 'pending') >= 50 then return 'too_many'; end if;
@@ -169,9 +172,10 @@ create policy "groups_read" on public.groups for select to authenticated
     using (private.joined_at(id, auth.uid()) is not null);
 create policy "group_members_read" on public.group_members for select to authenticated
     using (private.joined_at(group_id, auth.uid()) is not null);
--- A new member does not read what was said before they came.
+-- A new member does not read what was said before they came; nobody reads somebody they blocked.
 create policy "group_messages_read" on public.group_messages for select to authenticated
-    using (created_at >= private.joined_at(group_id, auth.uid()));
+    using (created_at >= private.joined_at(group_id, auth.uid())
+           and sender not in (select b.blocked from public.blocks b where b.blocker = auth.uid()));
 create policy "group_messages_send" on public.group_messages for insert to authenticated
     with check (sender = auth.uid() and private.joined_at(group_id, auth.uid()) is not null);
 create policy "group_answers_read" on public.group_answers for select to authenticated

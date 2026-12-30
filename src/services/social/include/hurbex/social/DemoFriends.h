@@ -37,6 +37,8 @@ public:
     void decline(const FriendId& request) override;
     void cancel(const FriendId& sentRequest) override;
     void askSuggested(const FriendId& suggestion) override;
+    void remove(const FriendId& who) override;
+    void block(const FriendId& who) override;
     void makeInviteLink(std::function<void(const std::string& code)> then) override { then("0123456789abcdef"); }
     void stopInviteLink() override;
     void openInviteLink(const std::string& code) override; // always the same person

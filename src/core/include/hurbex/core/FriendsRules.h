@@ -10,6 +10,10 @@
 
 namespace hurbex {
 
+// The name of somebody the player knows: a friend, a request, a member of a group. "" = nobody.
+[[nodiscard]] std::string nameOf(const FriendsState& state, const FriendId& who);
+[[nodiscard]] bool isBlocked(const FriendsState& state, const FriendId& who);
+
 // Do we know the player's friends (even from before the network went down)? Otherwise an empty
 // list says nothing: not that everybody left.
 [[nodiscard]] inline bool friendsKnown(const FriendsState& state) {

@@ -60,6 +60,12 @@ struct AccountActions {
     // at the same time as `sharing`. `error`: "", "offline" or "action_failed" (nothing changed).
     std::function<ShownToFriends()> shown;
     std::function<void(ShownToFriends, Done)> setShown;
+    // The players blocked (F-AM-10), to be able to change one's mind.
+    std::function<std::vector<BlockedPlayer>()> blocked;
+    std::function<void(const FriendId&, Done)> unblock;
+    // Deletes the account and everything the server keeps, for good, then signs out. `error`: "",
+    // "offline" or "action_failed" (nothing was deleted).
+    std::function<void(Done)> deleteAccount;
     // Where friends already on Hurbex can be found ("Discord", "Steam"…, F-AM-03): named in the
     // introduction of the form. Only the ones that work: nothing is promised otherwise.
     std::vector<std::string> friendsFrom;
@@ -99,6 +105,9 @@ private:
     void run(std::function<void(AccountActions::Done)> request, std::function<void()> onSuccess);
     void saveName();
     void show(ShownToFriends wanted);
+    void unblock(int index);
+    void deleteAccount();
+    [[nodiscard]] std::string onlineError(const std::string& error) const; // "offline", or a "friends." text
     void sendName(const std::string& name, bool suggested, int triesLeft);
     void changed();
     [[nodiscard]] std::string intro() const;
@@ -115,6 +124,12 @@ private:
     bool busy_ = false;
     bool sharing_ = true, canShare_ = false;
     ShownToFriends shown_;
+    bool inSettings_ = false; // what follows is shown there only
+    std::vector<BlockedPlayer> blocked_;
+    std::vector<Rml::String> blockedNames_;
+    Rml::String blockedError_;
+    bool deleteAsked_ = false, deleting_ = false; // the confirmation is open; the request is on its way
+    Rml::String deleteError_;
     Rml::String shownError_; // why the last change of `shown_` did not happen
     // The Hurbex name: "connecting", "offline", "needed" or "chosen"; nothing when signed out.
     Rml::String nameState_, name_, wanted_, wantedHint_, nameError_;

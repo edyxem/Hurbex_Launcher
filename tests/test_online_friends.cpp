@@ -2,6 +2,7 @@
 // nothing goes on the network.
 #include "FakeNetwork.h"
 #include "FakeSecretStore.h"
+#include "hurbex/core/FriendsRules.h"
 #include "hurbex/social/OnlineFriends.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -516,4 +517,74 @@ TEST_CASE("Online friends: the library of a friend, asked when it is needed only
     CHECK_FALSE(s.first().gamesKnown);
     REQUIRE(s.first().games.size() == 1);
     CHECK(s.first().games[0].name == "Iron Vale");
+}
+
+TEST_CASE("Online friends: a friend removed or a player blocked: the server is told, then the player") {
+    Setup s;
+    s.syncWith(world("m1", ""));
+    s.answer("end_friendship", 204);
+    s.friends->remove("bob");
+    s.run();
+    CHECK(s.lastBodyOf("end_friendship") == R"({"player":"bob"})");
+    s.answer("block_player", 204);
+    s.friends->block("bob");
+    s.run();
+    CHECK(s.lastBodyOf("block_player") == R"({"player":"bob"})");
+    s.answer("block_player", 0); // no network: nothing happened, and it is said
+    s.friends->block("bob");
+    s.run();
+    CHECK(s.told == std::vector<std::string>{"removed_toast", "blocked_toast", "action_offline"});
+    CHECK(s.friends->state().friends.size() == 1); // the server decides who is a friend
+}
+
+TEST_CASE("Online friends: what a blocked player wrote in a group is hidden, and comes back once unblocked") {
+    const std::string groups = R"(,"groups":[{"id":"g","name":"Trio","members":[{"id":"zed","name":"zed"}],"unread":0}])";
+    const std::string line = R"(,"group_messages":[{"id":4,"group":"g","from":"zed","from_name":"zed","text":"Yo","at":2000000}])";
+    Setup s;
+    s.syncWith(world("m1", "", 0, groups + line));
+    REQUIRE(s.friends->state().groups.at(0).messages.size() == 1);
+    s.syncWith(world("m2", "", 0, groups + R"(,"blocked":[{"id":"zed","name":"zed"}])"));
+    CHECK(s.friends->state().groups.at(0).messages.empty());
+    CHECK(isBlocked(s.friends->state(), "zed"));
+
+    std::string error = "?";
+    s.answer("unblock_player", 0);
+    s.friends->unblock("zed", [&](const std::string& e) { error = e; });
+    s.run();
+    CHECK(error == "offline");
+    CHECK(isBlocked(s.friends->state(), "zed"));
+    s.answer("unblock_player", 204);
+    s.answer("sync_friends", 200, world("m3", "", 0, groups + line));
+    s.friends->unblock("zed", [&](const std::string& e) { error = e; });
+    s.run();
+    CHECK(error.empty());
+    CHECK_FALSE(isBlocked(s.friends->state(), "zed"));
+    CHECK(s.friends->state().groups.at(0).messages.size() == 1); // once, not twice
+    // Everything is asked again: the lines written while they were blocked were never received.
+    CHECK(s.lastBodyOf("sync_friends").find(R"("after_group_message":0)") != std::string::npos);
+}
+
+TEST_CASE("Online friends: deleting the account signs out and forgets everything, only when the server did it") {
+    Setup s;
+    s.syncWith(world("m1", kHello));
+    std::string error = "?";
+    s.friends->deleteAccount([&](const std::string& e) { error = e; }); // no network
+    s.run();
+    CHECK(error == "offline");
+    CHECK(s.accounts.account());
+    CHECK(s.friends->state().friends.size() == 1);
+    s.answer("delete_account", 400, "{}");
+    s.friends->deleteAccount([&](const std::string& e) { error = e; });
+    s.run();
+    CHECK(error == "action_failed");
+    CHECK(s.accounts.account());
+
+    s.answer("delete_account", 204);
+    s.friends->deleteAccount([&](const std::string& e) { error = e; });
+    s.run();
+    CHECK(error.empty());
+    CHECK_FALSE(s.accounts.account());
+    CHECK_FALSE(s.store.load()); // the session kept on the PC too
+    CHECK(s.friends->state().link == FriendsLink::SignedOut);
+    CHECK(s.friends->state().friends.empty());
 }

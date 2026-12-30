@@ -4,6 +4,8 @@
 
 #include <RmlUi/Core/Context.h>
 
+#include <algorithm>
+#include <string_view>
 #include <utility>
 
 namespace hurbex {
@@ -37,6 +39,25 @@ bool AccountViewModel::bind(Rml::Context& context, const char* model) {
     ctor.BindEventCallback("account_show_figures", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
         show({.library = shown_.library, .figures = !args.empty() && args[0].Get<bool>()});
     });
+    inSettings_ = std::string_view(model) == "settings";
+    if (inSettings_) { // not in the welcome screen: nothing to unblock or delete there
+        ctor.Bind("account_blocked", &blockedNames_); // std::vector<Rml::String>: declared by SettingsViewModel
+        ctor.Bind("account_blocked_error", &blockedError_);
+        ctor.Bind("account_delete_asked", &deleteAsked_);
+        ctor.Bind("account_deleting", &deleting_);
+        ctor.Bind("account_delete_error", &deleteError_);
+        ctor.BindEventCallback("account_unblock", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
+            unblock(args.empty() ? -1 : args[0].Get<int>(-1));
+        });
+        ctor.BindEventCallback("account_delete_ask", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
+            if (!deleting_) {
+                deleteAsked_ = !args.empty() && args[0].Get<bool>();
+                deleteError_.clear();
+                changed();
+            }
+        });
+        ctor.BindEventCallback("account_delete_now", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { deleteAccount(); });
+    }
     discord_ = static_cast<bool>(actions_.discord);
     ctor.Bind("account_discord", &discord_);
     ctor.Bind("account_from_discord", &fromDiscord_);
@@ -109,6 +130,11 @@ void AccountViewModel::changed() {
                              "account_library_shown", "account_figures_shown", "account_shown_error"}) {
         model_.DirtyVariable(name);
     }
+    if (inSettings_) {
+        for (const char* name : {"account_blocked", "account_blocked_error", "account_delete_asked", "account_deleting", "account_delete_error"}) {
+            model_.DirtyVariable(name);
+        }
+    }
 }
 
 void AccountViewModel::refresh() {
@@ -129,6 +155,9 @@ void AccountViewModel::refresh() {
     wanted_.clear();
     nameError_.clear();
     shownError_.clear();
+    blockedError_.clear();
+    deleteAsked_ = deleteAsked_ && deleting_; // left and opened again: asked again
+    deleteError_.clear();
     wantedSharing_ = true;
     refreshIdentity();
     changed();
@@ -142,6 +171,8 @@ void AccountViewModel::refreshIdentity() {
     const bool canShare = sharing.has_value();
     const bool isSharing = sharing.value_or(true);
     const ShownToFriends shown = canShare && actions_.shown ? actions_.shown() : ShownToFriends{};
+    const auto blocked = canShare && actions_.blocked ? actions_.blocked() : std::vector<BlockedPlayer>{};
+    const bool sameBlocked = std::ranges::equal(blocked, blocked_, {}, &BlockedPlayer::id, &BlockedPlayer::id);
     const auto who = step_ == "in" && actions_.identity ? actions_.identity() : AccountIdentity{};
     const char* state = "";
     if (step_ == "in") {
@@ -152,7 +183,7 @@ void AccountViewModel::refreshIdentity() {
         case AccountIdentity::State::Chosen: state = "chosen"; break;
         }
     }
-    if (state == nameState_ && who.name == name_ && canShare == canShare_ && isSharing == sharing_ && shown == shown_) {
+    if (state == nameState_ && who.name == name_ && canShare == canShare_ && isSharing == sharing_ && shown == shown_ && sameBlocked) {
         return; // asked every few seconds: nothing is drawn again for the same answer
     }
     const bool asked = state == std::string_view("needed") && nameState_ != "needed";
@@ -165,6 +196,11 @@ void AccountViewModel::refreshIdentity() {
     canShare_ = canShare;
     sharing_ = isSharing;
     shown_ = shown;
+    blocked_ = blocked;
+    blockedNames_.clear();
+    for (const auto& player : blocked_) {
+        blockedNames_.push_back(player.name);
+    }
     changed();
     if (asked && onNameAsked_) {
         onNameAsked_();
@@ -177,12 +213,49 @@ void AccountViewModel::show(ShownToFriends wanted) {
     }
     shownError_.clear();
     actions_.setShown(wanted, [this](const std::string& error) {
-        shownError_ = error.empty() ? std::string() : tr_.tr(error == "offline" ? "account.error_offline" : "friends." + error);
+        shownError_ = onlineError(error);
         refreshIdentity();
         changed();
     });
     refreshIdentity(); // at once; it comes back if the server refuses
     changed();
+}
+
+std::string AccountViewModel::onlineError(const std::string& error) const {
+    return error.empty() ? std::string() : tr_.tr(error == "offline" ? "account.error_offline" : "friends." + error);
+}
+
+void AccountViewModel::unblock(int index) {
+    if (index < 0 || index >= static_cast<int>(blocked_.size()) || !actions_.unblock) {
+        return;
+    }
+    blockedError_.clear();
+    const FriendId who = blocked_[static_cast<std::size_t>(index)].id; // a copy: the list changes under it
+    actions_.unblock(who, [this](const std::string& error) {
+        blockedError_ = onlineError(error);
+        refreshIdentity();
+        changed();
+    });
+}
+
+void AccountViewModel::deleteAccount() {
+    if (!deleteAsked_ || deleting_ || !actions_.deleteAccount) {
+        return;
+    }
+    deleting_ = true;
+    deleteError_.clear();
+    changed();
+    actions_.deleteAccount([this](const std::string& error) {
+        deleting_ = false;
+        if (error.empty()) {
+            deleteAsked_ = false;
+            refresh(); // signed out
+            notice_ = tr_.tr("account.deleted");
+        } else {
+            deleteError_ = onlineError(error);
+        }
+        changed();
+    });
 }
 
 // Nothing typed: the suggested name is taken, with other digits as long as somebody has it.

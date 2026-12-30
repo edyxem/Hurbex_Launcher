@@ -62,6 +62,7 @@ bool GroupsViewModel::bind(Rml::Context& context) {
         s.RegisterMember("art", &GroupPersonVM::art);
         s.RegisterMember("online", &GroupPersonVM::online);
         s.RegisterMember("on", &GroupPersonVM::on);
+        s.RegisterMember("block", &GroupPersonVM::block);
     }
     if (auto s = ctor.RegisterStruct<GroupGameVM>()) {
         s.RegisterMember("name", &GroupGameVM::name);
@@ -204,6 +205,7 @@ bool GroupsViewModel::bind(Rml::Context& context) {
         addMember(argument(args));
     });
     on("leave", [this](const Rml::VariantList&) { leave(); });
+    on("block", [this](const Rml::VariantList& args) { blockMember(argument(args)); });
 
     model_ = ctor.GetModelHandle();
     return true;
@@ -243,6 +245,7 @@ void GroupsViewModel::addMember(const FriendId& id) {
 void GroupsViewModel::open(const std::string& id) {
     creating_ = false;
     leaving_ = false;
+    blocking_.clear();
     openId_ = id;
     draft_.clear();
     search_.clear();
@@ -303,6 +306,7 @@ void GroupsViewModel::close() {
 void GroupsViewModel::openTab(const Rml::String& tab) {
     tab_ = tab == "messages" ? "messages" : "group";
     leaving_ = false;
+    blocking_.clear();
     refresh(); // also marks the messages as read
     if (tab_ == "messages" && view_ != nullptr) {
         view_->showLastGroupMessage(true);
@@ -435,7 +439,12 @@ void GroupsViewModel::refreshGroup(const FriendGroup& g, TimePoint now) {
         p.online = f != nullptr && f->online;
         setRound(p, kit_.roundOf(m.id, m.name, p.online));
         // Someone who is not a friend: only their name, never what they are doing.
-        p.sub = f == nullptr          ? kit_.text("group_not_friend")
+        const bool blocked = isBlocked(friends_.state(), m.id);
+        if (f == nullptr && !blocked) {
+            p.block = kit_.text(blocking_ == m.id ? "block_sure" : "block");
+        }
+        p.sub = blocked               ? kit_.text("group_blocked")
+                : f == nullptr        ? kit_.text("group_not_friend")
                 : !f->online          ? kit_.text("offline")
                 : f->playing.empty()  ? kit_.text("online")
                                       : kit_.text("plays", {{"game", f->playing}});
@@ -703,6 +712,16 @@ void GroupsViewModel::leave() {
     if (say_) {
         say_(done);
     }
+}
+
+void GroupsViewModel::blockMember(const FriendId& id) {
+    if (blocking_ != id) {
+        blocking_ = id;
+    } else {
+        blocking_.clear();
+        friends_.block(id);
+    }
+    refresh();
 }
 
 void GroupsViewModel::toast(const std::string& message) {

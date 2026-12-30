@@ -17,7 +17,21 @@
                 <div class="mini" data-if="cur.live" data-style-decorator="cur.art"></div>
             </div>
             <div class="tx"><div class="nm large">{{ cur.name }}</div><div class="sub">{{ cur.status }}</div></div>
+            <div class="xb still" data-class-active="menu != ''" data-event-click="show_menu('menu')"><span class="icon alone i-more"></span></div>
             <div class="xb" data-event-click="close()"><span class="icon alone i-close"></span></div>
+        </div>
+        <!-- "…": removing or blocking this friend, confirmed in the same place. -->
+        <div id="menu" data-if="menu == 'menu'">
+            <div class="bt" data-event-click="show_menu('remove', true)"><span>friends.remove</span></div>
+            <div class="bt" data-event-click="show_menu('block', true)"><span>friends.block</span></div>
+        </div>
+        <div id="menu" class="sure" data-if="menu == 'remove' || menu == 'block'">
+            <div class="nm">{{ menu_title }}</div>
+            <div class="note">{{ menu_text }}</div>
+            <div class="buttons">
+                <div class="bt danger" data-event-click="menu_do()"><span>{{ menu_yes }}</span></div>
+                <div class="bt" data-event-click="show_menu('', true)"><span>friends.menu_cancel</span></div>
+            </div>
         </div>
         <div id="tabs" class="pad-tabs">
             <div class="tab" data-class-active="tab == 'profile'" data-event-click="set_tab('profile')"><span>friends.profile</span><div class="line"></div></div>

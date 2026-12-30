@@ -173,6 +173,8 @@ struct GivenFriends final : IFriends {
     void decline(const FriendId&) override {}
     void cancel(const FriendId&) override {}
     void askSuggested(const FriendId&) override {}
+    void remove(const FriendId&) override {}
+    void block(const FriendId&) override {}
     void makeInviteLink(std::function<void(const std::string&)>) override {}
     void stopInviteLink() override {}
     void openInviteLink(const std::string&) override {}
@@ -238,6 +240,26 @@ TEST_CASE("Friends notifier: before the first answer of the server, nothing is f
     CHECK(service.latest().size() == 1);
     FriendsNotifier(friends, service, storage).check();
     CHECK(service.latest().size() == 1); // told once
+}
+
+TEST_CASE("Friends notifier: signed out, what waited for an answer goes away, and is told again after a sign-in") {
+    test::MemoryStorage storage;
+    EventBus bus;
+    NotificationService service(storage, bus);
+    GivenFriends friends;
+    friends.s.requests = {{.id = "zoe", .name = "Zoe"}};
+    friends.s.friends = {{.id = "lina", .name = "Lina", .byLink = true}};
+    FriendsNotifier(friends, service, storage).check();
+    REQUIRE(service.latest().size() == 2);
+
+    GivenFriends out; // signed out, or the account was deleted
+    out.s.link = FriendsLink::SignedOut;
+    FriendsNotifier(out, service, storage).check();
+    REQUIRE(service.latest().size() == 1);
+    CHECK(service.latest()[0].kind == Kind::FriendAccepted); // good news stays
+
+    FriendsNotifier(friends, service, storage).check();
+    CHECK(service.latest().size() == 2); // the request again, not the good news
 }
 
 TEST_CASE("Friends notifier: an invitation the friend accepts is told once, a refused one is not") {

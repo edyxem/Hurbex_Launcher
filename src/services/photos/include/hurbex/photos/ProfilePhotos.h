@@ -50,6 +50,8 @@ public:
     // done(false): this file is not a picture that can be read; nothing changed.
     void choose(const std::filesystem::path& picture, std::function<void(bool ok)> done);
     void remove();
+    // The online account was deleted: the photo stays on this PC, and goes to the next account made here.
+    void accountDeleted();
 
     // The file to draw, empty = the initials.
     [[nodiscard]] std::filesystem::path mine() const;

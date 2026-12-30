@@ -23,6 +23,7 @@ namespace hurbex {
 struct GroupPersonVM {
     Rml::String id, name, ini, tone, sub, art, photo = "none";
     bool online = false, on = false;
+    Rml::String block; // a member who is not a friend: "Block", then "Click again…"; empty = no button
 };
 struct GroupGameVM {
     Rml::String name, sub, art;
@@ -80,6 +81,7 @@ private:
     void answer(const std::string& group, std::int64_t message, bool accept);
     void planWith(int slot);
     void leave();
+    void blockMember(const FriendId& id); // asked twice, like leave()
     void toast(const std::string& text);
 
     void refreshForm();
@@ -102,6 +104,7 @@ private:
     int toastTicket_ = 0;
 
     std::string openId_;
+    FriendId blocking_; // the member whose "Block" was clicked once
     bool creating_ = false, leaving_ = false, canPlan_ = false, canAdd_ = false;
     int unread_ = 0;
     Rml::String tab_ = "group", title_, ini_, tone_, sub_, planned_, draft_, placeholder_, toast_, membersLabel_, gamesLabel_, noCommon_;

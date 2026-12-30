@@ -198,6 +198,33 @@ void DemoFriends::askSuggested(const FriendId& suggestion) {
     }
 }
 
+void DemoFriends::remove(const FriendId& who) {
+    const std::string name = nameOf(state_, who);
+    std::erase_if(state_.friends, [&who](const Friend& f) { return f.id == who; });
+    std::erase_if(state_.plans, [&who](const PlannedGame& p) { return p.with == who; });
+    std::erase_if(state_.activity, [&who](const FriendActivity& a) { return a.who == who; });
+    notify();
+    if (told_) {
+        told_("removed_toast", name);
+    }
+}
+
+void DemoFriends::block(const FriendId& who) {
+    const std::string name = nameOf(state_, who);
+    std::erase_if(state_.friends, [&who](const Friend& f) { return f.id == who; });
+    std::erase_if(state_.requests, [&who](const FriendRequest& r) { return r.id == who; });
+    std::erase_if(state_.plans, [&who](const PlannedGame& p) { return p.with == who; });
+    std::erase_if(state_.activity, [&who](const FriendActivity& a) { return a.who == who; });
+    for (FriendGroup& g : state_.groups) {
+        std::erase_if(g.messages, [&who](const GroupMessage& m) { return m.from == who; });
+    }
+    state_.blocked.push_back({.id = who, .name = name});
+    notify();
+    if (told_) {
+        told_("blocked_toast", name);
+    }
+}
+
 void DemoFriends::stopInviteLink() {
     if (told_) {
         told_("invite_stopped", {});

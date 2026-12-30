@@ -202,4 +202,25 @@ std::string suggestedPlayerName(std::string_view name, std::string_view fallback
     return out + end;
 }
 
+std::string nameOf(const FriendsState& state, const FriendId& who) {
+    const auto in = [&who](const auto& people) {
+        const auto it = std::ranges::find_if(people, [&who](const auto& p) { return p.id == who; });
+        return it != people.end() ? it->name : std::string();
+    };
+    std::string name = in(state.friends);
+    if (name.empty()) {
+        name = in(state.requests);
+    }
+    for (const auto& group : state.groups) {
+        if (name.empty()) {
+            name = in(group.members);
+        }
+    }
+    return name;
+}
+
+bool isBlocked(const FriendsState& state, const FriendId& who) {
+    return std::ranges::any_of(state.blocked, [&who](const BlockedPlayer& p) { return p.id == who; });
+}
+
 } // namespace hurbex

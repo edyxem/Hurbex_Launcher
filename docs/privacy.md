@@ -104,15 +104,19 @@ unless you make them public yourself (Settings → Account): both are private at
 | Your library, only if you make it public: the names of your installed games, never the ones you have hidden | Your friends, nobody else. Back to private: erased from the server |
 | Your figures, only if you make them public: level, total playtime, number of badges | Your friends, nobody else. Back to private: erased from the server |
 | Messages and invitations, planned games | The players they are between; in a group, its members |
+| The players you blocked | Only you. Hurbex does not tell them |
 
 - **Where**: at Supabase, in the European Union. The server checks each reading: a player only gets
   their own data and what their friends share.
 - **Messages** travel encrypted, but they are not end-to-end encrypted: the server keeps them
   readable, so the publisher could technically reach them. They are used for nothing else than
   showing them to the players concerned. Do not send a password or a bank card number in them.
-- **How long**: until you delete them or your account. Deleting an account deletes its profile,
-  friendships, messages, invitations and planned games.
-- **Deleting your account**: write to **contact.hurbex@protonmail.com** from its e-mail address.
+- **How long**: until you delete them or your account. Deleting an account deletes at once its
+  profile, photo, friendships, messages (also for those who received them), invitations, planned
+  games and blocks.
+- **Deleting your account**: Settings → Account → "Delete my account". What is on your PC does not
+  change. The permission you gave Hurbex at Discord is removed in Discord's own settings. If you
+  cannot open Hurbex, write to **contact.hurbex@protonmail.com** from the e-mail address of the account.
 - **On your PC**: the sign-in is kept in `account.dat`, encrypted by Windows for your session only.
   Signing out deletes it.
 
@@ -136,7 +140,7 @@ of the message. They can be turned off (Settings → Animations and sounds).
 
 You have the right to know which data concerns you, to receive it, to correct it, to delete it and
 to object to its processing. For the data on your PC, you do it yourself: export in Settings,
-deletion by deleting the folder. For anything else, write to **contact.hurbex@protonmail.com**;
+deletion by deleting the folder. Your account is deleted in Settings → Account. For anything else, write to **contact.hurbex@protonmail.com**;
 you get an answer within one month.
 
 Hurbex is published from Côte d'Ivoire: the Ivorian law no. 2013-450 on the protection of personal

@@ -198,6 +198,10 @@ bool FriendsViewModel::bind(Rml::Context& context) {
     ctor.Bind("lib_others_label", &libraryOthersLabel_);
     ctor.Bind("lib_note", &libraryNote_);
     ctor.Bind("lib_more", &libraryMore_);
+    ctor.Bind("menu", &menu_);
+    ctor.Bind("menu_title", &menuTitle_);
+    ctor.Bind("menu_text", &menuText_);
+    ctor.Bind("menu_yes", &menuYes_);
     ctor.Bind("lib_search", &librarySearch_);
     librarySearchPlaceholder_ = kit_.text("library_search");
     ctor.Bind("lib_search_placeholder", &librarySearchPlaceholder_);
@@ -280,9 +284,14 @@ bool FriendsViewModel::bind(Rml::Context& context) {
     on("close", [this](const Rml::VariantList&) { closePanel(); });
     on("key", [this](const Rml::VariantList& args) {
         if (!args.empty() && args[0].Get<int>(0) == Rml::Input::KI_ESCAPE) {
-            closePanel();
+            if (!closeMenu()) {
+                closePanel();
+            }
         }
     });
+    on("show_menu", [this](const Rml::VariantList& args) { showMenu(menu_.empty() || args.size() > 1 ? argument(args) : Rml::String()); });
+    on("menu_do", [this](const Rml::VariantList&) { endWith(); });
+    on("block", [this](const Rml::VariantList& args) { friends_.block(argument(args)); }); // somebody who asks
     on("open_group", [this](const Rml::VariantList& args) { groups_.open(argument(args)); });
     on("new_group", [this](const Rml::VariantList&) { groups_.startNew(); });
     on("join", [this](const Rml::VariantList& args) { join(argument(args)); });
@@ -318,6 +327,40 @@ bool FriendsViewModel::bind(Rml::Context& context) {
     friends_.onTold([this](const std::string& key, const std::string& name) { toast(kit_.text(key.c_str(), {{"name", name}})); });
     refresh();
     return true;
+}
+
+// ---------- Removing or blocking a friend ----------
+
+void FriendsViewModel::showMenu(const Rml::String& step) {
+    const Friend* f = find(openId_);
+    menu_ = f != nullptr ? step : Rml::String();
+    if (menu_ == "remove" || menu_ == "block") {
+        const std::string what = menu_;
+        menuTitle_ = kit_.text((what + "_title").c_str(), {{"name", f->name}});
+        menuText_ = kit_.text((what + "_text").c_str(), {{"name", f->name}});
+        menuYes_ = kit_.text((what + "_yes").c_str());
+    }
+    for (const char* name : {"menu", "menu_title", "menu_text", "menu_yes"}) {
+        model_.DirtyVariable(name);
+    }
+}
+
+bool FriendsViewModel::closeMenu() {
+    if (openId_.empty() || menu_.empty()) {
+        return false;
+    }
+    showMenu("");
+    return true;
+}
+
+void FriendsViewModel::endWith() {
+    const FriendId who = openId_;
+    const bool blocking = menu_ == "block";
+    if (who.empty() || (!blocking && menu_ != "remove")) {
+        return;
+    }
+    closePanel(); // what became of it is told on the page
+    blocking ? friends_.block(who) : friends_.remove(who);
 }
 
 void FriendsViewModel::setAdding(bool on) {
@@ -740,6 +783,7 @@ void FriendsViewModel::open(const FriendId& id, const Rml::String& tab) {
         return;
     }
     openId_ = id;
+    menu_.clear();
     draft_.clear();
     gameSearch_.clear();
     librarySearch_.clear();
@@ -779,6 +823,7 @@ void FriendsViewModel::setLooking(std::function<bool()> looking) {
 
 void FriendsViewModel::openTab(const Rml::String& tab) {
     tab_ = tab;
+    menu_.clear();
     refresh(); // also marks the messages as read
     if (tab_ == "messages" && view_ != nullptr) {
         view_->showLastMessage(true);

@@ -153,6 +153,8 @@ begin
         'sent', (select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'name', p.username) order by f.created_at), '[]')
             from public.friendships f join public.profiles p on p.id = f.addressee
             where f.requester = me and f.status = 'pending'),
+        'blocked', (select coalesce(jsonb_agg(jsonb_build_object('id', b.blocked, 'name', private.name_of(b.blocked)) order by b.created_at), '[]')
+            from public.blocks b where b.blocker = me),
         'plans', (select coalesce(jsonb_agg(jsonb_build_object(
                 'with', case when p.owner = me then p.friend else p.owner end, 'game', p.game_name, 'at', private.millis(p.starts_at)
             ) order by p.starts_at, p.id), '[]') from public.plans p where p.starts_at > now() - interval '1 hour'),
@@ -215,10 +217,19 @@ $$;
 create function public.accept_friend(player uuid) returns void language sql set search_path = '' as $$
     update public.friendships set status = 'accepted' where requester = player and addressee = auth.uid() and status = 'pending';
 $$;
--- Declines, takes back a request, or ends a friendship: the same thing.
+-- Declines, takes back a request, or ends a friendship: the same thing. What was planned together goes too.
 create function public.end_friendship(player uuid) returns void language sql set search_path = '' as $$
+    delete from public.plans where (owner = player and friend = auth.uid()) or (owner = auth.uid() and friend = player);
     delete from public.friendships
         where (requester = player and addressee = auth.uid()) or (requester = auth.uid() and addressee = player);
+$$;
+-- Blocking (…_blocks.sql) ends the friendship, or the request. Unblocking does not bring it back.
+create function public.block_player(player uuid) returns void language sql set search_path = '' as $$
+    insert into public.blocks (blocker, blocked) values (auth.uid(), player) on conflict do nothing;
+    select public.end_friendship(player);
+$$;
+create function public.unblock_player(player uuid) returns void language sql set search_path = '' as $$
+    delete from public.blocks where blocker = auth.uid() and blocked = player;
 $$;
 create function public.send_message(player uuid, message text, key text) returns void language sql set search_path = '' as $$
     insert into public.messages (sender, recipient, body, client_key) values (auth.uid(), player, message, key)
@@ -266,7 +277,7 @@ declare f text;
 begin
     foreach f in array array[
         'sync_friends(text, bigint, bigint)', 'choose_name(text, boolean)', 'set_sharing(boolean)', 'set_playing(text, bigint)',
-        'accept_friend(uuid)', 'end_friendship(uuid)', 'send_message(uuid, text, text)', 'read_chat(uuid, bigint, bigint)',
+        'accept_friend(uuid)', 'end_friendship(uuid)', 'block_player(uuid)', 'unblock_player(uuid)', 'send_message(uuid, text, text)', 'read_chat(uuid, bigint, bigint)',
         'send_invite(uuid, text)', 'answer_invite(bigint, text)', 'plan_game(uuid, text, bigint)',
         'send_group_message(uuid, text, text)', 'read_group(uuid, bigint)', 'invite_group(uuid, text)',
         'answer_group_invite(bigint, text)', 'plan_group_game(uuid, text, bigint)'] loop

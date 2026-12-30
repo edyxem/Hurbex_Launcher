@@ -159,3 +159,25 @@ TEST_CASE("Demo groups: an invitation of the group, never for a solo game") {
     friends.answerGroupInvite(id, mine, true); // nobody answers their own invitation
     CHECK(friends.state().groups.back().messages.back().answer == GroupMessage::Answer::Waiting);
 }
+
+TEST_CASE("Demo friends: one removed, one blocked: gone from the friends, the plans and the activity") {
+    DemoFriends friends = make();
+    std::vector<std::string> told;
+    friends.onTold([&told](const std::string& key, const std::string& name) { told.push_back(key + ":" + name); });
+    const Friend first = friends.state().friends[0], second = friends.state().friends[1];
+    friends.remove(first.id);
+    friends.block(second.id);
+    const auto& s = friends.state();
+    CHECK(s.friends.size() == 3);
+    CHECK_FALSE(isBlocked(s, first.id));
+    CHECK(isBlocked(s, second.id));
+    for (const FriendId& gone : {first.id, second.id}) {
+        for (const auto& p : s.plans) {
+            CHECK(p.with != gone);
+        }
+        for (const auto& a : s.activity) {
+            CHECK(a.who != gone);
+        }
+    }
+    CHECK(told == std::vector<std::string>{"removed_toast:" + first.name, "blocked_toast:" + second.name});
+}

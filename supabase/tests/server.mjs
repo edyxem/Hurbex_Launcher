@@ -87,6 +87,7 @@ async function call(name, account, body) {
     const out = await sql(`begin; select set_config('request.jwt.claims', :'claims', true) \\g nul
         set local role ${account ? 'authenticated' : 'anon'};
         select to_json(public.${name}(${inputs.map(i => `${i} => b.${i}`).join(', ')}))${from}; commit;`, { claims, body: JSON.stringify(body) });
+    if (name === 'delete_account') accounts.delete(account.email); // the same person can sign up again
     return out ? [200, JSON.parse(out)] : [204, null];
 }
 

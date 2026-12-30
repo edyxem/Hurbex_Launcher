@@ -188,8 +188,8 @@ The Version column says when a requirement arrives.
 | F-AM-06 | Join a friend in game, as far as the game and its store allow it (section 6.8.1) | v1.2 |
 | F-AM-07 | Each game knows how it is played: solo only, multiplayer (online, local) and/or co-op, from the Steam store's categories and IGDB's game modes; shown on the game page | v1.1 (solo or not); the details and the game page in v1.2 |
 | F-AM-08 | A solo-only game never offers Join or Invite: friends only see "Playing X". A game nobody describes can still be invited to | v1.1 |
-| F-AM-09 | Remove a friend (they are not told) | v1.1 |
-| F-AM-10 | Block a player: they can no longer find me, write to me or invite me | v1.1 |
+| F-AM-09 | Remove a friend (they are not told): "…" button of their panel, with a confirmation. The games planned together go away; the messages come back if they become friends again | v1.1 |
+| F-AM-10 | Block a player: they can no longer find me, write to me or invite me, and are not told. From the panel of a friend, a friend request or the members of a group (where their messages are then hidden from me). The list of blocked players, with "Unblock", is in Settings > Account | v1.1 |
 | F-AM-11 | "Show my friends what I play" (Settings, on by default, asked at the first sign-in): off, friends see me online without a game, and no game is sent to the server | v1.1 |
 | F-AM-12 | Hide one game from my friends (game page, right click): while I play it, friends see me online without a game; the game is never sent to the server (filtered on the PC, not only hidden on screen). Today: "Hide the game", which also takes it out of the player's own screens (F-BI-14); hidden during the game, it leaves the friends' screens at once | v1.1 |
 | F-AM-13 | Groups of friends (20 people at most), to talk or to play: common chat, invitation of the whole group to a multiplayer game, planned games; any member may leave; friends are found by typing a part of their name | v1.1 |
@@ -284,7 +284,7 @@ A version that exceeds a performance budget is not released.
 | NF-SE-01 | Security | No secret key in the app or in the public repository; API calls go through a server function |
 | NF-SE-02 | Security | No store password typed into Hurbex; logins on the official pages |
 | NF-SE-03 | Security | No injection into a game; no bypassing of anti-cheat, login or protection |
-| NF-VP-01 | Privacy | GDPR: privacy policy, account deletion in one click, hosting in the EU, minimal data |
+| NF-VP-01 | Privacy | GDPR: privacy policy, account deletion from Settings > Account (one confirmation, at once), hosting in the EU, minimal data |
 | NF-VP-02 | Privacy | Crash reports sent only after the player agrees |
 | NF-FI-01 | Reliability | No game save overwritten without a safety copy; a damaged copy is never restored; local database in WAL mode, with a safety copy every day and before each change of its tables |
 | NF-FI-02 | Reliability | Offline, everything local stays usable; social features come back by themselves |

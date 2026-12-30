@@ -40,6 +40,9 @@ public:
     static constexpr std::chrono::minutes kReminder{15};
 
 private:
+    void saveTold();
+    void signedOut(); // nothing left to answer: requests, messages, invitations and plans go away
+
     IFriends& friends_;
     NotificationService& notifications_;
     IStorage& storage_;

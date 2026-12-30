@@ -100,6 +100,12 @@ struct SentRequest {
     std::string name;
 };
 
+// Somebody the player blocked (F-AM-10): kept to be able to change their mind.
+struct BlockedPlayer {
+    FriendId id;
+    std::string name;
+};
+
 // A friend of another service (Steam), found from the linked account.
 struct FriendSuggestion {
     FriendId id;
@@ -176,6 +182,7 @@ struct FriendsState {
     std::vector<Friend> friends;
     std::vector<FriendRequest> requests;
     std::vector<SentRequest> sent;
+    std::vector<BlockedPlayer> blocked; // by the player; who blocked them is never told
     std::vector<FriendSuggestion> suggestions;
     std::vector<FriendGroup> groups;
     std::vector<PlannedGame> plans;

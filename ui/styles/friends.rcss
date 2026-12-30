@@ -241,6 +241,8 @@ input.box.find { width: 100%; margin-bottom: 12dp; box-sizing: border-box; borde
 .tick.on { background-color: #f2f2f2; }
 .tick.on .icon { display: block; width: 12dp; height: 12dp; margin: 4dp; }
 .who-row { display: flex; align-items: center; gap: 12dp; margin-bottom: 10dp; }
+.who-row .cga { cursor: pointer; }
+.who-row .cga:hover { color: #f2f2f2; }
 .who-row .gn { font-weight: 500; font-size: 14dp; }
 #profile .panel .row.adds { margin: 12dp 0 0 0; }
 
@@ -287,6 +289,16 @@ body#friend-doc, body#group-doc { background-color: transparent; z-index: 18; }
 #head .xb .icon { display: block; width: 14dp; height: 14dp; margin: 13dp; opacity: 0.64; }
 #head .xb:hover { transform: rotate(90deg); }
 #head .xb:hover .icon { opacity: 1; }
+#head .xb.still { margin-right: -10dp; }
+#head .xb.still .icon { width: 18dp; height: 18dp; margin: 11dp; }
+#head .xb.still:hover { transform: none; background-color: #ffffff1f; }
+#head .xb.still.active { background-color: #ffffff1f; }
+#menu { display: flex; gap: 8dp; padding: 0 18dp 14dp 18dp; }
+#menu.sure { display: block; margin: 0 18dp 14dp 18dp; padding: 14dp 16dp; border-radius: 18dp; background-color: #161616; }
+#menu .note { margin: 4dp 0 12dp 0; }
+#menu .buttons { display: flex; gap: 8dp; }
+.bt.danger { background-color: #ff6b6b; color: #0a0a0a; }
+.bt.danger:hover { background-color: #ff8585; }
 #tabs { display: flex; gap: 4dp; padding: 0 18dp; border-bottom: 1dp #161616; }
 .tab {
     position: relative;

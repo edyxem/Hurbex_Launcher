@@ -3,6 +3,7 @@
 #include "hurbex/core/FriendsRules.h"
 
 #include <algorithm>
+#include <array>
 #include <map>
 #include <ranges>
 #include <sstream>
@@ -104,9 +105,40 @@ FriendsNotifier::FriendsNotifier(IFriends& friends, NotificationService& notific
     }
 }
 
+void FriendsNotifier::signedOut() {
+    for (const auto& n : notifications_.latest(200)) {
+        if (goesAway(n.kind)) {
+            notifications_.remove(n.id);
+        }
+    }
+    // Forgotten too: what still waits is told again after the next sign-in. Good news is told once.
+    const auto forgotten = std::erase_if(told_, [](const std::string& key) {
+        return std::ranges::any_of(std::array{"request|", "message|", "invite|", "plan|"},
+                                   [&key](const char* what) { return key.starts_with(what); });
+    });
+    if (forgotten > 0) {
+        saveTold();
+    }
+    if (wakeAt_) {
+        wakeAt_(std::nullopt);
+    }
+}
+
+void FriendsNotifier::saveTold() {
+    std::string lines;
+    for (const auto& key : told_) {
+        lines += key + "\n";
+    }
+    storage_.setSetting(kToldKey, lines);
+}
+
 void FriendsNotifier::check() {
     const auto now = now_();
     const FriendsState& s = friends_.state();
+    if (s.link == FriendsLink::SignedOut) {
+        signedOut();
+        return;
+    }
     if (!friendsKnown(s)) {
         return; // nothing received yet: what was told before stays told
     }
@@ -153,11 +185,7 @@ void FriendsNotifier::check() {
 
     if (keys != told_) {
         told_ = std::move(keys);
-        std::string lines;
-        for (const auto& key : told_) {
-            lines += key + "\n";
-        }
-        storage_.setSetting(kToldKey, lines);
+        saveTold();
         // Dealt with since: the notification has nothing to say any more.
         for (const auto& n : notifications_.latest(200)) {
             const bool stillThere = std::ranges::any_of(wanted, [&](const auto& w) {

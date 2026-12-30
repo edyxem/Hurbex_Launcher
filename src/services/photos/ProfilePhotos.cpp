@@ -80,6 +80,8 @@ void ProfilePhotos::remove() {
     settle();
 }
 
+void ProfilePhotos::accountDeleted() { storage_.setSetting(kAgreed, ""); }
+
 void ProfilePhotos::make(std::function<bool(const std::filesystem::path&)> prepare, std::string from, std::function<void(bool)> done) {
     auto hash = std::make_shared<std::string>();
     ++beingMade_;

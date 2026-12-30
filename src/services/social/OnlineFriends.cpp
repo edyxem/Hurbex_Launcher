@@ -302,6 +302,7 @@ void OnlineFriends::answered(const HttpResponse& response, const std::string& ac
         });
         each(root, "requests", [&](yyjson_val* v) { s.requests.push_back({.id = textOf(v, "id"), .name = textOf(v, "name")}); });
         each(root, "sent", [&](yyjson_val* v) { s.sent.push_back({.id = textOf(v, "id"), .name = textOf(v, "name")}); });
+        each(root, "blocked", [&](yyjson_val* v) { s.blocked.push_back({.id = textOf(v, "id"), .name = textOf(v, "name")}); });
         each(root, "messages", [&](yyjson_val* v) {
             const std::int64_t id = numberOf(v, "id");
             lastMessage_ = std::max(lastMessage_, id);
@@ -318,13 +319,13 @@ void OnlineFriends::answered(const HttpResponse& response, const std::string& ac
                                        .inviteGame = textOf(v, "game"), .answer = answerOf(textOf(v, "answer")), .at = timeOf(v, "at")});
             }
         });
-        const auto nameOf = [&s](const std::string& id) {
+        const auto friendName = [&s](const std::string& id) {
             const auto f = std::ranges::find(s.friends, id, &Friend::id);
             return f != s.friends.end() ? f->name : std::string();
         };
         each(root, "plans", [&](yyjson_val* v) {
             const std::string with = textOf(v, "with");
-            if (const std::string name = nameOf(with); !name.empty()) {
+            if (const std::string name = friendName(with); !name.empty()) {
                 s.plans.push_back({with, name, textOf(v, "game"), timeOf(v, "at")});
             }
         });
@@ -408,6 +409,8 @@ void OnlineFriends::rebuild() {
     for (FriendGroup& g : s.groups) {
         const auto& texts = groupTexts_[g.id];
         g.messages.insert(g.messages.end(), texts.begin(), texts.end());
+        // Received before they were blocked.
+        std::erase_if(g.messages, [&s](const GroupMessage& m) { return isBlocked(s, m.from); });
         inOrder(g.messages);
         std::int64_t newest = 0;
         for (const auto& m : g.messages) {
@@ -649,7 +652,7 @@ void OnlineFriends::ask(const std::string& name) {
     call("ask_friend", Json().text("name", name).str(), [this, name](const HttpResponse& r) {
         static constexpr std::pair<std::string_view, const char*> kSaid[] = {
             {"asked", "asked_toast"}, {"accepted", "accepted"}, {"already", "already_friend"},
-            {"unknown", "unknown_player"}, {"yourself", "yourself"}, {"too_many", "too_many_requests"}};
+            {"unknown", "unknown_player"}, {"blocked", "blocked_first"}, {"yourself", "yourself"}, {"too_many", "too_many_requests"}};
         const char* key = passing(r) ? "action_offline" : "action_failed";
         if (good(r)) {
             const std::string word = wordOf(r);
@@ -679,6 +682,50 @@ void OnlineFriends::decline(const FriendId& request) {
 }
 void OnlineFriends::cancel(const FriendId& sentRequest) { act("end_friendship", Json().text("player", sentRequest).str()); }
 void OnlineFriends::askSuggested(const FriendId&) {} // no suggestion yet (friends of the stores: F-AM-03)
+
+// ---------- Removing, blocking, leaving ----------
+
+void OnlineFriends::actOn(const std::string& function, const FriendId& who, const char* told) {
+    call(function, Json().text("player", who).str(), [this, told, name = nameOf(state_, who)](const HttpResponse& r) {
+        tell(good(r) ? told : passing(r) ? "action_offline" : "action_failed", name);
+        sync();
+    });
+}
+
+void OnlineFriends::remove(const FriendId& who) { actOn("end_friendship", who, "removed_toast"); }
+
+void OnlineFriends::block(const FriendId& who) {
+    actOn("block_player", who, "blocked_toast");
+    if (!invitation_.id.empty() && who == invitation_.id) {
+        invitation_ = {}; // it was the person whose link was opened
+        rebuild();
+    }
+}
+
+void OnlineFriends::unblock(const FriendId& who, std::function<void(std::string)> done) {
+    call("unblock_player", Json().text("player", who).str(), [this, who, account = account_, done = std::move(done)](const HttpResponse& r) {
+        if (good(r) && account == account_) {
+            std::erase_if(server_.blocked, [&who](const BlockedPlayer& p) { return p.id == who; });
+            lastGroupMessage_ = 0; // what they wrote meanwhile in a group was never received
+            mark_.clear();
+            rebuild();
+            sync();
+        }
+        done(good(r) ? "" : passing(r) ? "offline" : "action_failed");
+    });
+}
+
+void OnlineFriends::deleteAccount(std::function<void(std::string)> done) {
+    call("delete_account", "{}", [this, account = account_, done = std::move(done)](const HttpResponse& r) {
+        if (good(r)) {
+            if (const auto who = accounts_.account(); who && who->userId == account) {
+                accounts_.signOut(); // the session on this PC goes too
+            }
+            sync(); // signed out: everything received is forgotten
+        }
+        done(good(r) ? "" : passing(r) ? "offline" : "action_failed");
+    });
+}
 
 // ---------- The invitation link ----------
 
