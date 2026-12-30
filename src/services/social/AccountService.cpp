@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <initializer_list>
 #include <mutex>
+#include <random>
 #include <utility>
 #include <vector>
 
@@ -16,6 +17,8 @@ namespace {
 constexpr std::size_t kMinPassword = 8;  // characters
 constexpr std::size_t kMaxPassword = 72; // bytes
 constexpr std::int64_t kRenewBefore = 60; // seconds before the end of an access token
+constexpr std::int64_t kDiscordTime = 600; // seconds to sign in on the page of Discord
+constexpr std::string_view kDiscordAnswer = "hurbex://auth-callback"; // supabase/config.toml
 
 struct Session {
     std::string access, refresh;
@@ -58,7 +61,16 @@ std::optional<Session> readSession(const std::string& json, std::int64_t now) {
         s.expiresAt = now + yyjson_get_sint(yyjson_obj_get(root, "expires_in"));
     }
     yyjson_val* user = yyjson_obj_get(root, "user");
-    s.who = {textOf(user, "id"), textOf(user, "email")};
+    s.who = {.userId = textOf(user, "id"), .email = textOf(user, "email")};
+    yyjson_val* providers = yyjson_obj_get(yyjson_obj_get(user, "app_metadata"), "providers");
+    std::size_t i = 0, n = 0;
+    yyjson_val* provider = nullptr;
+    yyjson_arr_foreach(providers, i, n, provider) {
+        s.who.discord = s.who.discord || yyjson_equals_str(provider, "discord");
+    }
+    if (s.who.discord) {
+        s.who.avatarUrl = textOf(yyjson_obj_get(user, "user_metadata"), "avatar_url");
+    }
     yyjson_doc_free(doc);
     if (s.access.empty() || s.refresh.empty() || s.who.userId.empty()) {
         return std::nullopt;
@@ -76,6 +88,11 @@ std::string writeSession(const Session& s) {
     yyjson_mut_val* user = yyjson_mut_obj_add_obj(doc, root, "user");
     yyjson_mut_obj_add_strcpy(doc, user, "id", s.who.userId.c_str());
     yyjson_mut_obj_add_strcpy(doc, user, "email", s.who.email.c_str());
+    if (s.who.discord) { // the same fields as Supabase's answer
+        yyjson_mut_val* providers = yyjson_mut_obj_add_arr(doc, yyjson_mut_obj_add_obj(doc, user, "app_metadata"), "providers");
+        yyjson_mut_arr_add_str(doc, providers, "discord");
+        yyjson_mut_obj_add_strcpy(doc, yyjson_mut_obj_add_obj(doc, user, "user_metadata"), "avatar_url", s.who.avatarUrl.c_str());
+    }
     char* text = yyjson_mut_write(doc, 0, nullptr);
     std::string out = text != nullptr ? text : "";
     std::free(text);
@@ -93,7 +110,53 @@ std::string trimmed(std::string_view text) {
     return std::string(text.substr(first, text.find_last_not_of(" \t\r\n") - first + 1));
 }
 
+// 64 characters nobody can guess (random_device: the generator of Windows for secrets).
+std::string randomSecret() {
+    std::random_device random;
+    std::string secret;
+    for (int i = 0; i < 64; ++i) {
+        secret += "0123456789abcdef"[random() % 16];
+    }
+    return secret;
+}
+
+// Base64 for addresses: "-" and "_" instead of "+" and "/", no "=" at the end.
+std::string base64Url(std::string_view bytes) {
+    constexpr std::string_view kLetters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    std::string out;
+    unsigned held = 0;
+    int bits = 0;
+    for (const char c : bytes) {
+        held = (held << 8U) | static_cast<unsigned char>(c);
+        for (bits += 8; bits >= 6; bits -= 6) {
+            out += kLetters[(held >> static_cast<unsigned>(bits - 6)) & 63U];
+        }
+    }
+    if (bits > 0) {
+        out += kLetters[(held << static_cast<unsigned>(6 - bits)) & 63U];
+    }
+    return out;
+}
+
+// The value of "name=" in a link; empty when it is missing, or has anything but letters, digits,
+// "-", "_" and "." (a code never does).
+std::string plainValue(std::string_view link, std::string_view name) {
+    for (std::size_t at = link.find_first_of("?&#"); at != std::string_view::npos; at = link.find_first_of("?&#", at + 1)) {
+        const auto part = link.substr(at + 1, link.find_first_of("&#", at + 1) - at - 1);
+        if (part.starts_with(name) && part.substr(name.size()).starts_with('=')) {
+            const auto value = part.substr(name.size() + 1);
+            const bool plain = value.size() <= 200 && std::ranges::all_of(value, [](char c) {
+                return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.';
+            });
+            return plain ? std::string(value) : std::string();
+        }
+    }
+    return {};
+}
+
 } // namespace
+
+bool isDiscordAnswer(std::string_view link) { return link.starts_with(kDiscordAnswer); }
 
 std::string_view toKey(AccountError error) {
     switch (error) {
@@ -109,6 +172,7 @@ std::string_view toKey(AccountError error) {
     case AccountError::WrongCode: return "wrong_code";
     case AccountError::TooManyRequests: return "too_many_requests";
     case AccountError::EmailNotSent: return "email_not_sent";
+    case AccountError::Cancelled: return "cancelled";
     case AccountError::Unavailable: return "unavailable";
     case AccountError::Server: return "server";
     }
@@ -173,6 +237,8 @@ AccountError accountErrorOf(const HttpResponse& response) {
         {"email_address_not_authorized", AccountError::EmailNotSent},
         {"over_email_send_rate_limit", AccountError::TooManyRequests},
         {"over_request_rate_limit", AccountError::TooManyRequests},
+        {"flow_state_expired", AccountError::Cancelled},
+        {"flow_state_not_found", AccountError::Cancelled},
         {"signup_disabled", AccountError::Unavailable},
         {"email_provider_disabled", AccountError::Unavailable},
     };
@@ -196,6 +262,13 @@ struct AccountService::State : std::enable_shared_from_this<AccountService::Stat
     // After the code of "forgot password" was accepted: it works once only, so when the new
     // password is then refused, the next try must not need it again.
     std::optional<Session> recovery;
+    // A login with Discord started in the browser, not finished yet.
+    struct Discord {
+        std::string secret;
+        std::int64_t until = 0;
+        Done done;
+    };
+    std::optional<Discord> discord;
     bool renewing = false;
     std::vector<std::function<void(std::string, AccountError)>> waiting; // for the renewed token
 
@@ -399,6 +472,66 @@ void AccountService::resetPassword(const std::string& typed, const std::string& 
                      }
                      state->setPassword(*s, password, std::move(done));
                  });
+}
+
+std::string AccountService::startDiscord(Done done) {
+    const auto& config = state_->config;
+    const std::string secret = randomSecret();
+    const std::string digest = config.sha256 ? config.sha256(secret) : std::string();
+    if (config.baseUrl.empty() || digest.empty()) {
+        done(AccountError::Unavailable);
+        return {};
+    }
+    {
+        std::scoped_lock lock(state_->mutex);
+        state_->discord = State::Discord{.secret = secret, .until = state_->now() + kDiscordTime, .done = std::move(done)};
+    }
+    return state_->url("authorize?provider=discord&redirect_to=hurbex%3A%2F%2Fauth-callback&code_challenge=" + base64Url(digest) +
+                       "&code_challenge_method=s256");
+}
+
+void AccountService::answerDiscord(const std::string& link) {
+    if (!isDiscordAnswer(link)) {
+        return;
+    }
+    std::optional<State::Discord> started;
+    {
+        std::scoped_lock lock(state_->mutex);
+        if (state_->discord && state_->discord->until < state_->now()) {
+            state_->discord.reset();
+        }
+        started = state_->discord;
+    }
+    if (!started) {
+        return; // nobody here asked for it
+    }
+    const std::string code = plainValue(link, "code");
+    if (code.empty()) { // "error=access_denied&…"
+        const std::string error = plainValue(link, "error");
+        if (!error.empty()) {
+            {
+                std::scoped_lock lock(state_->mutex);
+                state_->discord.reset();
+            }
+            started->done(error == "access_denied" ? AccountError::Cancelled : AccountError::Server);
+        }
+        return;
+    }
+    // Kept until a good answer: a link made up by another program must not end the real login.
+    state_->sendForSession("token?grant_type=pkce", jsonOf({{"auth_code", code}, {"code_verifier", started->secret}}),
+                           [state = state_, started](AccountError error) {
+                               bool mine = false;
+                               {
+                                   std::scoped_lock lock(state->mutex);
+                                   mine = state->discord && state->discord->secret == started->secret;
+                                   if (mine && error == AccountError::None) {
+                                       state->discord.reset();
+                                   }
+                               }
+                               if (mine) {
+                                   started->done(error);
+                               }
+                           });
 }
 
 void AccountService::signOut() {

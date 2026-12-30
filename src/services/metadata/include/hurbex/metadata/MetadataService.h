@@ -72,6 +72,7 @@ struct OnlineConfig {
     std::string visualsEndpoint; // the gallery of the "Edit the visuals" window (GalleryService.h)
     std::string anonKey;
     std::string baseUrl; // https://<project>.supabase.co, for the account (social/AccountService.h)
+    bool discord = false; // the login with Discord is turned on in that project
 };
 [[nodiscard]] OnlineConfig readOnlineConfig(const std::filesystem::path& file);
 

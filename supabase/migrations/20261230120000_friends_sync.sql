@@ -70,6 +70,9 @@ declare
 begin
     select username into my_name from public.profiles where id = me;
     if my_name is null then
+        my_name := private.take_discord_name();
+    end if;
+    if my_name is null then
         return jsonb_build_object('name', null); -- signed in, but no Hurbex name chosen yet
     end if;
     insert into public.presence (user_id) values (me)

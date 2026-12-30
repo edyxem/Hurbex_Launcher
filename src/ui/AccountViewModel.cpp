@@ -28,6 +28,10 @@ bool AccountViewModel::bind(Rml::Context& context, const char* model) {
     ctor.Bind("account_intro", &intro_);
     ctor.Bind("account_sharing", &sharing_);
     ctor.Bind("account_can_share", &canShare_);
+    discord_ = static_cast<bool>(actions_.discord);
+    ctor.Bind("account_discord", &discord_);
+    ctor.Bind("account_from_discord", &fromDiscord_);
+    ctor.BindEventCallback("account_start_discord", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { startDiscord(); });
     ctor.Bind("account_name_state", &nameState_);
     ctor.Bind("account_name", &name_);
     ctor.Bind("account_name_editing", &nameEditing_);
@@ -92,7 +96,7 @@ void AccountViewModel::changed() {
     for (const char* name : {"account_step", "account_email", "account_password", "account_code",
                              "account_error", "account_notice", "account_signed_in_as", "account_busy", "account_sharing", "account_can_share", "account_intro",
                              "account_name_state", "account_name", "account_name_editing", "account_name_error", "account_wanted",
-                             "account_wanted_hint", "account_wanted_sharing"}) {
+                             "account_wanted_hint", "account_wanted_sharing", "account_from_discord"}) {
         model_.DirtyVariable(name);
     }
 }
@@ -145,6 +149,7 @@ void AccountViewModel::refreshIdentity() {
     }
     nameState_ = state;
     name_ = who.name;
+    fromDiscord_ = who.fromDiscord;
     canShare_ = canShare;
     sharing_ = isSharing;
     changed();
@@ -223,7 +228,24 @@ void AccountViewModel::showSignUp() {
     }
 }
 
+void AccountViewModel::startDiscord() {
+    if (busy_ || step_ == "in" || !actions_.discord) {
+        return;
+    }
+    go("discord");
+    actions_.discord([this, number = request_](const std::string& error) {
+        if (error.empty()) {
+            refresh(); // signed in, even when this page was left meanwhile
+        } else if (number == request_ && step_ == "discord") {
+            go("signin");
+            error_ = tr_.tr("account.error_" + error);
+            changed();
+        }
+    });
+}
+
 void AccountViewModel::go(const Rml::String& step) {
+    ++request_; // an answer still on its way was for the page that is left
     step_ = step;
     password_.clear();
     code_.clear();

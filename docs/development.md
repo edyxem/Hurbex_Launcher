@@ -232,3 +232,7 @@ one. Nothing leaves the PC. These two options do not exist in the published vers
 An invitation link, as a click on it would open it (the installer declares `hurbex://` to Windows; a
 build of yours is not declared): `build\debug\src\app\hurbex.exe --try-folder=bob --link
 "hurbex://invite/<code>"` while bob's Hurbex is open. `--link` must come last.
+
+The login with Discord: no browser opens in a trial, the address of the page is written in
+`discord.txt` in the trial folder. Ask for it with `&trial_user=<Discord name>` at the end, and give the
+`Location` of the answer to `--link`. Without `trial_user`, Discord refuses.

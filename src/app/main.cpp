@@ -23,6 +23,7 @@
 #include "hurbex/adapters/WicImageDecoder.h"
 #include "hurbex/adapters/SoundPlayer.h"
 #include "hurbex/adapters/StartupEntries.h"
+#include "hurbex/adapters/Sha256.h"
 #include "hurbex/adapters/SingleInstance.h"
 #include "hurbex/adapters/SdlGamepads.h"
 #include "hurbex/core/Events.h"
@@ -358,8 +359,10 @@ std::unique_ptr<hurbex::App> openApp(hurbex::UiDispatcher& dispatcher, hurbex::L
 // The account as Settings > Account sees it: the answers come from the network thread, the
 // dispatcher brings them back to the UI thread.
 // `friends` (may be null) is told each time the player signs in or out.
+// `openPage` opens the page of Discord in the browser (empty: that login is not offered).
 hurbex::AccountActions makeAccountActions(hurbex::AccountService& accounts, hurbex::UiDispatcher& dispatcher,
-                                          hurbex::Journal& journal, hurbex::OnlineFriends* friends) {
+                                          hurbex::Journal& journal, hurbex::OnlineFriends* friends,
+                                          std::function<void(const std::string&)> openPage) {
     using Done = hurbex::AccountActions::Done;
     const auto onUi = [&dispatcher, &journal, friends](const char* what, Done done) {
         return [&dispatcher, &journal, friends, what, done = std::move(done)](hurbex::AccountError error) {
@@ -379,12 +382,19 @@ hurbex::AccountActions makeAccountActions(hurbex::AccountService& accounts, hurb
     actions.offered = true;
     actions.email = [&accounts] {
         const auto who = accounts.account();
-        return who ? who->email : std::string();
+        return !who ? std::string() : who->email.empty() ? std::string("Discord") : who->email;
     };
     actions.signUp = [&accounts, onUi](Text email, Text password, Done d) { accounts.signUp(email, password, onUi("sign_up", std::move(d))); };
     actions.confirm = [&accounts, onUi](Text email, Text code, Done d) { accounts.confirm(email, code, onUi("confirm", std::move(d))); };
     actions.resendCode = [&accounts, onUi](Text email, Done d) { accounts.resendCode(email, onUi("resend_code", std::move(d))); };
     actions.signIn = [&accounts, onUi](Text email, Text password, Done d) { accounts.signIn(email, password, onUi("sign_in", std::move(d))); };
+    if (openPage) {
+        actions.discord = [&accounts, onUi, openPage](Done d) {
+            if (const auto page = accounts.startDiscord(onUi("discord", std::move(d))); !page.empty()) {
+                openPage(page);
+            }
+        };
+    }
     actions.askReset = [&accounts, onUi](Text email, Done d) { accounts.askReset(email, onUi("ask_reset", std::move(d))); };
     actions.resetPassword = [&accounts, onUi](Text email, Text code, Text password, Done d) {
         accounts.resetPassword(email, code, password, onUi("reset_password", std::move(d)));
@@ -400,7 +410,7 @@ hurbex::AccountActions makeAccountActions(hurbex::AccountService& accounts, hurb
             return hurbex::friendsKnown(friends->state()) ? std::optional<bool>(friends->state().sharing) : std::nullopt;
         };
         actions.setSharing = [friends](bool on) { friends->setSharing(on); };
-        actions.identity = [friends] {
+        actions.identity = [friends, &accounts] {
             using State = hurbex::AccountIdentity::State;
             const auto& s = friends->state();
             return hurbex::AccountIdentity{!s.me.empty()                                      ? State::Chosen
@@ -408,7 +418,7 @@ hurbex::AccountActions makeAccountActions(hurbex::AccountService& accounts, hurb
                                            : s.link == hurbex::FriendsLink::Offline ||
                                                    s.link == hurbex::FriendsLink::Unavailable ? State::Offline
                                                                                               : State::Connecting,
-                                           s.me};
+                                           s.me, accounts.account().value_or(hurbex::Account{}).discord};
         };
         actions.chooseName = [friends, &journal](Text name, bool sharing, Done done) {
             friends->chooseName(name, sharing, [&journal, done = std::move(done)](const std::string& error) {
@@ -599,6 +609,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         online = {};
         online.baseUrl = trialServer;
         online.anonKey = "trial";
+        online.discord = true;
     }
     // Account (Settings > Account). Its own network thread: signing in never waits behind the covers.
     // The session waits on the disk, encrypted by Windows ("account.dat", erased with the rest by
@@ -610,7 +621,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     const bool withAccount = !bench && (mode == hurbex::LibraryMode::Real || !trialServer.empty());
     hurbex::AccountService accounts(
         accountNetwork, accountStore,
-        hurbex::AccountConfig{withAccount ? online.baseUrl : std::string(), online.anonKey, {}});
+        hurbex::AccountConfig{withAccount ? online.baseUrl : std::string(), online.anonKey, {}, hurbex::sha256});
     if (withAccount) {
         accounts.restore();
     }
@@ -652,7 +663,13 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         }
         friends = std::move(demo);
     }
-    accountActions = makeAccountActions(accounts, dispatcher, journal, onlineFriends);
+    std::function<void(const std::string&)> openDiscord;
+    if (!trialServer.empty()) { // no browser in a trial: the address waits in a file (docs/development.md)
+        openDiscord = [](const std::string& page) { std::ofstream(hurbex::paths::dataDir() / "discord.txt") << page; };
+    } else if (online.discord || mode == hurbex::LibraryMode::Demo) {
+        openDiscord = [&app](const std::string& page) { app.system.openUri(page); };
+    }
+    accountActions = makeAccountActions(accounts, dispatcher, journal, onlineFriends, openDiscord);
     accountActions.suggestName = [&app, &translator](bool another) {
         const auto local = app.storage->setting(hurbex::ProfileViewModel::kNameSetting).value_or("");
         const bool any = another || local.empty();
@@ -1685,10 +1702,16 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         accountPage.showSignUp();
     };
     hurbex::AccountOfferActions offer{.shown = {}, .email = createAccount, .discord = {}};
+    if (accountActions.discord) {
+        offer.discord = [&settingsPage, &accountPage, &screens] {
+            settingsPage.showSection("account");
+            screens.show(hurbex::Screen::Settings);
+            accountPage.startDiscord();
+        };
+    }
     bool offerAccount = previewUpdate && accountActions.offered;
     bool newVersion = previewUpdate;
     if (previewUpdate) {
-        offer.discord = createAccount;
         offerUpdate(hurbex::Release{.version = {9, 9, 9}, .installerUrl = {}, .signatureUrl = {}, .page = {}});
     } else if (mode == hurbex::LibraryMode::Real) {
         const std::string lastSeenKey(hurbex::kLastSeenSettingKey);
@@ -2173,9 +2196,12 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     };
     if (!bench) {
         openLink(openedLink);
-        instance.onCalled([&dispatcher, &windowSleep, openLink](const std::string& link) {
-            dispatcher.post([&windowSleep, openLink, link] {
+        instance.onCalled([&](const std::string& link) {
+            dispatcher.post([&, link] {
                 windowSleep.wake();
+#ifdef HURBEX_WITH_SOCIAL
+                accounts.answerDiscord(link); // back from the page of Discord; nothing for any other link
+#endif
                 openLink(link);
             });
         });

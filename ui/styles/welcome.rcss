@@ -118,4 +118,5 @@ input.text:placeholder-shown { color: #8a8a8a; }
 .account .small { margin: 8dp 0 0 0; }
 .account input.text { width: 480dp; font-size: 17dp; }
 .account input.code { width: 240dp; }
+.with-discord { width: 480dp; }
 .panel button.busy { opacity: 0.6; }

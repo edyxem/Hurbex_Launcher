@@ -82,7 +82,10 @@ can talk to each other on this PC: see "Trying the friends" in
    Supabase's callback address: `https://<project>.supabase.co/auth/v1/callback`.
 2. In Supabase: Authentication > Providers > Discord, paste the Client ID and the Client Secret
    (the secret stays at Supabase, never in the app).
-3. Hurbex opens the login page in the browser; it comes back through the `hurbex://auth-callback` link.
+3. In Supabase: Authentication > URL Configuration, `hurbex://auth-callback` must be among the redirect
+   URLs (it is in `config.toml`). Hurbex opens the page in the browser, which comes back with that link.
+   Migration `20261230060000_discord_name.sql`: the Hurbex name is taken from the Discord name.
+   Then put `"discord": true` in `assets/online.json`: without it Hurbex shows no Discord button.
 4. Discord friends: the `relationships.read` scope needs access to Discord's Social SDK (request
    form on Discord's OAuth2 documentation page). Without it, Hurbex suggests players who share a
    Discord server (`guilds` scope).

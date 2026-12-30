@@ -26,6 +26,7 @@ struct AccountIdentity {
     enum class State { Connecting, Offline, Needed, Chosen };
     State state = State::Connecting;
     std::string name; // Chosen only
+    bool fromDiscord = false; // signed in with Discord: the name was taken from there
 };
 
 struct AccountActions {
@@ -39,6 +40,9 @@ struct AccountActions {
     std::function<void(const std::string& email, const std::string& code, Done)> confirm;
     std::function<void(const std::string& email, Done)> resendCode;
     std::function<void(const std::string& email, const std::string& password, Done)> signIn;
+    // Opens the page of Discord in the browser; `Done` comes when the player is back from it
+    // (never, if they close it). Empty: this login is not offered.
+    std::function<void(Done)> discord;
     std::function<void(const std::string& email, Done)> askReset;
     std::function<void(const std::string& email, const std::string& code, const std::string& password, Done)> resetPassword;
     std::function<void()> signOut;
@@ -68,6 +72,7 @@ public:
     // Opens the form "Create an account" (the offer after an update); it leads to "I already have
     // an account" too. Nothing changes when the player is signed in.
     void showSignUp();
+    void startDiscord();
     // Called when the player has just signed in with this form.
     void setOnSignedIn(std::function<void()> signedIn) { onSignedIn_ = std::move(signedIn); }
     // Called when the player has just chosen or changed their Hurbex name here.
@@ -97,7 +102,8 @@ private:
     std::function<void()> onSignedIn_, onNamed_, onNameAsked_;
     Rml::DataModelHandle model_;
 
-    // "signin", "signup", "code" (after signup), "forgot", "reset" (code + new password), "in".
+    // "signin", "signup", "code" (after signup), "forgot", "reset" (code + new password),
+    // "discord" (its page is open in the browser), "in".
     Rml::String step_ = "signin";
     Rml::String email_, password_, code_, error_, notice_, signedInAs_, intro_;
     bool busy_ = false;
@@ -105,6 +111,7 @@ private:
     // The Hurbex name: "connecting", "offline", "needed" or "chosen"; nothing when signed out.
     Rml::String nameState_, name_, wanted_, wantedHint_, nameError_;
     bool nameEditing_ = false, wantedSharing_ = true;
+    bool discord_ = false, fromDiscord_ = false; // this login is offered; it was used
     int request_ = 0; // the number of the request waited for
 };
 

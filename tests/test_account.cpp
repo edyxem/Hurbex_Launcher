@@ -243,3 +243,49 @@ TEST_CASE("Account: every error has its text in every language") {
     }
 }
 #endif
+
+TEST_CASE("Account: with Discord, only the login started here gets a session") {
+    test::FakeNetwork network;
+    test::FakeSecretStore store;
+    std::int64_t clock = 1000;
+    AccountService service(network, store, AccountConfig{kBase, "anon-key", [&] { return clock; }, [](std::string_view) { return std::string("\x00\xFF\xFE", 3); }});
+    std::vector<AccountError> ends;
+    const auto done = [&](AccountError e) { ends.push_back(e); };
+    const std::string token = kAuth + "token?grant_type=pkce";
+    network.answers[token] = {200, R"({"access_token":"A","refresh_token":"R","expires_in":3600,"user":{"id":"u9","email":"d@example.com",
+        "app_metadata":{"provider":"email","providers":["email","discord"]},"user_metadata":{"avatar_url":"https://cdn.discordapp.com/a.png"}}})"};
+
+    // A link that came from anywhere: nothing was started, nothing is asked.
+    service.answerDiscord("hurbex://auth-callback?code=abc");
+    CHECK(network.asked.empty());
+
+    const std::string page = service.startDiscord(done);
+    CHECK(page == kAuth + "authorize?provider=discord&redirect_to=hurbex%3A%2F%2Fauth-callback&code_challenge=AP_-&code_challenge_method=s256");
+    for (const char* other : {"hurbex://invite/0123456789abcdef", "hurbex://auth-callback", "hurbex://auth-callback?code=a%22b", "hurbex://auth-callback?xcode=abc"}) {
+        INFO(other);
+        service.answerDiscord(other);
+        CHECK(network.asked.empty());
+    }
+    service.answerDiscord("hurbex://auth-callback/?code=abc-1");
+    REQUIRE(ends == std::vector{AccountError::None});
+    CHECK(network.asked.back() == token);
+    CHECK(network.bodies.back().starts_with(R"({"auth_code":"abc-1","code_verifier":")"));
+    CHECK(service.account()->discord);
+    CHECK(service.account()->avatarUrl == "https://cdn.discordapp.com/a.png");
+    service.restore(); // the same after Hurbex was closed
+    CHECK(service.account()->discord);
+    CHECK(service.account()->avatarUrl == "https://cdn.discordapp.com/a.png");
+
+    // Refused on the page of Discord; then an answer that comes too late.
+    service.signOut();
+    ends.clear();
+    (void)service.startDiscord(done);
+    service.answerDiscord("hurbex://auth-callback?error=access_denied&error_description=The+user+said+no#error=access_denied");
+    CHECK(ends == std::vector{AccountError::Cancelled});
+    (void)service.startDiscord(done);
+    clock += 601;
+    const auto before = network.asked.size();
+    service.answerDiscord("hurbex://auth-callback?code=abc");
+    CHECK(network.asked.size() == before);
+    CHECK_FALSE(service.account().has_value());
+}

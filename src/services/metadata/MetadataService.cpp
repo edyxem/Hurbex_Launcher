@@ -45,6 +45,7 @@ OnlineConfig readOnlineConfig(const std::filesystem::path& file) {
         config.visualsEndpoint = base + "/functions/v1/visuals";
         config.anonKey = key;
         config.baseUrl = base;
+        config.discord = yyjson_get_bool(yyjson_obj_get(root, "discord"));
     }
     yyjson_doc_free(doc);
     return config;

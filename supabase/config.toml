@@ -5,7 +5,7 @@ project_id = "hurbex"
 [auth]
 enable_signup = true
 minimum_password_length = 8 # the same rule as checkPassword() in src/services/social
-# Back to Hurbex after the login with Discord (next step of v1.1).
+# Back to Hurbex after the login with Discord.
 additional_redirect_urls = ["hurbex://auth-callback"]
 
 # Account with an e-mail and a password (F-PL-06). The e-mails carry a code typed in Hurbex: it

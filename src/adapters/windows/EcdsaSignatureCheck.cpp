@@ -1,5 +1,7 @@
 #include "hurbex/adapters/EcdsaSignatureCheck.h"
 
+#include "hurbex/adapters/Sha256.h"
+
 #include <windows.h>
 #include <bcrypt.h>
 
@@ -27,16 +29,6 @@ struct Key {
     }
 };
 
-bool sha256(std::string_view data, unsigned char (&digest)[32]) {
-    Algorithm hash;
-    if (!BCRYPT_SUCCESS(BCryptOpenAlgorithmProvider(&hash.handle, BCRYPT_SHA256_ALGORITHM, nullptr, 0))) {
-        return false;
-    }
-    return BCRYPT_SUCCESS(BCryptHash(hash.handle, nullptr, 0,
-                                     reinterpret_cast<PUCHAR>(const_cast<char*>(data.data())),
-                                     static_cast<ULONG>(data.size()), digest, sizeof(digest)));
-}
-
 } // namespace
 
 EcdsaSignatureCheck::EcdsaSignatureCheck(std::string publicKey) : publicKey_(std::move(publicKey)) {}
@@ -45,8 +37,8 @@ bool EcdsaSignatureCheck::verify(std::string_view data, std::string_view signatu
     if (publicKey_.size() != 65 || publicKey_[0] != '\x04' || signature.size() != 64) {
         return false;
     }
-    unsigned char digest[32] = {};
-    if (!sha256(data, digest)) {
+    std::string digest = sha256(data);
+    if (digest.empty()) {
         return false;
     }
     // The public key as Windows reads it: a header, then X and Y.
@@ -62,7 +54,8 @@ bool EcdsaSignatureCheck::verify(std::string_view data, std::string_view signatu
                                             static_cast<ULONG>(blob.size()), 0))) {
         return false;
     }
-    return BCRYPT_SUCCESS(BCryptVerifySignature(key.handle, nullptr, digest, sizeof(digest),
+    return BCRYPT_SUCCESS(BCryptVerifySignature(key.handle, nullptr, reinterpret_cast<PUCHAR>(digest.data()),
+                                                static_cast<ULONG>(digest.size()),
                                                 reinterpret_cast<PUCHAR>(const_cast<char*>(signature.data())),
                                                 static_cast<ULONG>(signature.size()), 0));
 }

@@ -10,6 +10,12 @@
 //   refresh token that gets the next one, kept in an ISecretStore (encrypted by Windows).
 // - Offline, the player stays signed in: only a clear refusal of the server signs out.
 //
+// With Discord (F-PL-05): the player signs in on Discord's own page, in their browser. The browser
+// then opens hurbex://auth-callback?code=…, and that code is exchanged for a session. Any website
+// can open such a link, so a code is worth nothing without the secret made here when the login
+// started (PKCE, https://datatracker.ietf.org/doc/html/rfc7636): it never leaves this program
+// before the exchange.
+//
 // Threads: every method may be called from any thread. `done` is called exactly once, on the
 // network thread (or at once when the request is refused before leaving).
 
@@ -38,6 +44,7 @@ enum class AccountError {
     WrongCode,         // wrong or too old
     TooManyRequests,
     EmailNotSent,      // the project's e-mail service refused this address
+    Cancelled,         // Discord: refused on its page
     Unavailable,       // no online project, or accounts are closed
     Server,            // anything else
 };
@@ -56,13 +63,19 @@ enum class AccountError {
 struct Account {
     std::string userId;
     std::string email;
+    bool discord = false;  // signed in with Discord at least once
+    std::string avatarUrl; // the Discord photo, when there is one
 };
 
 struct AccountConfig {
     std::string baseUrl; // https://<project>.supabase.co; empty = no account
     std::string anonKey; // public key of the project
     std::function<std::int64_t()> now; // seconds since 1970; empty = the clock of the PC
+    std::function<std::string(std::string_view)> sha256 = {}; // 32 bytes; needed by the Discord login only
 };
+
+// Is this text the end of a Discord login (hurbex://auth-callback…)?
+[[nodiscard]] bool isDiscordAnswer(std::string_view link);
 
 class AccountService {
 public:
@@ -86,6 +99,12 @@ public:
     // "Forgot password": a code by e-mail, then the new password with that code (then signed in).
     void askReset(const std::string& email, Done done);
     void resetPassword(const std::string& email, const std::string& code, const std::string& password, Done done);
+    // Discord: gives the address of the page to open in the browser (empty: not available, and
+    // `done` was told so). `done` comes once answerDiscord() received the answer of that page,
+    // within ten minutes; never if the player closes it, or starts again.
+    [[nodiscard]] std::string startDiscord(Done done);
+    // The link the browser opened. Ignored when no login was started here.
+    void answerDiscord(const std::string& link);
     // Forgets the session on the PC at once; the server is told when it can be.
     void signOut();
 

@@ -100,7 +100,7 @@ The Version column says when a requirement arrives.
 | F-PL-02 | Automatic scan of the stores and of a chosen games folder, with visible progress | v1 |
 | F-PL-03 | Choice of the executable when a game has several | v1 |
 | F-PL-04 | Generated cover when no information exists online | v1 |
-| F-PL-05 | Discord login (official OAuth2 page in the browser; Hurbex never sees the Discord password). The account is created with the Discord name and avatar (editable), then a unique @username (3–20 characters, a-z 0-9 _ .) and a 140-character bio | v1.1 |
+| F-PL-05 | Discord login (official OAuth2 page in the browser; Hurbex never sees the Discord password). Nothing more is asked: the Hurbex name (3–20 characters, a-z 0-9 _ ., unique) is taken from the Discord name, with four digits after it when it is taken; the player changes it whenever they want in Settings > Account | v1.1 |
 | F-PL-06 | E-mail and password account: sign up with an e-mail and a password (8 characters minimum), e-mail confirmation and "Forgot password" through a code sent by e-mail and typed in Hurbex, then the same @username and bio as F-PL-05. The password only goes to Supabase Auth (HTTPS), which keeps a hash of it; Hurbex never stores it. Discord friends need a Discord login | v1.1 |
 | F-PL-07 | The login session is kept safely on the PC (token encrypted by Windows, DPAPI), renewed by itself; "Sign out" erases it | v1.1 |
 | F-PL-08 | What goes online: only the profile, the "Playing" presence and what the player chooses to share (badges, wishlist, playtime). The library and the sessions stay on the PC: no sync, so no conflict to handle | v1.1 |

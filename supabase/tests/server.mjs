@@ -4,11 +4,12 @@
 // accepted, nothing is kept once it stops. It only listens to this PC (127.0.0.1).
 import http from 'node:http';
 import { execFile } from 'node:child_process';
-import { randomUUID, scryptSync } from 'node:crypto';
+import { createHash, randomUUID, scryptSync } from 'node:crypto';
 
 const [port, psql, dbPort] = process.argv.slice(2);
 const accounts = new Map(); // e-mail -> { id, email, password }
 const tokens = new Map();   // access or refresh token -> account
+const codes = new Map();    // code given after the "page of Discord" -> { account, challenge }
 let requests = 0;
 
 // Runs SQL; `values` become psql variables, written :'name' in the text (psql quotes them).
@@ -27,7 +28,7 @@ const hash = password => scryptSync(password, 'trial', 32).toString('hex');
 function session(account) {
     const access = randomUUID(), refresh = randomUUID();
     tokens.set(access, account).set(refresh, account);
-    return [200, { access_token: access, refresh_token: refresh, expires_in: 3600, user: { id: account.id, email: account.email } }];
+    return [200, { access_token: access, refresh_token: refresh, expires_in: 3600, user: { id: account.id, email: account.email, ...account.discord } }];
 }
 const refused = (status, code) => [status, { code: status, error_code: code, msg: code }];
 
@@ -42,9 +43,30 @@ async function auth(path, query, body) {
         const account = accounts.get(body.email);
         return account && account.password === hash(body.password) ? session(account) : refused(400, 'invalid_credentials');
     }
+    if (path === 'token' && query.get('grant_type') === 'pkce') {
+        const given = codes.get(body.auth_code);
+        const fine = given && createHash('sha256').update(body.code_verifier).digest('base64url') === given.challenge;
+        return fine && codes.delete(body.auth_code) ? session(given.account) : refused(400, 'flow_state_not_found');
+    }
     if (path === 'token') {
         const account = tokens.get(body.refresh_token);
         return account && tokens.delete(body.refresh_token) ? session(account) : refused(400, 'refresh_token_not_found');
+    }
+    // The page of Discord: accepted at once, for the Discord player named in "trial_user"; the answer
+    // is the link that the browser would open.
+    if (path === 'authorize') {
+        const user = query.get('trial_user'), back = query.get('redirect_to');
+        if (!user) return [302, null, { location: `${back}?error=access_denied&error_description=refused` }];
+        const email = `${user}@discord.invalid`, avatar_url = 'https://cdn.discordapp.com/embed/avatars/0.png';
+        if (!accounts.has(email)) {
+            const id = await sql(`with u as (insert into auth.users (email) values (:'email') returning id)
+                insert into auth.identities select id, 'discord', :'user', jsonb_build_object('full_name', :'user', 'name', :'user' || '#0') from u
+                returning user_id`, { email, user });
+            accounts.set(email, { id, email, discord: { app_metadata: { providers: ['discord'] }, user_metadata: { avatar_url } } });
+        }
+        const code = randomUUID();
+        codes.set(code, { account: accounts.get(email), challenge: query.get('code_challenge') });
+        return [302, null, { location: `${back}?code=${code}` }];
     }
     return path === 'logout' ? [204, null] : refused(404, 'not_found');
 }
@@ -85,7 +107,7 @@ http.createServer((req, res) => {
         }
         const out = answer[1] === null ? '' : JSON.stringify(answer[1]);
         console.log(`${++requests} ${new Date().toISOString().slice(11, 23)} ${url.pathname.slice(1)} ${answer[0]} ${Buffer.byteLength(out)} ${answer[0] >= 400 ? out : ''}`);
-        res.writeHead(answer[0], { 'Content-Type': 'application/json' }).end(out);
+        res.writeHead(answer[0], { 'Content-Type': 'application/json', ...answer[2] }).end(out);
     });
 }).listen(Number(port), '127.0.0.1', () => console.log(`ready: http://127.0.0.1:${port} (Enter stops it)`));
 process.stdin.on('data', () => process.exit(0)).on('error', () => {});

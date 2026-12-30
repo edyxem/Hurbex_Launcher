@@ -243,3 +243,7 @@ pseudo, ajoute l'autre. Rien ne sort du PC. Ces deux options n'existent pas dans
 Un lien d'invitation, comme un clic l'ouvrirait (l'installateur déclare `hurbex://` à Windows ; ta
 propre compilation n'est pas déclarée) : `build\debug\src\app\hurbex.exe --try-folder=bob --link
 "hurbex://invite/<code>"` pendant que le Hurbex de bob est ouvert. `--link` se met en dernier.
+
+La connexion Discord : aucun navigateur ne s'ouvre pendant un essai, l'adresse de la page est écrite
+dans `discord.txt` du dossier d'essai. Demande-la avec `&trial_user=<pseudo Discord>` au bout, et donne
+le `Location` de la réponse à `--link`. Sans `trial_user`, Discord refuse.
