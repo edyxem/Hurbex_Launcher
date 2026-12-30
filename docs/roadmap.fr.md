@@ -115,9 +115,17 @@ connaît jamais, les amis voient seulement « en ligne ».
 4. demandes d'ami, lien d'invitation, retirer, bloquer · 5. présence « Joue à », avec les jeux masqués aux amis ·
 6. hub Amis et colonne des amis ·
 7. chat · 8. invitations · 9. parties prévues · 10. amis Discord (si Discord accepte) · 11. wishlist et
-offres · 12. vue Étagère · 13. lien public · 14. suppression du compte · 15. recette. (La
+offres · 12. vue Étagère · 13. lien public · 14. suppression du compte ·
+15. le vrai serveur, avec une connexion en direct · 16. recette. (La
 fenêtre des nouveautés et le bouton Installer dans Paramètres › À propos, prévus ici au départ, sont
 arrivés en 1.0.3.)
+
+**Connexion en direct (avant la sortie de la 1.1)** : les essais entre joueurs utilisent un petit
+serveur sur le PC du développeur, et Hurbex lui demande des nouvelles toutes les quelques secondes.
+Le vrai serveur garde à la place un WebSocket ouvert : messages, présence et invitations arrivent
+tout de suite, avec moins de trafic. Demander toutes les quelques secondes reste le secours quand la
+connexion tombe. Le budget au repos tient (0 % de processeur, aucune image dessinée), et les règles
+de sécurité des tables valent aussi pour ce que la connexion envoie.
 
 **Critère de sortie** : deux joueurs créent un compte, s'ajoutent, se voient jouer, s'invitent et
 consultent ce que l'autre partage ; tout le local marche serveur coupé.

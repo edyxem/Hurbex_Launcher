@@ -108,9 +108,16 @@ never knows it, friends just see "online".
 4. friend requests, invitation link, remove, block · 5. "Playing" presence, with the games hidden from friends ·
 6. Friends hub and friends column ·
 7. chat · 8. invitations · 9. planned games · 10. Discord friends (if Discord agrees) · 11. wishlist and
-deals · 12. Shelf view · 13. public link · 14. account deletion · 15. acceptance. (The
+deals · 12. Shelf view · 13. public link · 14. account deletion ·
+15. the real server, with a live connection · 16. acceptance. (The
 "what's new" window and the Install button in Settings > About, planned here at first, came in
 1.0.3.)
+
+**Live connection (before 1.1 is released)**: the trials between players use a small server on the
+developer's PC, and Hurbex asks it for news every few seconds. The real server keeps a WebSocket
+open instead: messages, presence and invitations arrive at once, with less traffic. Asking every few
+seconds stays as the fallback when the connection drops. The idle budget holds (0 % CPU, no frame
+drawn), and the security rules of the tables apply to what the connection sends too.
 
 **Exit criterion**: two players create an account, add each other, see each other play, invite
 each other and see what the other shares; everything local works with the server down.

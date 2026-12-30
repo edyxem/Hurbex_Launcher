@@ -5,6 +5,30 @@
 What changes in each version of Hurbex, for players. Format inspired by
 [Keep a Changelog](https://keepachangelog.com); versions follow [Semantic Versioning](https://semver.org).
 
+## 1.1.0 — coming
+
+### Added
+- A Hurbex account, optional: with Discord, or with an e-mail and a password. Without one, Hurbex
+  works as before. Everything is in Settings > Account, even deleting the account.
+- Friends: add them by name or send them an invitation link. See who is playing, and what, right
+  from Home.
+- Messages with your friends, and groups (up to 20 players) to talk or play together.
+- Invitations to play, for multiplayer games, and games planned at a set time.
+- A profile photo, if you want one: the one from Discord or a picture from your PC.
+- Your library and your figures (level, playtime, badges) can be shown to your friends, with the
+  games you have in common. Private as long as you change nothing.
+- Remove a friend or block a player: they are not told.
+- Playtime now counts too when a game is started without Hurbex.
+
+### Changed
+- A hidden game is no longer named anywhere: not in the statistics, the profile or the
+  notifications, nor on your friends' side.
+- Hurbex opens faster and takes less memory with a big library; round edges are smooth.
+
+### Fixed
+- A game no longer gets the pictures of another one with a close name (GTA VI, for example).
+- The recycle bin and the Windows folders are no longer taken for games.
+
 ## 1.0.3 — 2026-12-25
 
 ### Added

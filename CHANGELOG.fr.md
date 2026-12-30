@@ -6,6 +6,31 @@ Ce qui change dans chaque version d'Hurbex, pour les joueurs. Format inspiré de
 [Keep a Changelog](https://keepachangelog.com) ; les versions suivent le
 [versionnage sémantique](https://semver.org/lang/fr/).
 
+## 1.1.0 — à venir
+
+### Ajouté
+- Un compte Hurbex, facultatif : avec Discord, ou avec un e-mail et un mot de passe. Sans compte,
+  Hurbex marche comme avant. Tout se règle dans Paramètres > Compte, même supprimer le compte.
+- Les amis : ajoute-les avec leur pseudo ou envoie-leur un lien d'invitation. Vois qui joue, et à
+  quoi, dès l'accueil.
+- Les messages avec tes amis, et les groupes (jusqu'à 20 joueurs) pour parler ou jouer ensemble.
+- Les invitations à jouer, pour les jeux multijoueurs, et les parties prévues à une heure précise.
+- Une photo de profil, si tu en veux une : celle de Discord ou une image de ton PC.
+- Ta bibliothèque et tes infos (niveau, temps de jeu, badges) peuvent être montrées à tes amis, avec
+  vos jeux en commun. Privé tant que tu ne changes rien.
+- Retirer un ami ou bloquer un joueur : il n'est pas prévenu.
+- Le temps de jeu compte aussi quand un jeu est lancé sans Hurbex.
+
+### Modifié
+- Un jeu masqué n'est plus nommé nulle part : ni dans les statistiques, ni dans le profil, ni dans
+  les notifications, ni chez tes amis.
+- Hurbex s'ouvre plus vite et prend moins de mémoire avec une grande bibliothèque ; les bords
+  arrondis sont lisses.
+
+### Corrigé
+- Un jeu ne reçoit plus les images d'un autre au nom proche (GTA VI, par exemple).
+- La corbeille et les dossiers de Windows ne sont plus pris pour des jeux.
+
 ## 1.0.3 — 2026-12-25
 
 ### Ajouté
