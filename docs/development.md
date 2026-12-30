@@ -213,5 +213,6 @@ with a test (example: `InterfaceSize`).
 ### Online part (Supabase)
 
 The `supabase/` folder holds the SQL migrations (every table with Row Level Security) and the
-Edge Functions that keep the API keys. Setup and commands: [supabase/README.md](../supabase/README.md).
+Edge Functions that keep the API keys. `supabase/tests/run.ps1` tests the rules with several players
+on a throw-away local server. Setup and commands: [supabase/README.md](../supabase/README.md).
 Without a project, `assets/online.json` can stay empty: Hurbex then works fully offline.

@@ -14,6 +14,9 @@
 namespace hurbex {
 namespace {
 
+constexpr std::size_t kFriendsListed = 20; // friends drawn at once: the search finds the others
+constexpr std::size_t kSearchFrom = 6;     // a search box to add somebody, from 7 friends
+
 constexpr float kToastSeconds = 2.6F;
 
 std::string firstNames(const std::vector<std::string>& names) {
@@ -101,6 +104,13 @@ bool GroupsViewModel::bind(Rml::Context& context) {
     ctor.Bind("new_name", &newName_);
     ctor.Bind("name_placeholder", &namePlaceholder_);
     ctor.Bind("picks", &picks_);
+    ctor.Bind("chosen", &chosenChips_);
+    ctor.Bind("who_label", &whoLabel_);
+    searchPlaceholder_ = kit_.text("group_search");
+    ctor.Bind("search", &search_);
+    ctor.Bind("search_placeholder", &searchPlaceholder_);
+    ctor.Bind("search_note", &searchNote_);
+    ctor.Bind("can_search", &canSearch_);
     ctor.Bind("game_picks", &gamePicks_);
 
     const auto on = [&ctor](const char* name, std::function<void(const Rml::VariantList&)> work) {
@@ -127,11 +137,23 @@ bool GroupsViewModel::bind(Rml::Context& context) {
         }
     });
     on("pick", [this](const Rml::VariantList& args) {
-        const std::string id = argument(args);
-        if (std::erase(chosen_, id) == 0) {
-            chosen_.push_back(id);
+        pick(argument(args));
+    });
+    on("search_typed", [this](const Rml::VariantList& args) {
+        if (!args.empty() && args[0].Get<bool>() && later_) { // Enter: the first friend found
+            later_(0.0F, [this] {
+                if (trimmed(search_).empty()) {
+                    return;
+                }
+                if (creating_ && !picks_.empty()) {
+                    pick(picks_.front().id);
+                } else if (!creating_ && !others_.empty()) {
+                    addMember(others_.front().id);
+                }
+            });
+        } else {
+            refresh();
         }
-        refresh();
     });
     on("pick_game", [this](const Rml::VariantList& args) {
         const Rml::String game = argument(args);
@@ -148,12 +170,7 @@ bool GroupsViewModel::bind(Rml::Context& context) {
     });
     on("plan", [this](const Rml::VariantList& args) { planWith(number(args)); });
     on("add", [this](const Rml::VariantList& args) {
-        const FriendId id = argument(args);
-        if (const Friend* f = friendOf(id); f != nullptr && current() != nullptr) {
-            const std::string done = kit_.text("group_added", {{"name", firstName(f->name)}});
-            friends_.addToGroup(openId_, id);
-            toast(done);
-        }
+        addMember(argument(args));
     });
     on("leave", [this](const Rml::VariantList&) { leave(); });
 
@@ -173,6 +190,23 @@ const Friend* GroupsViewModel::friendOf(const FriendId& id) const {
     return it == all.end() ? nullptr : &*it;
 }
 
+void GroupsViewModel::pick(const FriendId& id) {
+    if (std::erase(chosen_, id) == 0) {
+        chosen_.push_back(id);
+    }
+    search_.clear(); // ready for the next name
+    refresh();
+}
+
+void GroupsViewModel::addMember(const FriendId& id) {
+    if (const Friend* f = friendOf(id); f != nullptr && current() != nullptr) {
+        const std::string done = kit_.text("group_added", {{"name", firstName(f->name)}});
+        search_.clear();
+        friends_.addToGroup(openId_, id);
+        toast(done);
+    }
+}
+
 // ---------- Opening and closing ----------
 
 void GroupsViewModel::open(const std::string& id) {
@@ -180,6 +214,7 @@ void GroupsViewModel::open(const std::string& id) {
     leaving_ = false;
     openId_ = id;
     draft_.clear();
+    search_.clear();
     const FriendGroup* g = current();
     if (g == nullptr) {
         openId_.clear();
@@ -198,6 +233,7 @@ void GroupsViewModel::startNew() {
     newName_.clear();
     newGame_.clear();
     chosen_.clear();
+    search_.clear();
     refresh();
     if (showPanel_) {
         showPanel_(true);
@@ -262,8 +298,28 @@ void GroupsViewModel::refresh() {
 }
 
 void GroupsViewModel::refreshForm() {
+    const auto& friends = friends_.state().friends;
+    std::vector<std::string> names;
+    for (const Friend& f : friends) {
+        names.push_back(f.name);
+    }
+    const FoundFriends found = findFriends(names, search_, kFriendsListed);
+    searchNote_ = found.more > 0      ? kit_.text("group_search_more", {{"n", std::to_string(found.more)}})
+                  : found.shown.empty() && !friends.empty() ? kit_.text("group_search_none")
+                                                            : std::string();
+    whoLabel_ = kit_.text("group_who") + (chosen_.empty() ? std::string() : " · " + std::to_string(chosen_.size()));
+    chosenChips_.clear(); // always in sight, whatever is typed
+    for (const auto& id : chosen_) {
+        if (const Friend* f = friendOf(id)) {
+            GroupPersonVM p;
+            p.id = id;
+            p.name = f->name;
+            chosenChips_.push_back(std::move(p));
+        }
+    }
     picks_.clear();
-    for (const Friend& f : friends_.state().friends) {
+    for (const std::size_t place : found.shown) {
+        const Friend& f = friends[place];
         GroupPersonVM p;
         p.id = f.id;
         p.name = f.name;
@@ -324,16 +380,27 @@ void GroupsViewModel::refreshGroup(const FriendGroup& g, TimePoint now) {
     if (live > 0) {
         sub_ += " · " + kit_.text("group_live", {{"n", std::to_string(live)}});
     }
-    others_.clear();
+    std::vector<const Friend*> outside;
+    std::vector<std::string> names;
     for (const Friend& f : friends_.state().friends) {
         if (std::ranges::find(g.members, f.id, &GroupMember::id) == g.members.end()) {
-            GroupPersonVM p;
-            p.id = f.id;
-            p.name = firstName(f.name);
-            others_.push_back(std::move(p));
+            outside.push_back(&f);
+            names.push_back(f.name);
         }
     }
-    canAdd_ = !others_.empty() && g.members.size() < kGroupMax;
+    canAdd_ = !outside.empty() && g.members.size() < kGroupMax;
+    canSearch_ = outside.size() > kSearchFrom;
+    const FoundFriends found = findFriends(names, canSearch_ ? std::string_view(search_) : std::string_view(), kFriendsListed);
+    searchNote_ = found.more > 0 ? kit_.text("group_search_more", {{"n", std::to_string(found.more)}})
+                  : found.shown.empty() && canAdd_ ? kit_.text("group_search_none")
+                                                   : std::string();
+    others_.clear();
+    for (const std::size_t place : found.shown) {
+        GroupPersonVM p;
+        p.id = outside[place]->id;
+        p.name = canSearch_ ? outside[place]->name : firstName(outside[place]->name);
+        others_.push_back(std::move(p));
+    }
 
     // The games the player shares with members; the game of the group first.
     struct Shared {

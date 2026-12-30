@@ -191,7 +191,7 @@ The Version column says when a requirement arrives.
 | F-AM-10 | Block a player: they can no longer find me, write to me or invite me | v1.1 |
 | F-AM-11 | "Show my friends what I play" (Settings, on by default, asked at the first sign-in): off, friends see me online without a game, and no game is sent to the server | v1.1 |
 | F-AM-12 | Hide one game from my friends (game page, right click): while I play it, friends see me online without a game; the game is never sent to the server (filtered on the PC, not only hidden on screen) | v1.1 |
-| F-AM-13 | Groups of friends (20 people at most), to talk or to play: common chat, invitation of the whole group to a multiplayer game, planned games; any member may leave | v1.1 |
+| F-AM-13 | Groups of friends (20 people at most), to talk or to play: common chat, invitation of the whole group to a multiplayer game, planned games; any member may leave; friends are found by typing a part of their name | v1.1 |
 | F-AM-15 | Friends' activity says only what Hurbex can know without looking inside the games: first launch with Hurbex, time played, longest session, round number of hours, badge, and "finished" when the player said so. The Profile shows the player the same lines | v1.1 |
 | F-AM-16 | With many friends (tried with 1,000): the Home column shows as many as the height allows, then "+92"; the Friends page shows 6 friends playing and 24 friends, then "Show more" | v1.1 |
 

@@ -80,6 +80,8 @@ private:
     void toast(const std::string& text);
 
     void refreshForm();
+    void pick(const FriendId& id); // chosen, or not any more
+    void addMember(const FriendId& id);
     void refreshGroup(const FriendGroup& g, TimePoint now);
     void refreshLines(const FriendGroup& g, TimePoint now);
     [[nodiscard]] const FriendGroup* current() const { return find(openId_); }
@@ -109,7 +111,11 @@ private:
     // The form of a new group.
     Rml::String newName_, newGame_, namePlaceholder_;
     std::vector<std::string> chosen_;
-    std::vector<GroupPersonVM> picks_, gamePicks_;
+    std::vector<GroupPersonVM> picks_, gamePicks_, chosenChips_;
+    Rml::String whoLabel_;
+    // "Search a friend": in this form, and to add somebody to a group.
+    Rml::String search_, searchPlaceholder_, searchNote_;
+    bool canSearch_ = false; // enough friends to add for a search box
 };
 
 } // namespace hurbex

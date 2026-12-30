@@ -71,6 +71,14 @@ struct FriendSpots {
 };
 [[nodiscard]] FriendSpots friendSpots(int friends, int room);
 
+// The friends whose name contains what was typed (capitals and accents ignored; nothing typed =
+// everybody), as places in `names`: the first `max` ones, and how many more there are.
+struct FoundFriends {
+    std::vector<std::size_t> shown;
+    std::size_t more = 0;
+};
+[[nodiscard]] FoundFriends findFriends(const std::vector<std::string>& names, std::string_view typed, std::size_t max);
+
 // A grid whose columns share the width: as many as fit with at least `minWidth` each.
 // Returns the width of one card (0 when the space is not known yet).
 [[nodiscard]] float gridCardWidth(float space, float minWidth, float gap);

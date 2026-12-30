@@ -222,6 +222,7 @@ Enregistre-le par les réglages d'`IStorage` (une clé texte courte comme `ui.si
 ### Partie en ligne (Supabase)
 
 Le dossier `supabase/` contient les migrations SQL (chaque table avec Row Level Security) et les
-Edge Functions qui gardent les clés d'API. Installation et commandes :
+Edge Functions qui gardent les clés d'API. `supabase/tests/run.ps1` teste les règles avec plusieurs
+joueurs sur un serveur local jetable. Installation et commandes :
 [supabase/README.md](../supabase/README.md). Sans projet, `assets/online.json` peut rester vide :
 Hurbex marche alors entièrement hors ligne.

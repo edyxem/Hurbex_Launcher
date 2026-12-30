@@ -1,5 +1,6 @@
 #include "hurbex/ui/FriendsFormat.h"
 
+#include "hurbex/library/LibraryQuery.h" // foldForSearch
 #include "hurbex/ui/Format.h"
 
 #include <algorithm>
@@ -223,6 +224,22 @@ FriendSpots friendSpots(int friends, int room) {
         return {friends, 0};
     }
     return {room - 1, friends - (room - 1)};
+}
+
+FoundFriends findFriends(const std::vector<std::string>& names, std::string_view typed, std::size_t max) {
+    const std::string wanted = foldForSearch(trimmed(std::string(typed)));
+    FoundFriends found;
+    for (std::size_t i = 0; i < names.size(); ++i) {
+        if (!wanted.empty() && foldForSearch(names[i]).find(wanted) == std::string::npos) {
+            continue;
+        }
+        if (found.shown.size() < max) {
+            found.shown.push_back(i);
+        } else {
+            ++found.more;
+        }
+    }
+    return found;
 }
 
 float gridCardWidth(float space, float minWidth, float gap) {

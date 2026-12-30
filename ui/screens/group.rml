@@ -28,13 +28,19 @@
             <input id="group-name" type="text" class="box wide" maxlength="30" data-attr-placeholder="name_placeholder"
                    data-value="new_name" data-event-change="name_typed(ev.linebreak)"/>
             <div class="panel">
-                <div class="lab">friends.group_who</div>
+                <div class="lab">{{ who_label }}</div>
+                <div class="row wrap picked" data-if="chosen.size > 0">
+                    <div class="slot active" data-for="c : chosen" data-event-click="pick(c.id)"><span>{{ c.name }}</span><span class="icon i-close-dark"></span></div>
+                </div>
+                <input type="text" class="box find" maxlength="20" data-attr-placeholder="search_placeholder"
+                       data-value="search" data-event-change="search_typed(ev.linebreak)"/>
                 <div class="cgi" data-for="p : picks" data-event-click="pick(p.id)">
                     <div class="av tiny" data-style-background-color="p.tone">{{ p.ini }}</div>
                     <div class="tx"><div class="gn">{{ p.name }}</div></div>
                     <div class="tick" data-class-on="p.on"><span class="icon alone i-check-dark"></span></div>
                 </div>
-                <div class="note" data-if="picks.size == 0">friends.none</div>
+                <div class="note" data-if="search_note != ''">{{ search_note }}</div>
+                <div class="note" data-if="picks.size == 0 && search == ''">friends.none</div>
             </div>
             <div class="panel">
                 <div class="lab">friends.group_game</div>
@@ -71,9 +77,12 @@
                     <div class="av tiny" data-style-background-color="m.tone">{{ m.ini }}</div>
                     <div class="tx"><div class="gn">{{ m.name }}</div><div class="sub">{{ m.sub }}</div></div>
                 </div>
+                <input type="text" class="box find" maxlength="20" data-if="can_add && can_search" data-attr-placeholder="search_placeholder"
+                       data-value="search" data-event-change="search_typed(ev.linebreak)"/>
                 <div class="row wrap adds" data-if="can_add">
                     <div class="slot" data-for="o : others" data-event-click="add(o.id)">+ {{ o.name }}</div>
                 </div>
+                <div class="note after" data-if="can_add && search_note != ''">{{ search_note }}</div>
             </div>
             <div class="row"><div class="bt" data-class-p="leaving" data-event-click="leave()">
                 <span data-if="!leaving">friends.group_leave</span><span data-if="leaving">friends.group_leave_sure</span></div></div>

@@ -135,3 +135,15 @@ TEST_CASE("Friends: the column of Home") {
     CHECK(friendSpots(0, 9) == FriendSpots{0, 0});
     CHECK(friendSpots(4, 0) == FriendSpots{0, 4}); // a very small window
 }
+
+TEST_CASE("Friends: found by a part of their name, without capitals nor accents") {
+    const std::vector<std::string> names = {"Élodie V.", "Karim L.", "Melody", "Jo"};
+    using Places = std::vector<std::size_t>;
+    CHECK(findFriends(names, "elo", 10).shown == Places{0, 2}); // Élodie, Melody
+    CHECK(findFriends(names, " LOD ", 10).shown == Places{0, 2});
+    CHECK(findFriends(names, "zz", 10).shown.empty());
+    CHECK(findFriends(names, "", 10).shown == Places{0, 1, 2, 3});
+    const auto first = findFriends(names, "", 3);
+    CHECK(first.shown == Places{0, 1, 2});
+    CHECK(first.more == 1);
+}

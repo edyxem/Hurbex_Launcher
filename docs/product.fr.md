@@ -191,7 +191,7 @@ La colonne Version dit quand une exigence arrive.
 | F-AM-10 | Bloquer un joueur : il ne peut plus me trouver, m'écrire ni m'inviter | v1.1 |
 | F-AM-11 | « Montrer à mes amis à quoi je joue » (Paramètres, activé par défaut, demandé à la première connexion) : désactivé, les amis me voient en ligne sans jeu, et aucun jeu n'est envoyé au serveur | v1.1 |
 | F-AM-12 | Masquer un jeu à mes amis (fiche du jeu, clic droit) : quand j'y joue, les amis me voient en ligne sans jeu ; le jeu n'est jamais envoyé au serveur (filtré sur le PC, pas seulement caché à l'écran) | v1.1 |
-| F-AM-13 | Groupes d'amis (20 personnes au plus), pour discuter ou pour jouer : chat commun, invitation de tout le groupe à un jeu multijoueur, parties prévues ; chaque membre peut partir | v1.1 |
+| F-AM-13 | Groupes d'amis (20 personnes au plus), pour discuter ou pour jouer : chat commun, invitation de tout le groupe à un jeu multijoueur, parties prévues ; chaque membre peut partir ; on trouve ses amis en tapant une partie de leur nom | v1.1 |
 | F-AM-15 | L'activité des amis dit seulement ce que Hurbex peut savoir sans regarder dans les jeux : premier lancement avec Hurbex, temps joué, plus longue partie, nombre rond d'heures, badge, et « terminé » quand le joueur l'a dit. Le Profil montre au joueur les mêmes lignes | v1.1 |
 | F-AM-16 | Avec beaucoup d'amis (essayé avec 1 000) : la colonne de l'accueil en montre autant que la hauteur le permet, puis « +92 » ; la page Amis montre 6 amis en jeu et 24 amis, puis « Voir plus » | v1.1 |
 
