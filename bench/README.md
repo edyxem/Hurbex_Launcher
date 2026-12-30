@@ -13,7 +13,7 @@ cmake --build --preset release
 powershell -ExecutionPolicy Bypass -File bench/run.ps1 -Preset release
 ```
 
-Do not touch the mouse or the keyboard while it runs (about 45 s): any input during the idle phase
+Do not touch the mouse or the keyboard while it runs (about 55 s): any input during the idle phase
 draws frames and spoils the result. `-Preset debug` works too, but only the release numbers count.
 
 Add `-Showcase` to measure with the games of the showcase instead of the 50 demo games: they have
@@ -25,6 +25,9 @@ the background behind Home are measured too. The demo games have no picture at a
 The results go to `bench/results/<date>_<time>.csv` (one line per metric with its unit, its
 budget and `pass` = yes / NO). This folder is not committed.
 
+To compare the memory of two versions quickly: `--bench-short` (phases of a few seconds) and
+`--bench-asleep=<seconds>` (a longer sleep: does the memory stay low?).
+
 ## What is measured (src/app/Bench.cpp)
 
 | Phase | Duration | Measures |
@@ -33,6 +36,7 @@ budget and `pass` = yes / NO). This folder is not committed.
 | Moving | 20 s | The carousel moves one card every 250 ms: `moving_fps`, `dropped_frames` (a frame that took 2 screen refreshes), CPU of one core |
 | Settle | 2 s | Lets the last animation end (not measured) |
 | Idle | 20 s | `idle_frames` (budget 0), `idle_cpu` (budget 0 %), `idle_working_set` and `idle_private_bytes` (budget ≤ 140 MiB, 90 aimed) |
+| Asleep | 10 s | As during a game: `asleep_working_set` (budget ≤ 25 MiB), `asleep_private_bytes`, `asleep_cpu_one_core`, then `wake_first_frame` (time until the window is drawn again) |
 
 ## Reference numbers
 
@@ -48,6 +52,9 @@ their reflections and the selected game's banner behind Home.
 | Frames drawn while idle | 0 | 0 | 0 | ✅ |
 | Working set, idle | 97.6 MiB | 119 MiB | ≤ 140 MiB (90 aimed) | ✅ |
 | Private bytes, idle | 76.3 MiB | 96.4 MiB | ≤ 140 MiB | ✅ |
+| Working set, asleep | 12.0 MiB | 10.0 MiB | ≤ 25 MiB | ✅ |
+| Private bytes, asleep | 48.0 MiB | 37.6 MiB | — | |
+| First frame after the sleep | 445 ms | 482 ms | — | |
 
 The table is a build with the social module (`-DHURBEX_WITH_SOCIAL=ON`), as version 1.1 will be; the
 demo shows the friends' column of Home. The showcase took 156.3 MiB idle just before the pictures
@@ -115,6 +122,12 @@ Memory (2026-12-30, showcase, idle: 156 → 119 MiB):
   for its reserve (`IDXGIDevice3::Trim`): 10 MiB of the 37;
 - the stencil buffer (the mask of the round shapes) takes 4 bytes per pixel instead of 8;
 - the big pictures (1600 pixels wide or more) have no smaller copies: they are never drawn small.
+
+During a game (2026-12-30): the working set was not the whole story. With its pictures freed, Hurbex
+still held 56 MB of graphics memory (Windows' counter "GPU Process Memory"), taken from the RAM on a
+PC without a graphics card of its own. `Backend::CloseGraphics` closes the Direct3D device and the
+window's picture: 0 MB, opened again by the first frame. The memory is emptied once more 10 s later,
+after the sleep sound and the driver's last work: 1 to 2 MB of RAM during a pretend game.
 
 Start-up (2026-12-29, about 0.45 s less): the audio device (370 ms) and the network (80 ms) are
 opened by their own threads, and a drawing program of RmlUi is compiled at its first use instead of

@@ -843,6 +843,21 @@ static void DestroyShaders(const ProgramData& data)
 
 RenderInterface_DX11::RenderInterface_DX11(ID3D11Device* p_d3d_device)
 {
+	Open(p_d3d_device);
+}
+
+RenderInterface_DX11::~RenderInterface_DX11()
+{
+	Close();
+}
+
+// Hurbex: the picture given while closed. RmlUi never asks again for one that failed to load.
+static const char closed_picture = 0;
+static const Rml::TextureHandle ClosedPicture = reinterpret_cast<Rml::TextureHandle>(&closed_picture);
+
+// Hurbex: the constructor of the official backend, apart so that it can run again.
+void RenderInterface_DX11::Open(ID3D11Device* p_d3d_device)
+{
 	RMLUI_ASSERTMSG(p_d3d_device, "p_d3d_device cannot be nullptr!");
 
 	// Assign D3D resources
@@ -1110,8 +1125,14 @@ RenderInterface_DX11::RenderInterface_DX11(ID3D11Device* p_d3d_device)
 	}
 }
 
-RenderInterface_DX11::~RenderInterface_DX11()
+// Hurbex: the destructor of the official backend, apart too. Can be called twice.
+void RenderInterface_DX11::Close()
 {
+	m_render_layers.Close();
+	m_current_blend_state = nullptr;
+	active_program = {};
+	m_cbuffer_dirty = true;
+
 	if (m_fullscreen_quad_geometry)
 	{
 		RenderInterface_DX11::ReleaseGeometry(m_fullscreen_quad_geometry);
@@ -1330,6 +1351,9 @@ void RenderInterface_DX11::EndFrame(ID3D11RenderTargetView* p_render_target_view
 
 Rml::CompiledGeometryHandle RenderInterface_DX11::CompileGeometry(Rml::Span<const Rml::Vertex> vertices, Rml::Span<const int> indices)
 {
+	if (!IsOpen())
+		return Rml::CompiledGeometryHandle(0); // Hurbex: asked for again at the next drawing
+
 	ID3D11Buffer* vertex_buffer = nullptr;
 	ID3D11Buffer* index_buffer = nullptr;
 
@@ -1561,6 +1585,9 @@ Rml::TextureHandle RenderInterface_DX11::LoadTexture(Rml::Vector2i& texture_dime
 
 Rml::TextureHandle RenderInterface_DX11::GenerateTexture(Rml::Span<const Rml::byte> source, Rml::Vector2i source_dimensions)
 {
+	if (!IsOpen())
+		return ClosedPicture; // Hurbex
+
 	ID3D11Texture2D* gpu_texture = nullptr;
 	ID3D11ShaderResourceView* gpu_texture_view = nullptr;
 
@@ -1625,6 +1652,9 @@ Rml::TextureHandle RenderInterface_DX11::GenerateTexture(Rml::Span<const Rml::by
 
 void RenderInterface_DX11::ReleaseTexture(Rml::TextureHandle texture_handle)
 {
+	if (texture_handle == ClosedPicture)
+		return; // Hurbex
+
 	ID3D11ShaderResourceView* texture_view = (ID3D11ShaderResourceView*)texture_handle;
 	Dx11CleanupResourceIfCreated(texture_view);
 }
@@ -2909,6 +2939,12 @@ void RenderInterface_DX11::RenderLayerStack::SetD3DResources(ID3D11Device* devic
 {
 	RMLUI_ASSERTMSG(!m_d3d_device, "D3D11Device has already been set!");
 	m_d3d_device = device;
+}
+
+void RenderInterface_DX11::RenderLayerStack::Close()
+{
+	DestroyRenderTargets();
+	m_d3d_device = nullptr;
 }
 
 Rml::LayerHandle RenderInterface_DX11::RenderLayerStack::PushLayer()

@@ -99,7 +99,7 @@ cmake --build --preset release
 powershell -ExecutionPolicy Bypass -File bench\run.ps1 -Preset release
 ```
 
-Environ 45 secondes, sans toucher la souris ni le clavier. Il mesure la première image, les images
+Environ 55 secondes, sans toucher la souris ni le clavier. Il mesure la première image, les images
 par seconde pendant que le carrousel bouge, puis le CPU, les images et la mémoire au repos, et les
 compare aux budgets. Les résultats vont dans `bench/results/<date>_<heure>.csv` (non commités).
 Détails et chiffres de référence : [bench/README.md](../bench/README.md).

@@ -2,7 +2,7 @@
 #   powershell -ExecutionPolicy Bypass -File bench/run.ps1            (debug build)
 #   powershell -ExecutionPolicy Bypass -File bench/run.ps1 -Preset release
 #   add -Showcase: the showcase games (real covers and banners) instead of the 50 demo games
-# Build first (cmake --build --preset <preset>). The window opens for about 45 s:
+# Build first (cmake --build --preset <preset>). The window opens for about 55 s:
 # do not touch the mouse or the keyboard while it runs.
 param([ValidateSet("debug", "release")] [string]$Preset = "debug", [switch]$Showcase)
 $ErrorActionPreference = "Stop"
@@ -15,7 +15,7 @@ if (Get-Process hurbex -ErrorAction SilentlyContinue) { throw "Hurbex is already
 New-Item -ItemType Directory -Force $results | Out-Null
 
 $before = @(Get-ChildItem $results -Filter *.csv -ErrorAction SilentlyContinue | ForEach-Object FullName)
-Write-Output "Benchmark running ($Preset build, about 45 s)..."
+Write-Output "Benchmark running ($Preset build, about 55 s)..."
 $library = if ($Showcase) { "--showcase" } else { "--demo" }
 $process = Start-Process $exe -ArgumentList $library, "--bench", "--bench-out=$results" -PassThru
 if (-not $process.WaitForExit(120000)) { $process.Kill(); throw "The benchmark did not finish in 2 minutes." }

@@ -26,10 +26,13 @@ Ce qui change dans chaque version d'Hurbex, pour les joueurs. Format inspiré de
   les notifications, ni chez tes amis.
 - Hurbex s'ouvre plus vite et prend moins de mémoire avec une grande bibliothèque ; les bords
   arrondis sont lisses.
+- Pendant une partie, Hurbex rend presque toute sa mémoire au jeu, y compris celle de la carte
+  graphique.
 
 ### Corrigé
 - Un jeu ne reçoit plus les images d'un autre au nom proche (GTA VI, par exemple).
 - La corbeille et les dossiers de Windows ne sont plus pris pour des jeux.
+- L'heure de début s'affiche bien quand tu rouvres Hurbex pendant une partie.
 
 ## 1.0.3 — 2026-12-25
 

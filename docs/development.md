@@ -94,7 +94,7 @@ cmake --build --preset release
 powershell -ExecutionPolicy Bypass -File bench\run.ps1 -Preset release
 ```
 
-About 45 seconds, hands off the mouse and keyboard. It measures the first frame, the frame rate
+About 55 seconds, hands off the mouse and keyboard. It measures the first frame, the frame rate
 while the carousel moves, then CPU, frames and memory while idle, and compares them with the
 budgets. The results go to `bench/results/<date>_<time>.csv` (not committed). Details and
 reference numbers: [bench/README.md](../bench/README.md).

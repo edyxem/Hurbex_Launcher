@@ -1,7 +1,5 @@
 #include "Bench.h"
 
-#include "hurbex/adapters/ProcessStats.h"
-
 #include <algorithm>
 #include <cmath>
 #include <condition_variable>
@@ -21,6 +19,7 @@ constexpr double kBudgetFps = 60.0;
 constexpr double kBudgetRamMiB = 140.0; // 90 MiB aimed + 50 MiB margin (owner decision, 2026-11-24)
 constexpr double kBudgetIdleCpuPercent = 0.1; // the Task Manager shows 0 % below this
 constexpr double kBudgetFirstFrameMs = 1000.0;
+constexpr double kBudgetAsleepMiB = 25.0;
 
 double percentile(std::vector<double> values, double p) {
     if (values.empty()) {
@@ -49,8 +48,8 @@ bool sleepFor(std::stop_token stop, std::chrono::milliseconds duration) {
 
 } // namespace
 
-Bench::Bench(UiDispatcher& dispatcher, Options options, std::function<void()> step, std::function<void()> quit)
-    : dispatcher_(dispatcher), options_(std::move(options)), step_(std::move(step)), quit_(std::move(quit)) {}
+Bench::Bench(UiDispatcher& dispatcher, Options options, Actions actions)
+    : dispatcher_(dispatcher), options_(std::move(options)), actions_(std::move(actions)) {}
 
 Bench::~Bench() = default; // std::jthread asks the timer thread to stop and waits for it
 
@@ -67,7 +66,7 @@ void Bench::start() {
                 return;
             }
             dispatcher_.post([this] {
-                step_();
+                actions_.step();
                 peakMovingWorkingSet_ = std::max(peakMovingWorkingSet_, currentProcessSnapshot().workingSetBytes);
             });
         }
@@ -81,6 +80,15 @@ void Bench::start() {
         }
         dispatcher_.post([this] { beginIdle(); });
         if (!sleepFor(stop, options_.idle)) {
+            return;
+        }
+        dispatcher_.post([this] { beginAsleep(); });
+        if (!sleepFor(stop, options_.asleep)) {
+            return;
+        }
+        dispatcher_.post([this] { beginWaking(); });
+        // Normally finished by the first frame; this is in case the window never comes back.
+        if (!sleepFor(stop, std::chrono::seconds(5))) {
             return;
         }
         dispatcher_.post([this] { finish(); });
@@ -98,6 +106,9 @@ void Bench::onFrame(bool continuing) {
         phase_ = Phase::Idle; // this frame was caused by the bench's own "idle starts" message
     } else if (phase_ == Phase::Idle) {
         ++idleFrames_;
+    } else if (phase_ == Phase::Waking) {
+        wakeMs_ = std::chrono::duration<double, std::milli>(now - wakeStart_).count();
+        finish();
     }
     lastFrame_ = now;
     hasLastFrame_ = true;
@@ -109,11 +120,28 @@ void Bench::beginIdle() {
     idleCpuStart_ = currentProcessSnapshot().cpuSeconds;
 }
 
-void Bench::finish() {
+void Bench::beginAsleep() {
     // Measured BEFORE anything else: this function itself must not count as idle activity.
-    const ProcessSnapshot end = currentProcessSnapshot();
-    const double idleSeconds = std::chrono::duration<double>(SteadyClock::now() - idleStart_).count();
+    idleEnd_ = currentProcessSnapshot();
+    idleSeconds_ = std::chrono::duration<double>(SteadyClock::now() - idleStart_).count();
+    phase_ = Phase::Asleep;
+    actions_.sleep();
+}
+
+void Bench::beginWaking() {
+    asleepEnd_ = currentProcessSnapshot();
+    phase_ = Phase::Waking;
+    wakeStart_ = SteadyClock::now();
+    actions_.wake();
+}
+
+void Bench::finish() {
+    if (phase_ == Phase::Done) {
+        return;
+    }
     phase_ = Phase::Done;
+    const ProcessSnapshot& end = idleEnd_;
+    const double idleSeconds = idleSeconds_;
 
     const double movingSeconds = std::chrono::duration<double>(movingEnd_ - movingStart_).count();
     const int refreshHz = screenRefreshRate();
@@ -177,8 +205,15 @@ void Bench::finish() {
     row("idle_working_set", workingSet, "MiB", "<= 140", verdict(workingSet <= kBudgetRamMiB));
     row("idle_private_bytes", privateMiB, "MiB", "<= 140", verdict(privateMiB <= kBudgetRamMiB));
     row("peak_working_set", static_cast<double>(end.peakWorkingSetBytes) / kMiB, "MiB", "", "");
+    const double asleepWorkingSet = static_cast<double>(asleepEnd_.workingSetBytes) / kMiB;
+    row("asleep_working_set", asleepWorkingSet, "MiB", "<= 25", verdict(asleepWorkingSet <= kBudgetAsleepMiB));
+    row("asleep_private_bytes", static_cast<double>(asleepEnd_.privateBytes) / kMiB, "MiB", "", "");
+    row("asleep_cpu_one_core",
+        (asleepEnd_.cpuSeconds - idleEnd_.cpuSeconds) / static_cast<double>(options_.asleep.count()) * 100.0,
+        "% of one core", "", "");
+    row("wake_first_frame", wakeMs_, "ms", "", "");
     out.close();
-    quit_();
+    actions_.quit();
 }
 
 } // namespace hurbex

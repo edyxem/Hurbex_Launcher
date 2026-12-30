@@ -11,6 +11,14 @@ GameSleepPolicy::Action GameSleepPolicy::gameStarted() {
     return Action::Sleep;
 }
 
+GameSleepPolicy::Action GameSleepPolicy::minimisedByPlayer() {
+    if (!enabled_ || sleeping_ || running_ == 0) {
+        return Action::None;
+    }
+    sleeping_ = true;
+    return Action::Sleep;
+}
+
 GameSleepPolicy::Action GameSleepPolicy::gameEnded() {
     if (running_ > 0) {
         --running_;

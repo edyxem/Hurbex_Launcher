@@ -41,6 +41,15 @@ public:
 			return false;
 		}
 
+		// Hurbex: asleep, only its size is needed (for the layout), not its pixels.
+		if (!IsOpen())
+		{
+			const bool known = stbi_info_from_file((FILE*)file_handle, &texture_width, &texture_height, &num_channels) != 0;
+			file_interface->Close(file_handle);
+			texture_dimensions = {texture_width, texture_height};
+			return known ? GenerateTexture({}, texture_dimensions) : Rml::TextureHandle(0);
+		}
+
 		// Load the file through stb_image
 		// Hurbex: always 4 channels (RGBA). The official backend asked for the file's own count, so a
 		// JPEG (3 channels, the backgrounds behind Home) was drawn as garbage.
@@ -170,6 +179,7 @@ struct BackendData {
 	bool buffer_dimensions_dirty = true;
 	Rml::Vector2i window_dimensions;
 	bool running = true;
+	bool minimized = false; // Hurbex
 
 	// Arguments set during event processing and nulled otherwise.
 	Rml::Context* context = nullptr;
@@ -473,12 +483,45 @@ void Backend::RequestExit()
 void Backend::TrimGraphicsMemory()
 {
 	RMLUI_ASSERT(data);
+	if (!data->device_resources.pd3dDevice)
+		return; // asleep
 	IDXGIDevice3* dxgi_device = nullptr;
 	if (SUCCEEDED(data->device_resources.pd3dDevice->QueryInterface(IID_PPV_ARGS(&dxgi_device))))
 	{
 		dxgi_device->Trim();
 		dxgi_device->Release();
 	}
+}
+
+void Backend::CloseGraphics()
+{
+	RMLUI_ASSERT(data);
+	if (!data->device_resources.pd3dDevice)
+		return;
+	Rml::ReleaseCompiledGeometry();
+	Rml::ReleaseTextures();
+	data->render_interface->Close();
+	CleanupRenderTarget(data->device_resources);
+	// Direct3D frees what was released only once the drawing orders under way are done.
+	data->device_resources.pd3dDeviceContext->ClearState();
+	data->device_resources.pd3dDeviceContext->Flush();
+	CleanupDeviceD3D(data->device_resources);
+}
+
+bool Backend::OpenGraphics()
+{
+	RMLUI_ASSERT(data);
+	if (data->device_resources.pd3dDevice)
+		return true;
+	if (!CreateDeviceD3D(data->window_handle, data->device_resources))
+	{
+		CleanupDeviceD3D(data->device_resources);
+		return false;
+	}
+	data->render_interface->Open(data->device_resources.pd3dDevice);
+	Rml::ReleaseTextures();              // the stand-ins given while closed
+	data->buffer_dimensions_dirty = true; // the new picture of the window takes its size
+	return true;
 }
 
 void Backend::BeginFrame()
@@ -570,6 +613,15 @@ static LRESULT CALLBACK WindowProcedureHandler(HWND window_handle, UINT message,
 	}
 	case WM_SIZE:
 	{
+		// Hurbex: minimized, the page keeps its layout (made for nothing at 1 x 1, then again when
+		// shown). At the same size nothing else would tell the main loop: a message does, both ways.
+		if (data->minimized != (w_param == SIZE_MINIMIZED))
+		{
+			data->minimized = !data->minimized;
+			PostMessageW(window_handle, WM_NULL, 0, 0);
+		}
+		if (data->minimized)
+			return 0;
 		const int width = LOWORD(l_param);
 		const int height = HIWORD(l_param);
 		data->window_dimensions = Rml::Math::Max(Rml::Vector2i{1, 1}, {width, height});

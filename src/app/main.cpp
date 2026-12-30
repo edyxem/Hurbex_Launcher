@@ -2176,10 +2176,15 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
             },
         .openGame = [&screens](const hurbex::GameId& id) { screens.openGame(id); },
     });
-    sessionScreen.setOnLaunchDone([&windowSleep, &sounds, stopGamepads] {
-        sounds.play("launch/sleep.ogg");
+    hurbex::Alarm settleAlarm(dispatcher, [&windowSleep] { windowSleep.settle(); }, true);
+    const auto fallAsleep = [&windowSleep, &settleAlarm, stopGamepads] {
         stopGamepads(); // the game has the controllers alone
         windowSleep.sleep();
+        settleAlarm.set(hurbex::Clock::now() + std::chrono::seconds(10));
+    };
+    sessionScreen.setOnLaunchDone([&sounds, fallAsleep] {
+        sounds.play("launch/sleep.ogg");
+        fallAsleep();
     });
     std::jthread launchTimer; // ends the launching screen; replaced (stopped) at each launch
 
@@ -2271,17 +2276,27 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     if (bench) {
         hurbex::Bench::Options options;
         options.outputDir = argumentValue(arguments, "--bench-out=").value_or((hurbex::paths::dataDir() / "bench").string());
+        if (hasArgument(arguments, "--bench-short")) { // to compare the memory of two versions quickly
+            options.moving = std::chrono::seconds(5);
+            options.idle = std::chrono::seconds(4);
+            options.asleep = std::chrono::seconds(8);
+        }
+        if (const auto seconds = argumentValue(arguments, "--bench-asleep=")) { // does it stay low in a long game?
+            options.asleep = std::chrono::seconds(std::atoi(seconds->c_str()));
+        }
         int direction = 1;
-        benchmark = std::make_unique<hurbex::Bench>(
-            dispatcher, options,
-            [&home, direction]() mutable {
-                const int next = home.selectedIndex() + direction;
-                if (next < 0 || next >= home.gameCount()) {
-                    direction = -direction;
-                }
-                home.moveSelection(direction);
-            },
-            [&running] { running = false; });
+        hurbex::Bench::Actions actions;
+        actions.step = [&home, direction]() mutable {
+            const int next = home.selectedIndex() + direction;
+            if (next < 0 || next >= home.gameCount()) {
+                direction = -direction;
+            }
+            home.moveSelection(direction);
+        };
+        actions.sleep = [&windowSleep] { windowSleep.sleep(); };
+        actions.wake = [&windowSleep] { windowSleep.wake(); };
+        actions.quit = [&running] { running = false; };
+        benchmark = std::make_unique<hurbex::Bench>(dispatcher, options, std::move(actions));
         benchmark->start();
     }
 
@@ -2320,6 +2335,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     motion.applyClasses(*context); // every document is loaded now
     splash.finish(); // Hurbex is ready: the logo fades out above the first screen
     bool wasMinimised = false;
+    int graphicsRefused = 0;
     while (running) {
         // power_save = true : la boucle dort tant qu'il ne se passe rien (0 % CPU).
         running = Backend::ProcessEvents(context, &onKeyDown, true);
@@ -2333,11 +2349,28 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         if (windowSleep.minimised()) {
             // Minimised: keep the data and the animations up to date, but draw nothing
             // (no GPU work). The window shown again sends messages: a frame is drawn then.
+            if (!wasMinimised && sleepPolicy.minimisedByPlayer() == hurbex::GameSleepPolicy::Action::Sleep) {
+                fallAsleep(); // opened by the player during the game, then minimised again
+            }
             wasMinimised = true;
             context->Update();
             frames.frameSkipped(*context);
+            // An animation under way (a waiting wheel) asks for the next step at once, and no screen
+            // refresh slows it down here: 4 steps per second are enough for what nobody sees.
+            if (context->GetNextUpdateDelay() < 0.25) {
+                MsgWaitForMultipleObjects(0, nullptr, FALSE, 250, QS_ALLINPUT);
+            }
             continue;
         }
+        if (!Backend::OpenGraphics()) { // closed during a game (WindowSleep); already open the rest of the time
+            // Refused for a moment (screen mode or driver changing): try again, for 10 s at most.
+            constexpr int kTries = 40;
+            running = running && ++graphicsRefused < kTries;
+            std::this_thread::sleep_for(std::chrono::milliseconds(250));
+            PostMessageW(static_cast<HWND>(frames.window()), WM_USER, 0, 0); // comes back here
+            continue;
+        }
+        graphicsRefused = 0;
         if (wasMinimised) {
             wasMinimised = false;
             trayIcon.hide();

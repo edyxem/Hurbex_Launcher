@@ -33,8 +33,8 @@
         <div class="cover" data-if="cover != ''" data-style-decorator="cover"></div>
         <div class="label">session.playing</div>
         <div class="title name">{{ name }}</div>
-        <div class="muted">session.since <span>{{ started_at }}</span></div>
-        <span class="button ghost" data-event-click="close()">session.back_library</span>
+        <div class="muted"><span class="since">session.since</span><span>{{ started_at }}</span></div>
+        <span class="button ghost to-library" data-event-click="close()">session.back_library</span>
     </div>
 
     <!-- Recap: when the game ends. -->

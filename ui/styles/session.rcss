@@ -28,6 +28,8 @@ body#session-doc {
 .centre.recap { margin-top: -210dp; }
 .centre.recap.quick { margin-top: -330dp; } /* taller with the "closed right away" card */
 .centre .name { font-size: 46dp; margin: 6dp 0 14dp 0; }
+.centre .since { margin-right: 5dp; }
+.centre .to-library { margin-top: 20dp; }
 
 /* The game's cover above its name (5:7, like the cards). */
 .centre .cover {

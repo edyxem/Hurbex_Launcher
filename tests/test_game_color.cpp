@@ -74,6 +74,15 @@ TEST_CASE("Sleep during a game: sleep on the first game, wake after the last") {
     CHECK_FALSE(policy.sleeping());
     CHECK(policy.gameEnded() == Action::Wake); // still brought back at the end
 
+    // Opened during the game, then minimised again: asleep again, once.
+    CHECK(policy.minimisedByPlayer() == Action::None); // no game runs: only minimised
+    CHECK(policy.gameStarted() == Action::Sleep);
+    CHECK(policy.minimisedByPlayer() == Action::None); // asleep already
+    policy.wokenByPlayer();
+    CHECK(policy.minimisedByPlayer() == Action::Sleep);
+    CHECK(policy.sleeping());
+    CHECK(policy.gameEnded() == Action::Wake);
+
     // A launch cancelled in the store does not count: the next game puts Hurbex to sleep again.
     GameSleepPolicy cancelled;
     CHECK(cancelled.gameStarted() == Action::Sleep);
@@ -84,6 +93,7 @@ TEST_CASE("Sleep during a game: sleep on the first game, wake after the last") {
 
     GameSleepPolicy off(false);
     CHECK(off.gameStarted() == Action::None);
+    CHECK(off.minimisedByPlayer() == Action::None);
     CHECK(off.gameEnded() == Action::None);
 }
 

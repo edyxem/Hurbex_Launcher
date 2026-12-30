@@ -40,6 +40,14 @@ public:
 	RenderInterface_DX11(ID3D11Device* p_d3d_device);
 	~RenderInterface_DX11() override;
 
+	// Hurbex: sleep during a game. Close() frees everything that belongs to the graphics device, this
+	// object stays (RmlUi keeps its address); Open() makes it all again on a new device. Closed,
+	// nothing can be drawn, and a picture asked for is only a stand-in of the right size: call
+	// Rml::ReleaseTextures() after Open() to get the real ones.
+	void Open(ID3D11Device* p_d3d_device);
+	void Close();
+	bool IsOpen() const { return m_d3d_device != nullptr; }
+
 	// Set up DirectX 11 state for taking rendering commands from RmlUi.
 	// Hurbex: everything is drawn straight onto this view (the window), without a copy at the end.
 	void BeginFrame(ID3D11RenderTargetView* p_render_target_view);
@@ -250,6 +258,7 @@ private:
 		~RenderLayerStack();
 
 		void SetD3DResources(ID3D11Device* device);
+		void Close(); // Hurbex
 
 		// Push a new layer. All references to previously retrieved layers are invalidated.
 		Rml::LayerHandle PushLayer();

@@ -20,6 +20,8 @@ public:
     void launchAbandoned() { running_ = running_ > 0 ? running_ - 1 : 0; }
     // The player opened Hurbex by hand (taskbar) during the game: it is awake again.
     void wokenByPlayer() { sleeping_ = false; }
+    // ... then minimised it while the game still runs: asleep again.
+    Action minimisedByPlayer();
     // Settings > Game: "sleep during a game".
     void setEnabled(bool enabled) { enabled_ = enabled; }
 

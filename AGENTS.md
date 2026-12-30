@@ -82,6 +82,6 @@ Measured with the benchmark (bench/README.md).
 - Tests: ctest --preset debug
 - Optimized build: cmake --preset release && cmake --build --preset release
 - Installer: powershell -ExecutionPolicy Bypass -File scripts/make_installer.ps1 (Inno Setup 6.3+)
-- Benchmark: powershell -ExecutionPolicy Bypass -File bench/run.ps1 -Preset release (about 45 s, hands off)
+- Benchmark: powershell -ExecutionPolicy Bypass -File bench/run.ps1 -Preset release (about 55 s, hands off)
 - Debug keys: F8 reload styles, F9 frame counter, F11 cycle the animations setting
 Details: docs/development.md.

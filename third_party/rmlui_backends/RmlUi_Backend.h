@@ -55,6 +55,12 @@ void Close();
 // Hurbex: asks the graphics driver for the memory it keeps in reserve (pictures freed since).
 void TrimGraphicsMemory();
 
+// Hurbex: sleep during a game. CloseGraphics() gives back everything the graphics card holds for
+// Hurbex, the window's own picture included; nothing may be drawn until OpenGraphics(), which returns
+// true at once when it is open already, false if Windows refuses for now (try again).
+void CloseGraphics();
+bool OpenGraphics();
+
 // Prepares the render state to accept rendering commands from RmlUi, call before rendering the RmlUi context.
 void BeginFrame();
 // Presents the rendered frame to the screen, call after rendering the RmlUi context.

@@ -1,7 +1,8 @@
 #pragma once
 // The Windows side of "sleep during a game" (policy: hurbex/ui/GameSleep.h).
-// sleep(): minimise the window, free the RmlUi textures and font glyphs (they are made
-//          again on the next frame) and give the unused memory back to Windows.
+// sleep(): minimise the window, close the graphics (Backend::CloseGraphics: pictures, letters,
+//          the window's own picture; the main loop opens them again before the next frame) and
+//          give the unused memory back to Windows.
 // wake():  restore the window and bring it to the front.
 
 namespace hurbex {
@@ -18,6 +19,9 @@ public:
     explicit WindowSleep(void* window) : window_(window) {} // HWND
     void sleep();
     void wake();
+    // Gives the memory taken since back to Windows (the end of the sleep sound, the graphics driver's
+    // last work); nothing if the window is shown.
+    void settle();
     [[nodiscard]] bool minimised() const;
 
 private:

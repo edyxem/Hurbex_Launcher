@@ -1,6 +1,7 @@
 #include "WindowSleep.h"
 
 #include <RmlUi/Core/Core.h>
+#include <RmlUi_Backend.h>
 #include <windows.h>
 // psapi.h after windows.h; K32EmptyWorkingSet is in kernel32 (no extra library).
 #include <psapi.h>
@@ -12,13 +13,19 @@ void WindowSleep::sleep() {
         return;
     }
     ShowWindow(static_cast<HWND>(window_), SW_MINIMIZE);
-    Rml::ReleaseTextures();      // card art, shadows… made again when the window is shown
-    Rml::ReleaseFontResources(); // glyph textures
+    Rml::ReleaseFontResources(); // the drawn letters; before the rest: it lays the page out again
+    Backend::CloseGraphics();    // pictures, and all the graphics card holds for Hurbex
     // Moves the pages Hurbex does not use to the standby list: the game gets the RAM.
     K32EmptyWorkingSet(GetCurrentProcess());
 }
 
-void WindowSleep::wake() { bringToFront(window_); }
+void WindowSleep::settle() {
+    if (minimised()) {
+        K32EmptyWorkingSet(GetCurrentProcess());
+    }
+}
+
+void WindowSleep::wake() { bringToFront(window_); } // the graphics open again with the next frame
 
 bool isInFront(void* /*window*/) {
     const HWND front = GetForegroundWindow();

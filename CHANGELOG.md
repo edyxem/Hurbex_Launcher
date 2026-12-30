@@ -24,10 +24,12 @@ What changes in each version of Hurbex, for players. Format inspired by
 - A hidden game is no longer named anywhere: not in the statistics, the profile or the
   notifications, nor on your friends' side.
 - Hurbex opens faster and takes less memory with a big library; round edges are smooth.
+- During a game, Hurbex gives almost all its memory back to the game, the graphics card's included.
 
 ### Fixed
 - A game no longer gets the pictures of another one with a close name (GTA VI, for example).
 - The recycle bin and the Windows folders are no longer taken for games.
+- The start time shows properly when you open Hurbex during a game.
 
 ## 1.0.3 — 2026-12-25
 
