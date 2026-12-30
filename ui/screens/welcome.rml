@@ -32,11 +32,12 @@
         <div class="label">welcome.step_name</div>
         <div class="title headline">welcome.account_title</div>
         <div class="muted text">account_offer.text</div>
-        <div class="ways">
+        <div class="ways equal">
             <button data-if="account_discord" data-event-click="show_form(); account_start_discord()"><span class="icon i-discord-dark"></span><span>account_offer.discord</span></button>
-            <button data-event-click="account_go_step('signup'); show_form()"><span class="icon i-mail-dark"></span><span>account.signup</span></button>
-            <span class="button ghost" data-event-click="account_go_step('signin'); show_form()"><span>account.signin</span></span>
+            <button data-event-click="account_go_step('signup'); show_form()"><span class="icon i-mail-dark"></span><span data-if="account_discord">account_offer.email</span><span data-if="!account_discord">account.signup</span></button>
+            <span class="button ghost" data-if="!account_discord" data-event-click="account_go_step('signin'); show_form()"><span>account.signin</span></span>
         </div>
+        <div class="have-one" data-if="account_discord"><span>welcome.have_account</span><span class="link" data-event-click="account_go_step('signin'); show_form()">account.signin</span></div>
         <div class="foot">
             <span data-event-click="back()">welcome.back</span>
             <span data-event-click="later()">account_offer.later</span>

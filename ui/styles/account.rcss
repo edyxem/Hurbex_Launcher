@@ -4,11 +4,17 @@
 .account-title { font-family: Oxanium; font-size: 22dp; font-weight: 600; margin-bottom: 6dp; }
 .account .address { margin-top: 6dp; font-weight: 600; }
 .account .field { margin: 18dp 0 6dp 0; font-size: 13dp; color: #a3a3a3; }
-.account input.text { display: block; width: 420dp; font-size: 16dp; }
+.account input.text { display: block; box-sizing: border-box; width: 420dp; font-size: 16dp; }
 .account input.code { width: 200dp; font-family: Oxanium; font-size: 20dp; }
 .account-error { margin-top: 14dp; color: #ff6b6b; }
 .account-notice { margin-top: 14dp; color: #f2f2f2; }
 .account-actions { margin: 20dp 0 14dp 0; }
+/* The main button, as wide as the boxes above it; under it, quiet links on its two sides. */
+.account-actions.wide { width: 420dp; margin-bottom: 6dp; }
+.account-actions.wide button { display: block; box-sizing: border-box; width: 100%; height: 46dp; line-height: 46dp; padding: 0; margin: 0; border-radius: 23dp; text-align: center; font-size: 15dp; }
+.account-links { display: flex; justify-content: space-between; width: 444dp; margin: 0 -12dp; } /* the text under the edges of the button */
+.account-links span { padding: 8dp 12dp; border-radius: 16dp; font-size: 14dp; color: #a3a3a3; cursor: pointer; }
+.account-links span:hover { color: #f2f2f2; background-color: #ffffff14; }
 .account button.busy { opacity: 0.6; }
 
 /* Signed in (Settings): the Hurbex name, changed in place. */
@@ -20,8 +26,8 @@
 
 /* Discord, above the e-mail: a button as wide as the boxes, then "or with an e-mail". */
 .with-discord { margin-top: 18dp; width: 420dp; }
-.with-discord button { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; height: 46dp; padding: 0; border-radius: 23dp; }
-.with-discord button .icon { width: 20dp; height: 20dp; margin: 0 10dp 0 0; }
+.with-discord .button { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; height: 46dp; padding: 0; border-radius: 23dp; margin: 0; font-size: 15dp; }
+.with-discord .button .icon { width: 20dp; height: 20dp; margin: 0 10dp 0 0; }
 .with-discord .or { display: flex; align-items: center; gap: 12dp; margin-top: 18dp; font-size: 13dp; color: #a3a3a3; }
 .with-discord .or .line { flex: 1; height: 1dp; background-color: #ffffff1f; }
 

@@ -14,7 +14,7 @@
 namespace hurbex {
 namespace {
 
-void setRound(GroupPersonVM& p, FriendsKit::Round round) {
+template <typename VM> void setRound(VM& p, FriendsKit::Round round) {
     p.ini = std::move(round.ini);
     p.tone = std::move(round.tone);
     p.photo = std::move(round.photo);
@@ -74,6 +74,9 @@ bool GroupsViewModel::bind(Rml::Context& context) {
     if (auto s = ctor.RegisterStruct<GroupLineVM>()) {
         s.RegisterMember("kind", &GroupLineVM::kind);
         s.RegisterMember("who", &GroupLineVM::who);
+        s.RegisterMember("ini", &GroupLineVM::ini);
+        s.RegisterMember("tone", &GroupLineVM::tone);
+        s.RegisterMember("photo", &GroupLineVM::photo);
         s.RegisterMember("text", &GroupLineVM::text);
         s.RegisterMember("game", &GroupLineVM::game);
         s.RegisterMember("art", &GroupLineVM::art);
@@ -550,6 +553,7 @@ void GroupsViewModel::refreshLines(const FriendGroup& g, TimePoint now) {
                                                 {{"name", firstName(m.fromName)}});
         } else if (!line.mine && (time || before->from != m.from || !before->inviteGame.empty())) {
             line.who = firstName(m.fromName);
+            setRound(line, kit_.roundOf(m.from, m.fromName, true));
         }
         lines_.push_back(std::move(line));
         before = &m;

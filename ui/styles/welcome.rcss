@@ -52,6 +52,8 @@ input.text {
     font-size: 18dp;
     color: #f2f2f2;
 }
+/* A name: as wide as the photo and the buttons around it. */
+.panel > input.text { width: 640dp; max-width: 640dp; }
 input.text:focus { border-color: #f2f2f2; }
 input.text:placeholder-shown { color: #8a8a8a; }
 .box {
@@ -61,7 +63,8 @@ input.text:placeholder-shown { color: #8a8a8a; }
     border-radius: 14dp;
     background-color: #00000088;
 }
-.actions { margin-top: 30dp; }
+.actions { display: flex; margin-top: 30dp; }
+.actions button, .actions .button { height: 48dp; line-height: 48dp; padding: 0 24dp; border-radius: 24dp; font-size: 15dp; }
 /* Step 3: the games folders chosen in the Windows "Choose a folder" window, one per line. */
 .chosen { display: block; margin: 12dp 0 0 0; }
 .chosen .icon { margin-right: 10dp; }
@@ -107,7 +110,13 @@ input.text:placeholder-shown { color: #8a8a8a; }
 .ways { display: flex; gap: 10dp; }
 .ways button, .ways .button { display: flex; align-items: center; height: 48dp; padding: 0 24dp; border-radius: 24dp; font-size: 15dp; }
 .ways .icon { margin: 0 10dp 0 0; }
-.foot { display: flex; justify-content: space-between; margin-top: 34dp; padding-top: 14dp; border-top: 1dp #ffffff1f; }
+/* The first page: two ways of the same size, as wide together as the line under them. */
+.ways.equal button, .ways.equal .button { flex: 1; justify-content: center; box-sizing: border-box; height: 56dp; margin: 0; border-radius: 28dp; font-size: 16dp; }
+.ways.equal .icon { width: 20dp; height: 20dp; }
+.have-one { display: flex; align-items: center; justify-content: center; margin-top: 18dp; font-size: 14dp; color: #a3a3a3; }
+.have-one .link { padding: 6dp 10dp; border-radius: 14dp; font-weight: 600; color: #f2f2f2; cursor: pointer; }
+.have-one .link:hover { background-color: #ffffff14; }
+.foot { display: flex; justify-content: space-between; margin-top: 28dp; padding-top: 14dp; border-top: 1dp #ffffff1f; }
 .foot span { padding: 8dp 14dp; border-radius: 16dp; font-size: 14dp; color: #a3a3a3; cursor: pointer; }
 .foot span:first-child { margin-left: -14dp; }
 .foot span:last-child { margin-right: -14dp; }
@@ -120,5 +129,6 @@ input.text:placeholder-shown { color: #8a8a8a; }
 .account .small { margin: 8dp 0 0 0; }
 .account input.text { width: 480dp; font-size: 17dp; }
 .account input.code { width: 240dp; }
-.with-discord { width: 480dp; }
+.with-discord, .account-actions.wide { width: 480dp; }
+.account-links { width: 504dp; }
 .panel button.busy { opacity: 0.6; }

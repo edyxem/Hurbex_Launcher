@@ -226,6 +226,7 @@
     color: #a3a3a3;
 }
 #friends-rail .fr { position: relative; width: 46dp; height: 46dp; margin-bottom: 16dp; flex-shrink: 0; cursor: pointer; }
+#friends-rail .av.away { opacity: 0.45; }
 #friends-rail .av {
     position: absolute;
     top: 0; left: 0;

@@ -35,6 +35,7 @@ struct GroupSlotVM {
 struct GroupLineVM {
     Rml::String kind; // "time", "text", "invite"
     Rml::String who;  // the author, above their first message in a row
+    Rml::String ini, tone, photo = "none"; // and their round picture
     Rml::String text, game, art, result;
     bool mine = false, waiting = false;
     bool missing = false; // an invitation to a game that is not on this PC: no "Join"

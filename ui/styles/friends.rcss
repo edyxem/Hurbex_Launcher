@@ -210,6 +210,7 @@ input.box {
 }
 .acts { display: flex; gap: 4dp; margin-top: auto; }
 .acts .bt { padding: 0 9dp; font-size: 12.5dp; } /* the three fit in the narrowest card (270 dp) */
+.live .acts .bt { flex: 1 1 auto; justify-content: center; } /* together as wide as the card */
 
 .fc {
     display: flex;
@@ -226,6 +227,7 @@ input.box {
 
 /* ---------- Groups: a square picture, so that they are not taken for a friend ---------- */
 .gc { box-sizing: border-box; position: relative; border: 1dp transparent; }
+.av.away { opacity: 0.45; } /* the photo of a friend who is offline */
 .av.square { border-radius: 14dp; }
 .av.new { background-color: #2a2a2a; }
 .av.new .icon { display: block; width: 16dp; height: 16dp; margin: 14dp; opacity: 0.8; }
@@ -358,7 +360,7 @@ body#friend-doc, body#group-doc { background-color: transparent; z-index: 18; }
 .ln.col { flex-direction: column; align-items: flex-start; }
 .ln.col.mine { align-items: flex-end; }
 .ln.col.mid { align-items: center; }
-.author { font-weight: 600; font-size: 12dp; color: #a3a3a3; margin: 4dp 0 4dp 14dp; }
+.author { display: flex; align-items: center; gap: 8dp; font-weight: 600; font-size: 12dp; color: #a3a3a3; margin: 6dp 0 6dp 2dp; }
 .time { font-family: Oxanium; font-size: 11dp; letter-spacing: 0.9dp; color: #a3a3a3; margin: 10dp 0 2dp 0; }
 /* 330 dp with its padding: 82 % of the panel. In dp and never shrunk: with a percentage, RmlUi
    made the bubbles one letter wide. */

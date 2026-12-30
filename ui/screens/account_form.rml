@@ -15,7 +15,7 @@
         <div class="muted" data-if="account_step == 'discord'">account.discord_help</div>
         <!-- With Discord (F-PL-05): only where the online project offers it. -->
         <div class="with-discord" data-if="account_discord && (account_step == 'signin' || account_step == 'signup')">
-            <button data-event-click="account_start_discord()"><span class="icon i-discord-dark"></span><span>account.with_discord</span></button>
+            <span class="button ghost" data-event-click="account_start_discord()"><span class="icon i-discord"></span><span>account.with_discord</span></span>
             <div class="or"><span class="line"></span><span class="word">account.or_email</span><span class="line"></span></div>
         </div>
         <div class="row account-actions" data-if="account_step == 'discord'">
@@ -44,7 +44,7 @@
         <div class="account-error" data-if="account_error != ''">{{ account_error }}</div>
         <div class="account-notice" data-if="account_notice != ''">{{ account_notice }}</div>
 
-        <div class="row account-actions" data-if="account_step != 'discord'">
+        <div class="account-actions wide" data-if="account_step != 'discord'">
             <button data-class-busy="account_busy" data-event-click="account_submit()">
                 <span data-if="account_busy">account.working</span>
                 <span data-if="!account_busy && account_step == 'signin'">account.signin</span>
@@ -53,13 +53,16 @@
                 <span data-if="!account_busy && account_step == 'forgot'">account.send_code</span>
                 <span data-if="!account_busy && account_step == 'reset'">account.save_password</span>
             </button>
-            <span class="button ghost" data-if="account_step == 'signin'" data-event-click="account_go_step('forgot')">account.forgot</span>
-            <span class="button ghost" data-if="account_step == 'code' || account_step == 'reset'" data-event-click="account_resend()">account.resend</span>
-            <span class="button ghost" data-if="account_step == 'forgot' || account_step == 'code' || account_step == 'reset'" data-event-click="account_go_step('signin')">account.back</span>
+        </div>
+        <!-- One main button as wide as the boxes; the other ways are quiet links under it. -->
+        <div class="account-links" data-if="account_step != 'discord'">
+            <span data-if="account_step == 'signin'" data-event-click="account_go_step('signup')">account.to_signup</span>
+            <span data-if="account_step == 'signin'" data-event-click="account_go_step('forgot')">account.forgot</span>
+            <span data-if="account_step == 'signup'" data-event-click="account_go_step('signin')">account.to_signin</span>
+            <span data-if="account_step == 'forgot' || account_step == 'code' || account_step == 'reset'" data-event-click="account_go_step('signin')">account.back</span>
+            <span data-if="account_step == 'code' || account_step == 'reset'" data-event-click="account_resend()">account.resend</span>
         </div>
         <div class="muted small" data-if="account_step == 'code'">account.code_missing</div>
-        <span class="button ghost" data-if="account_step == 'signin'" data-event-click="account_go_step('signup')">account.to_signup</span>
-        <span class="button ghost" data-if="account_step == 'signup'" data-event-click="account_go_step('signin')">account.to_signin</span>
     </div>
 </body>
 </template>

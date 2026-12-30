@@ -89,7 +89,7 @@
             <div class="panel">
                 <div class="lab">{{ members_label }}</div>
                 <div class="who-row" data-for="m : members">
-                    <div class="av tiny" data-style-background-color="m.tone" data-style-decorator="m.photo">{{ m.ini }}</div>
+                    <div class="av tiny" data-style-background-color="m.tone" data-class-away="!m.online && m.photo != 'none'" data-style-decorator="m.photo">{{ m.ini }}</div>
                     <div class="tx"><div class="gn">{{ m.name }}</div><div class="sub">{{ m.sub }}</div></div>
                 </div>
                 <input type="text" class="box find" maxlength="20" data-if="can_add && can_search" data-attr-placeholder="search_placeholder"
@@ -107,7 +107,7 @@
             <div class="note centre" data-if="lines.size == 0">friends.no_message</div>
             <div class="ln col" data-for="m : lines" data-class-mine="m.mine" data-class-mid="m.kind == 'time'">
                 <div class="time" data-if="m.kind == 'time'">{{ m.text }}</div>
-                <div class="author" data-if="m.who != ''">{{ m.who }}</div>
+                <div class="author" data-if="m.who != ''"><div class="av tiny" data-style-background-color="m.tone" data-style-decorator="m.photo">{{ m.ini }}</div><span>{{ m.who }}</span></div>
                 <div class="msg" data-if="m.kind == 'text'">{{ m.text }}</div>
                 <div class="inv" data-if="m.kind == 'invite'">
                     <div class="cv big" data-style-decorator="m.art"></div>
