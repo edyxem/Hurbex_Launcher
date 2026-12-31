@@ -43,8 +43,8 @@ input.text {
     width: 480dp;
     box-sizing: border-box;
     height: 52dp;
-    line-height: 50dp;
-    padding: 0 18dp;
+    line-height: 24dp; /* also the height of the text cursor: never the height of the field */
+    padding: 13dp 18dp;
     margin-bottom: 4dp;
     border-radius: 16dp;
     background-color: #000000aa;

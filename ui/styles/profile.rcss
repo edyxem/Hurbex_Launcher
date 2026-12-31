@@ -107,7 +107,7 @@
     position: absolute;
     top: 0; right: 0; bottom: 0; left: 0;
     border-radius: 17dp;
-    decorator: vertical-gradient(#00000000 #000000c0);
+    decorator: linear-gradient(180deg, #00000000 45%, #000000a0 75%, #000000f0 100%);
 }
 #showcase .gloss {
     position: absolute;
@@ -117,12 +117,12 @@
 }
 #showcase .card-name {
     position: absolute;
-    left: 16dp; right: 16dp; bottom: 38dp;
+    left: 16dp; right: 16dp; bottom: 42dp;
     font-family: Anybody;
     font-weight: 800;
     font-size: 20dp;
 }
-#showcase .card-caption { position: absolute; left: 16dp; bottom: 14dp; font-size: 10dp; }
+#showcase .card-caption { position: absolute; left: 16dp; bottom: 16dp; font-size: 11dp; color: #f2f2f2; }
 .activity { padding: 12dp 0; border-bottom: 1dp #161616; }
 
 #badges { display: flex; flex-wrap: wrap; margin: 14dp 0 16dp 0; }

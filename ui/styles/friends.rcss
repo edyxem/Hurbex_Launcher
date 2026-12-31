@@ -37,22 +37,22 @@
 input.box {
     display: block;
     flex: 1;
-    height: 44dp;
-    line-height: 44dp;
-    padding: 0 18dp;
+    height: 20dp;
+    line-height: 20dp; /* also the height of the text cursor: the padding makes the field taller */
+    padding: 12dp 18dp;
     border-radius: 22dp;
     background-color: #161616;
     color: #f2f2f2;
     font-size: 14dp;
 }
-#add-form input.box { border: 1dp #a3a3a3; height: 42dp; line-height: 42dp; }
+#add-form input.box { border: 1dp #a3a3a3; padding: 11dp 18dp; }
 
 /* ---------- Signed out, no name yet, or no connection ---------- */
 .sec.link { max-width: 640dp; box-sizing: border-box; margin-bottom: 28dp; }
 .sec.link .head { margin-bottom: 8dp; }
 .sec.link .acts { margin-top: 18dp; align-items: center; gap: 10dp; }
 .sec.link .acts .bt { padding: 0 20dp; font-size: 14dp; flex-shrink: 0; }
-.sec.link input.box.find { width: auto; flex: 1; height: 44dp; line-height: 42dp; border-radius: 22dp; margin-bottom: 0; }
+.sec.link input.box.find { width: auto; flex: 1; height: 44dp; padding: 11dp 18dp; border-radius: 22dp; margin-bottom: 0; }
 .sec.link .share { margin-top: 18dp; }
 
 /* ---------- The two columns ---------- */
@@ -233,8 +233,8 @@ input.box {
 .av.square { border-radius: 14dp; }
 .av.new { background-color: #2a2a2a; }
 .av.new .icon { display: block; width: 16dp; height: 16dp; margin: 14dp; opacity: 0.8; }
-input.box.wide { width: 366dp; margin-bottom: 14dp; border: 1dp #a3a3a3; height: 42dp; line-height: 42dp; }
-input.box.find { width: 100%; margin-bottom: 12dp; box-sizing: border-box; border: 1dp #ffffff2e; height: 40dp; line-height: 38dp; border-radius: 20dp; }
+input.box.wide { width: 366dp; margin-bottom: 14dp; border: 1dp #a3a3a3; padding: 11dp 18dp; }
+input.box.find { width: 100%; margin-bottom: 12dp; box-sizing: border-box; border: 1dp #ffffff2e; height: 40dp; padding: 9dp 18dp; border-radius: 20dp; }
 .row.picked { margin-top: 10dp; }
 .note.after { margin-top: 8dp; }
 .row.picked .icon { width: 9dp; height: 9dp; margin: 0 0 0 8dp; }
@@ -399,7 +399,7 @@ body#friend-doc, body#group-doc { background-color: transparent; z-index: 18; }
 .inv .lacking { margin-top: 6dp; line-height: 1.4; color: #d0d0d0; }
 .sb { height: 34dp; border-radius: 17dp; }
 #write { display: flex; align-items: center; gap: 8dp; padding: 12dp; border-top: 1dp #161616; }
-#write input.box { height: 46dp; line-height: 46dp; border-radius: 23dp; }
+#write input.box { padding: 13dp 18dp; border-radius: 23dp; }
 .sendb { width: 46dp; height: 46dp; flex-shrink: 0; border-radius: 23dp; background-color: #f2f2f2; cursor: pointer; transition: transform 0.2s back-out; }
 .sendb .icon { display: block; width: 18dp; height: 18dp; margin: 14dp; }
 .sendb:active { transform: scale(0.9); }

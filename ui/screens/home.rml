@@ -126,7 +126,7 @@
                         <span class="icon alone i-carousel" data-if="view_mode != 'carousel'"></span><span class="icon alone i-carousel-dark" data-if="view_mode == 'carousel'"></span></span>
                     <span class="view" data-class-on="view_mode == 'grid'" data-event-click="set_view('grid')">
                         <span class="icon alone i-grid" data-if="view_mode != 'grid'"></span><span class="icon alone i-grid-dark" data-if="view_mode == 'grid'"></span></span>
-                    <span class="view" data-class-on="view_mode == 'shelf'" data-event-click="set_view('shelf')">
+                    <span class="view" data-if="shelf_on" data-class-on="view_mode == 'shelf'" data-event-click="set_view('shelf')">
                         <span class="icon alone i-shelf" data-if="view_mode != 'shelf'"></span><span class="icon alone i-shelf-dark" data-if="view_mode == 'shelf'"></span></span>
                 </div>
                 <div class="pill dice" data-class-rolling="rolling" data-event-click="roll()"><span class="icon i-dice"></span><span class="label">home.dice</span></div>

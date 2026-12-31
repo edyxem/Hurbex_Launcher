@@ -175,6 +175,8 @@ bool HomeViewModel::bind(Rml::Context& context) {
     ctor.Bind("selected", &selected_);
     ctor.Bind("current", &current_);
     ctor.Bind("view_mode", &viewKey_);
+    shelfOn_ = kShelfView;
+    ctor.Bind("shelf_on", &shelfOn_);
     ctor.Bind("shelf_first", &shelfFirst_);
     ctor.Bind("shelf_count", &shelfCount_);
     ctor.Bind("shelf_width", &shelfWidth_);

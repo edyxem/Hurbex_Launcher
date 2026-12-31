@@ -66,6 +66,8 @@
 #legend { text-align: right; font-size: 12dp; }
 #legend .cell { display: inline-block; width: 12dp; height: 12dp; margin: 0 2dp; vertical-align: middle; }
 #legend span { vertical-align: middle; }
+#legend .word { margin: 0 6dp; }
+#legend .word.last { margin-right: 0; }
 
 /* Week and month: Monday to Sunday, the day on the left and its playtime on the right. */
 #month-grid { margin-bottom: 14dp; }

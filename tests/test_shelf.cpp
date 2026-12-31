@@ -6,11 +6,11 @@
 
 using namespace hurbex;
 
-TEST_CASE("Shelf: the V key goes round the three views, an unknown one is the carousel") {
+TEST_CASE("Shelf: the V key goes round the views, an unknown one is the carousel") {
     CHECK(nextHomeView("carousel") == "grid");
-    CHECK(nextHomeView("grid") == "shelf");
-    CHECK(nextHomeView("shelf") == "carousel");
-    CHECK(homeViewFrom("shelf") == "shelf");
+    CHECK(nextHomeView("grid") == (kShelfView ? "shelf" : "carousel")); // switched off: skipped
+    CHECK(homeViewFrom("grid") == "grid");
+    CHECK(homeViewFrom("shelf") == (kShelfView ? "shelf" : "carousel")); // chosen before it was off
     CHECK(homeViewFrom("") == "carousel");
     CHECK(homeViewFrom("hologram") == "carousel");
 }

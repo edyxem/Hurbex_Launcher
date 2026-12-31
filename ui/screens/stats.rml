@@ -56,8 +56,8 @@
                     </div>
                 </div>
                 <div id="legend" class="muted">
-                    <span>stats.less</span><span class="cell"></span><span class="cell l1"></span><span class="cell l2"></span>
-                    <span class="cell l3"></span><span class="cell l4"></span><span>stats.more</span>
+                    <span class="word">stats.less</span><span class="cell"></span><span class="cell l1"></span><span class="cell l2"></span>
+                    <span class="cell l3"></span><span class="cell l4"></span><span class="word last">stats.more</span>
                 </div>
             </div>
 

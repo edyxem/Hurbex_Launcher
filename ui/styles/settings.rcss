@@ -31,6 +31,7 @@
 .grow { flex: 1; }
 .path { font-family: Oxanium; font-size: 13dp; }
 .add { margin: 10dp 0 18dp 0; }
+.add .button:first-child { margin-left: 0; } /* under the other lines */
 input.text {
     padding: 9dp 12dp;
     border-radius: 12dp;

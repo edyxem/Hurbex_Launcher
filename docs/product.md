@@ -111,7 +111,7 @@ The Version column says when a requirement arrives.
 | ID | Requirement | Version |
 |---|---|---|
 | F-BI-01 | 3D glass carousel and grid views, switched with V | v1 |
-| F-BI-02 | Shelf view: the games side by side by their spines, like game cases, the chosen one shows its cover; V goes from the carousel to the grid then the shelf, and the choice is remembered | v1.1 |
+| F-BI-02 | Shelf view: the games side by side by their spines, like game cases, the chosen one shows its cover; V goes from the carousel to the grid then the shelf, and the choice is remembered. **Switched off since 2026-12-31** (`kShelfView` in `Shelf.h`): carousel and grid only | off |
 | F-BI-03 | Sorts: recent, most played, A → Z with letter jump, "My layout" | v1 |
 | F-BI-04 | Filters: All, Favorites, personal collections (created with +), Hidden when there are some | v1 |
 | F-BI-05 | Summary of the chosen game: name, genres, store, 3-line description, hours, sessions, last time, last FPS, "Where I was" | v1 |

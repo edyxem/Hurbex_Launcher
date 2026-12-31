@@ -12,10 +12,14 @@
 
 namespace hurbex {
 
-// The three ways to show the games on Home, as they are kept in the settings. Anything else (an
-// older or a newer Hurbex wrote it) is the carousel.
+// The switch of the Shelf view. Off since 2026-12-31, at the owner's request: no button, V skips it, a
+// player who had chosen it gets the carousel. All its code stays; true brings it back.
+inline constexpr bool kShelfView = false;
+
+// The ways to show the games on Home, as they are kept in the settings. Anything else (an older or
+// a newer Hurbex wrote it, or a view switched off) is the carousel.
 [[nodiscard]] std::string homeViewFrom(std::string_view saved);
-// The V key: carousel, grid, shelf, then the carousel again.
+// The V key: carousel, grid, shelf when it is on, then the carousel again.
 [[nodiscard]] std::string nextHomeView(std::string_view view);
 
 inline constexpr float kBookStep = 52.0F;    // from one spine to the next (46 wide, 6 between two)

@@ -26,8 +26,8 @@ The results go to `bench/results/<date>_<time>.csv` (one line per metric with it
 budget and `pass` = yes / NO). This folder is not committed.
 
 To compare the memory of two versions quickly: `--bench-short` (phases of a few seconds) and
-`--bench-asleep=<seconds>` (a longer sleep: does the memory stay low?). `--view=grid` or
-`--view=shelf` measures another view of Home than the carousel.
+`--bench-asleep=<seconds>` (a longer sleep: does the memory stay low?). `--view=grid`
+measures the grid of Home instead of the carousel (`--view=shelf` too, once that view is switched on).
 
 ## What is measured (src/app/Bench.cpp)
 

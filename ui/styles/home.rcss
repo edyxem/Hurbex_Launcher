@@ -322,15 +322,16 @@
 #toolbar .opt.remove.confirm { color: #ffb4a8; padding: 0 12dp; }
 #toolbar .sep { width: 1dp; height: 20dp; margin: 0 4dp; background-color: #262626; }
 #toolbar .field, #toolbar .find input {
-    height: 38dp;
-    line-height: 38dp;
+    height: 18dp;
+    line-height: 18dp; /* also the height of the text cursor: the padding makes the field taller */
+    padding: 10dp 0;
     font-size: 13dp;
     color: #f2f2f2;
     cursor: text;
 }
 #toolbar .field {
     width: 120dp;
-    padding: 0 14dp;
+    padding: 10dp 14dp;
     border-radius: 19dp;
     background-color: #161616;
     border: 1dp #a3a3a3;

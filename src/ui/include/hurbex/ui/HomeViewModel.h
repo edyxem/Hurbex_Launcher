@@ -294,6 +294,7 @@ private:
     Rml::String viewKey_ = "carousel"; // V: carousel, grid, shelf (Shelf.h)
     std::function<void(const std::string&)> saveView_;
     // The shelf: the games standing on it, and where its left edge is (it is centred).
+    bool shelfOn_ = false; // kShelfView: is its button shown?
     int shelfRoom_ = 0, shelfFirst_ = 0, shelfCount_ = 0;
     int shelfOpenAt_ = -1, shelfClosing_ = -1; // the case that shows its cover, and the one left just before
     std::string shelfOpen_;                     // the game of shelfOpenAt_

@@ -133,3 +133,76 @@ TEST_CASE("Smooth edges: the join of a round shape has no notch") {
     CHECK(coverage(smooth, 50, 29) == Catch::Approx(coverage(smooth, 50, 31)).margin(0.02));
     CHECK(coverage(smooth, 50, 30) == Catch::Approx(0.5F).margin(0.05));
 }
+
+TEST_CASE("Smooth edges: no line from the middle to the join, wherever the shape stands") {
+    // Seen on "Finished on 31/12/2026": the two ends of the outline, a hair apart, fell on each side
+    // of a rounding, so the seam inside the button was drawn as an edge.
+    const int parts = 32;
+    for (int step = 0; step <= 256; ++step) {
+        const float at = 30 + static_cast<float>(step) / 256.0F;
+        for (const float hair : {-4e-6F, 4e-6F}) {
+            Shape s;
+            s.v.push_back({at, at, 9, 0, 0});
+            for (int k = 0; k <= parts; ++k) {
+                const float a = 2 * std::numbers::pi_v<float> * static_cast<float>(k % parts) / static_cast<float>(parts);
+                const float off = k == parts ? hair : 0.0F;
+                s.v.push_back({at + 20 * std::cos(a) + off, at + 20 * std::sin(a) + off, 9, 0, 0});
+            }
+            for (int k = 1; k <= parts; ++k) {
+                s.i.insert(s.i.end(), {0, k, k + 1});
+            }
+            const auto smooth = smoothEdges(s.v, s.i);
+            INFO("centre at " << at);
+            REQUIRE(smooth.indices.size() == s.i.size() + 6U * parts); // two triangles per side of the outline
+        }
+    }
+}
+
+TEST_CASE("Smooth edges: a border and a background of another colour melt into each other over one pixel") {
+    // A thin border looked dotted in the round corners: only its outside was smoothed.
+    constexpr std::uint32_t kBackground = 0xff101010U;
+    constexpr std::uint32_t kBorder = 0xffa0a0a0U;
+    for (const bool borderFirst : {false, true}) {
+        const auto inside = ring(30, 0, 19, borderFirst ? kBorder : kBackground, 64);
+        const auto around = ring(30, 19, 20, borderFirst ? kBackground : kBorder, 64);
+        Shape s = inside;
+        const int first = static_cast<int>(s.v.size());
+        s.v.insert(s.v.end(), around.v.begin(), around.v.end());
+        for (const int i : around.i) {
+            s.i.push_back(first + i);
+        }
+        const auto smooth = smoothEdges(s.v, s.i);
+        // How much of the colour around there is at this distance of the middle, and how many times
+        // the place is painted (a see-through colour painted twice would show).
+        const auto look = [&](float distance, float angle) {
+            const float x = 30 + distance * std::cos(angle);
+            const float y = 30 + distance * std::sin(angle);
+            std::pair<float, int> seen{0.0F, 0};
+            for (std::size_t t = 0; t < smooth.indices.size(); t += 3) {
+                const auto& a = smooth.vertices[static_cast<std::size_t>(smooth.indices[t])];
+                const auto& b = smooth.vertices[static_cast<std::size_t>(smooth.indices[t + 1])];
+                const auto& c = smooth.vertices[static_cast<std::size_t>(smooth.indices[t + 2])];
+                const float area = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+                if (std::abs(area) < 1e-4F) {
+                    continue;
+                }
+                const float wb = ((x - a.x) * (c.y - a.y) - (y - a.y) * (c.x - a.x)) / area;
+                const float wc = ((b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x)) / area;
+                if (const float wa = 1 - wb - wc; wa > 0 && wb > 0 && wc > 0) {
+                    const auto on = [&](const EdgeVertex& v) { return v.colour == around.v[0].colour ? 1.0F : 0.0F; };
+                    seen.first += wa * on(a) + wb * on(b) + wc * on(c);
+                    ++seen.second;
+                }
+            }
+            return seen;
+        };
+        for (const float angle : {0.13F, 0.81F, 2.37F, 4.02F}) {
+            CHECK(look(18.3F, angle).first == Catch::Approx(0.0F).margin(0.05));
+            CHECK(look(19.0F, angle).first == Catch::Approx(0.5F).margin(0.06));
+            CHECK(look(19.45F, angle).first == Catch::Approx(0.95F).margin(0.06));
+            for (const float distance : {17.0F, 18.3F, 18.8F, 19.2F, 19.45F}) {
+                CHECK(look(distance, angle).second == 1);
+            }
+        }
+    }
+}

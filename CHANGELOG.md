@@ -19,8 +19,7 @@ What changes in each version of Hurbex, for players. Format inspired by
   games you have in common. Private as long as you change nothing.
 - A game can be hidden from your friends only: right-click > Hide from my friends. You keep it in
   your library.
-- The Shelf view: your games side by side by their spines, like game cases (V key). The view you
-  choose is remembered.
+- The view of Home you choose (carousel or grid, V key) is remembered.
 - Your player page on hurbex.games, if you turn it on: your username, and what you made public, for
   the people who have the link (Settings > Account).
 - Remove a friend or block a player: they are not told.

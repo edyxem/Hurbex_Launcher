@@ -108,6 +108,7 @@
 
 textarea.note, input.text {
     display: block;
+    box-sizing: border-box; /* the padding and the border inside the 100 %: never wider than the column */
     width: 100%;
     padding: 12dp 14dp;
     border-radius: 12dp;
@@ -116,7 +117,7 @@ textarea.note, input.text {
     color: #f2f2f2;
     font-size: 14dp;
 }
-textarea.note { height: 90dp; }
+textarea.note { height: 116dp; }
 textarea.note:focus, input.text:focus { border-color: #a3a3a3; }
 
 .chips { margin-bottom: 22dp; }

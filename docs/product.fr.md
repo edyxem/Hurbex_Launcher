@@ -111,7 +111,7 @@ La colonne Version dit quand une exigence arrive.
 | ID | Exigence | Version |
 |---|---|---|
 | F-BI-01 | Vue carrousel 3D en verre et vue grille, bascule avec V | v1 |
-| F-BI-02 | Vue Étagère : les jeux rangés par la tranche, comme des boîtiers de jeu, le jeu choisi montre sa jaquette ; V passe du carrousel à la grille puis à l'étagère, et le choix est retenu | v1.1 |
+| F-BI-02 | Vue Étagère : les jeux rangés par la tranche, comme des boîtiers de jeu, le jeu choisi montre sa jaquette ; V passe du carrousel à la grille puis à l'étagère, et le choix est retenu. **Désactivée depuis le 2026-12-31** (`kShelfView` dans `Shelf.h`) : carrousel et grille seulement | désactivée |
 | F-BI-03 | Tri : récents, plus joués, A → Z avec saut par lettre, « Ma disposition » | v1 |
 | F-BI-04 | Filtres : Tous, Favoris, collections personnelles (création avec +), Masqués quand il y en a | v1 |
 | F-BI-05 | Résumé du jeu choisi : nom, genres, boutique, description sur 3 lignes, heures, sessions, dernière fois, derniers FPS, « Où j'en étais » | v1 |

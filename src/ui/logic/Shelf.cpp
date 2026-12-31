@@ -2,10 +2,12 @@
 
 #include <algorithm>
 #include <array>
+#include <span>
 
 namespace hurbex {
 namespace {
-constexpr std::array<std::string_view, 3> kViews{"carousel", "grid", "shelf"};
+constexpr std::array<std::string_view, 3> kAllViews{"carousel", "grid", "shelf"};
+constexpr std::span<const std::string_view> kViews = std::span(kAllViews).first(kShelfView ? 3 : 2);
 constexpr float kSides = 12.0F; // left empty on each side of the books
 } // namespace
 
