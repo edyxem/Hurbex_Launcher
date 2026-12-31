@@ -83,6 +83,8 @@ bool GameViewModel::bind(Rml::Context& context) {
     ctor.Bind("favorite", &favorite_);
     ctor.Bind("finished", &finished_);
     ctor.Bind("hidden", &hidden_);
+    ctor.Bind("friends_known", &friendsKnown_);
+    ctor.Bind("friends_hidden", &friendsHidden_);
     ctor.Bind("needs_update", &needsUpdate_);
     ctor.Bind("has_executable", &hasExecutable_);
     ctor.Bind("missing", &missing_);
@@ -107,6 +109,7 @@ bool GameViewModel::bind(Rml::Context& context) {
     ctor.BindEventCallback("choose_save_folder", &GameViewModel::onChooseSaveFolder, this);
     ctor.BindEventCallback("toggle_admin", &GameViewModel::onAdmin, this);
     ctor.BindEventCallback("toggle_hidden", &GameViewModel::onHidden, this);
+    ctor.BindEventCallback("toggle_friends_hidden", &GameViewModel::onHiddenFromFriends, this);
     ctor.BindEventCallback("backup", &GameViewModel::onBackup, this);
     ctor.BindEventCallback("restore", &GameViewModel::onRestore, this);
     ctor.BindEventCallback("key_down", &GameViewModel::onKeyDown, this);
@@ -191,6 +194,7 @@ void GameViewModel::refresh() {
     favorite_ = game_.favorite;
     readFinished();
     hidden_ = game_.hidden;
+    friendsHidden_ = library_.isHiddenFromFriends(game_.id);
     needsUpdate_ = game_.needsUpdate;
     hasExecutable_ = !game_.executable.empty();
     folder_ = pathToUtf8(game_.installDir);
@@ -463,6 +467,25 @@ void GameViewModel::onHidden(Rml::DataModelHandle, Rml::Event&, const Rml::Varia
     hurbex::play(sound_, "ui/switch.wav");
     library_.setHidden(game_.id, hidden_);
     model_.DirtyVariable("hidden");
+}
+
+void GameViewModel::onHiddenFromFriends(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+    if (hidden_) {
+        return; // hidden everywhere already: this switch says so, and waits
+    }
+    friendsHidden_ = !friendsHidden_;
+    hurbex::play(sound_, "ui/switch.wav");
+    library_.setHiddenFromFriends(game_.id, friendsHidden_);
+    model_.DirtyVariable("friends_hidden");
+}
+
+void GameViewModel::setFriendsKnown(bool known) {
+    if (known != friendsKnown_) {
+        friendsKnown_ = known;
+        if (model_) {
+            model_.DirtyVariable("friends_known");
+        }
+    }
 }
 
 void GameViewModel::onBackup(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {

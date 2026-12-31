@@ -194,3 +194,37 @@ TEST_CASE("Library: hiding a game is told to the rest of Hurbex, showing it agai
     f.library.setHidden("nobody:9", true); // an unknown game: nothing happened
     CHECK(told == std::vector<std::string>{"steam:1 hidden", "steam:1 shown"});
 }
+
+TEST_CASE("Library: a game hidden from the friends only stays in the player's library") {
+    Fixture f;
+    auto secret = test::FakePlatform::game(PlatformId::Steam, "1", "Secret");
+    const auto other = test::FakePlatform::game(PlatformId::Steam, "2", "Other");
+    f.steam->games = {secret, other, test::FakePlatform::game(PlatformId::Steam, "3", "Hidden")};
+    f.library.refresh();
+    f.library.setHidden("steam:3", true);
+    std::vector<std::string> told;
+    f.bus.subscribe<events::JeuCacheAuxAmis>([&](const auto& e) { told.push_back(e.game + (e.hidden ? " hidden" : " shown")); });
+
+    f.library.setHiddenFromFriends("steam:1", true);
+    f.library.setHiddenFromFriends("steam:1", true);  // already: nothing new to say
+    f.library.setHiddenFromFriends("nobody:9", true); // an unknown game: nothing happened
+    CHECK(told == std::vector<std::string>{"steam:1 hidden"});
+    CHECK(f.library.games().size() == 2); // the player still sees it
+    CHECK_FALSE(f.library.isHidden("steam:1"));
+    CHECK_FALSE(f.library.toldToFriends("steam:1"));
+    CHECK(f.library.toldToFriends("steam:2"));
+    CHECK_FALSE(f.library.toldToFriends("steam:3")); // hidden everywhere
+    CHECK(f.library.namesForFriends() == std::vector<std::string>{"Other"});
+
+    f.steam->games = {other}; // uninstalled, then installed again: still a secret
+    f.library.refresh();
+    CHECK_FALSE(f.library.toldToFriends("steam:1"));
+    f.steam->games = {secret, other};
+    f.library.refresh();
+    CHECK(f.library.namesForFriends() == std::vector<std::string>{"Other"});
+
+    f.library.setDisplayName("steam:1", "My own name for it");
+    f.library.setHiddenFromFriends("steam:1", false);
+    CHECK(f.library.namesForFriends() == std::vector<std::string>{"Secret", "Other"}); // never the player's own name
+    CHECK(told.back() == "steam:1 shown");
+}

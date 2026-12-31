@@ -28,6 +28,7 @@
                     <span class="tag">{{ platform }}</span>
                     <span class="tag" data-if="needs_update">home.update_badge</span>
                     <span class="tag" data-if="hidden">game.hidden_tag</span>
+                    <span class="tag" data-if="friends_known && friends_hidden && !hidden">game.friends_hidden_tag</span>
                 </div>
                 <div class="title name">{{ name }}</div>
                 <div class="stats">
@@ -153,6 +154,11 @@
             <div class="field toggle" data-event-click="toggle_hidden()">
                 <span class="switch" data-class-on="hidden"><span class="knob"></span></span>
                 <span>game.prop_hidden</span>
+            </div>
+            <!-- F-AM-12: only when there are friends. A game hidden everywhere is hidden from them too. -->
+            <div class="field toggle" data-if="friends_known" data-class-locked="hidden" data-event-click="toggle_friends_hidden()">
+                <span class="switch" data-class-on="friends_hidden || hidden"><span class="knob"></span></span>
+                <div><div>game.prop_friends_hidden</div><div class="muted small">game.prop_friends_hidden_help</div></div>
             </div>
         </div>
 

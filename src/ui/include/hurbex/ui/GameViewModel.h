@@ -105,6 +105,8 @@ public:
     void gameEnded();
     // A copy of this game's saves was just made after a session: the Saves tab shows it.
     void savesCopied(const GameId& id);
+    // Are there friends to hide a game from (F-AM-12)? Otherwise the choice is not offered.
+    void setFriendsKnown(bool known);
     // Plays a UI sound, set by src/app; optional.
     void setSound(std::function<void(const char*)> sound) { sound_ = std::move(sound); }
 
@@ -128,6 +130,7 @@ private:
     void setSaveFolder(const Rml::String& folder);
     void onAdmin(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&);
     void onHidden(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&);
+    void onHiddenFromFriends(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&);
     void onBackup(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&);
     void onRestore(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
     void onKeyDown(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
@@ -160,6 +163,7 @@ private:
     Rml::String name_, platform_, art_, hours_, lastPlayed_, folder_, size_, note_, tab_ = "overview", status_;
     Rml::String arguments_, saveFolder_;
     int sessionCount_ = 0;
+    bool friendsKnown_ = false, friendsHidden_ = false; // there are friends to hide a game from; this one is hidden from them
     bool favorite_ = false, hidden_ = false, admin_ = false, needsUpdate_ = false, hasExecutable_ = false, missing_ = false;
     int confirmRestore_ = -1; // the copy whose "Restore" was clicked once: a second click restores it
     bool customExe_ = false; // the player chose the program

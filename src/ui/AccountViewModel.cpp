@@ -43,6 +43,15 @@ bool AccountViewModel::bind(Rml::Context& context, const char* model) {
     if (inSettings_) { // not in the welcome screen: nothing to unblock or delete there
         ctor.Bind("account_blocked", &blockedNames_); // std::vector<Rml::String>: declared by SettingsViewModel
         ctor.Bind("account_blocked_error", &blockedError_);
+        ctor.Bind("account_hidden_games", &hiddenNames_);
+        ctor.BindEventCallback("account_show_game", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
+            const int index = args.empty() ? -1 : args[0].Get<int>(-1);
+            if (index >= 0 && index < static_cast<int>(hiddenGames_.size()) && actions_.showGame) {
+                actions_.showGame(std::string(hiddenGames_[static_cast<std::size_t>(index)].id));
+                readHiddenGames();
+                changed();
+            }
+        });
         ctor.Bind("account_delete_asked", &deleteAsked_);
         ctor.Bind("account_deleting", &deleting_);
         ctor.Bind("account_delete_error", &deleteError_);
@@ -131,7 +140,7 @@ void AccountViewModel::changed() {
         model_.DirtyVariable(name);
     }
     if (inSettings_) {
-        for (const char* name : {"account_blocked", "account_blocked_error", "account_delete_asked", "account_deleting", "account_delete_error"}) {
+        for (const char* name : {"account_hidden_games", "account_blocked", "account_blocked_error", "account_delete_asked", "account_deleting", "account_delete_error"}) {
             model_.DirtyVariable(name);
         }
     }
@@ -159,10 +168,19 @@ void AccountViewModel::refresh() {
     deleteAsked_ = deleteAsked_ && deleting_; // left and opened again: asked again
     deleteError_.clear();
     wantedSharing_ = true;
+    readHiddenGames();
     refreshIdentity();
     changed();
     if (justSignedIn && onSignedIn_) {
         onSignedIn_();
+    }
+}
+
+void AccountViewModel::readHiddenGames() {
+    hiddenGames_ = inSettings_ && actions_.hiddenGames ? actions_.hiddenGames() : std::vector<HiddenGame>{};
+    hiddenNames_.clear();
+    for (const auto& game : hiddenGames_) {
+        hiddenNames_.push_back(game.name);
     }
 }
 

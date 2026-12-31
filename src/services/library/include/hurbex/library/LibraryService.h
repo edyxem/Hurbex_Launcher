@@ -55,6 +55,16 @@ public:
     void setHidden(const GameId& id, bool hidden);
     // Also for a game no longer installed: its name must not come back in the statistics.
     [[nodiscard]] bool isHidden(const GameId& id) const;
+
+    // Hidden from the friends only (F-AM-12): the player still sees it everywhere on this PC. Kept
+    // like the above (setting "game.<id>.friends_hidden").
+    void setHiddenFromFriends(const GameId& id, bool hidden);
+    [[nodiscard]] bool isHiddenFromFriends(const GameId& id) const;
+    // May the friends know about this game? Not when it is hidden, in one way or the other.
+    // Whatever leaves this PC asks here first: a game that is hidden is never sent.
+    [[nodiscard]] bool toldToFriends(const GameId& id) const;
+    // The names of the installed games the friends may know, as their stores write them.
+    [[nodiscard]] std::vector<std::string> namesForFriends() const;
     // Glisser-déposer d'une carte : place le jeu à la position donnée (« Ma disposition »).
     void moveTo(const GameId& id, std::size_t newIndex);
     // A card dropped on another one: the game takes the place of `target` (the games in
@@ -83,6 +93,7 @@ private:
     std::mutex refreshMutex_; // two scans (start-up + folder watcher) never run at the same time
     std::vector<Game> games_; // with the names found (the database keeps those)
     std::map<GameId, std::string> names_; // the player's names, read once per game; empty = none
+    mutable std::map<GameId, bool> friendsHidden_; // hidden from the friends? Read once per game: asked every few seconds
     std::vector<PlatformId> excluded_;
 };
 

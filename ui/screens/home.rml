@@ -250,6 +250,7 @@
         <div class="separator"></div>
         <div class="item" data-if="menu_has_folder" data-event-click="menu_action('folder')"><span class="icon i-folder"></span><span>game.open_folder</span></div>
         <div class="item" data-event-click="menu_action('hide')"><span class="icon i-close"></span><span data-if="!menu_hidden">home.menu_hide</span><span data-if="menu_hidden">home.menu_unhide</span></div>
+        <div class="item" data-if="friends_on && !menu_hidden" data-event-click="menu_action('friends')"><span class="icon i-friends"></span><span data-if="!menu_friends_hidden">home.menu_friends_hide</span><span data-if="menu_friends_hidden">home.menu_friends_show</span></div>
     </div>
 
     <!-- Retro mode (Konami code): lines of an old TV over the screen. -->

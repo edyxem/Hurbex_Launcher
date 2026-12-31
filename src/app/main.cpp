@@ -1257,12 +1257,13 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
                     backToFriends = true;
                 }
             });
-            friendsPage->setOnFriends([&home, &friends](const std::vector<hurbex::FriendVM>& all) {
+            friendsPage->setOnFriends([&home, &gamePage, &friends](const std::vector<hurbex::FriendVM>& all) {
                 std::vector<hurbex::HomeFriendVM> column;
                 for (const auto& f : all) {
                     column.push_back({f.id, f.ini, f.tone, f.photo, f.name, f.status, f.art, f.online, f.live});
                 }
                 home.setFriendsKnown(hurbex::friendsKnown(friends->state()));
+                gamePage.setFriendsKnown(hurbex::friendsKnown(friends->state()));
                 home.setFriends(std::move(column));
             });
             screens.onScreenChanged([&friendsPage](hurbex::Screen s) {
@@ -1490,6 +1491,16 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
                                            settingsActions);
     settingsPage.setAccountOffered(accountActions.offered);
     settingsPage.setFriendsOffered(friends != nullptr);
+    accountActions.hiddenGames = [&app] {
+        std::vector<hurbex::HiddenGame> found;
+        for (const auto& game : app.library->games()) {
+            if (app.library->isHiddenFromFriends(game.id)) {
+                found.push_back({game.id, game.name});
+            }
+        }
+        return found;
+    };
+    accountActions.showGame = [&app](const std::string& id) { app.library->setHiddenFromFriends(id, false); };
     hurbex::AccountViewModel accountPage(translator, accountActions);
     settingsPage.bind(*context);
     accountPage.bind(*context, "settings"); // in the model of the Settings screen: after it
@@ -1914,9 +1925,9 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
                 onlineFriends->sync();
             }
         });
-        // The game being played, by its store's name. A hidden game is never told (F-BI-14).
+        // The game being played, by its store's name. A hidden game is never told (F-BI-14, F-AM-12).
         const auto tellGame = [&app, onlineFriends](const hurbex::GameId& id, hurbex::Clock::time_point since) {
-            onlineFriends->setPlaying(app.library->isHidden(id) ? std::string() : app.library->foundName(id), since);
+            onlineFriends->setPlaying(app.library->toldToFriends(id) ? app.library->foundName(id) : std::string(), since);
         };
         const auto gameOver = [&app, onlineFriends, tellGame] {
             const auto running = app.launch->runningGames();
@@ -1926,25 +1937,21 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         app.bus.subscribe<hurbex::events::PartieTerminee>([gameOver](const auto&) { gameOver(); });
         app.bus.subscribe<hurbex::events::PartieAbandonnee>([gameOver](const auto&) { gameOver(); });
         // Hidden (or shown again) while it is being played: the friends no longer see it, now.
-        app.bus.subscribe<hurbex::events::JeuMasque>([&app, onlineFriends, gameOver](const auto& e) {
+        const auto hiddenOrShown = [&app, onlineFriends, gameOver](const hurbex::GameId& id) {
             const auto running = app.launch->runningGames();
-            if (!running.empty() && running.back() == e.game) {
+            if (!running.empty() && running.back() == id) {
                 gameOver();
             }
             onlineFriends->sync(); // sends the library again, without it
-        });
+        };
+        app.bus.subscribe<hurbex::events::JeuMasque>([hiddenOrShown](const auto& e) { hiddenOrShown(e.game); });
+        app.bus.subscribe<hurbex::events::JeuCacheAuxAmis>([hiddenOrShown](const auto& e) { hiddenOrShown(e.game); });
         // What the friends may see, once the player made it public (F-AM-18). A hidden game stays out
         // of the list (F-BI-14), and so do the platforms taken out of the library.
         const auto figures = std::make_shared<std::optional<hurbex::FriendFigures>>(); // read again after each session
         app.bus.subscribe<hurbex::events::PartieTerminee>([figures](const auto&) { figures->reset(); });
         onlineFriends->setMine(
-            [&app] {
-                std::vector<std::string> names;
-                for (const auto& game : app.library->games()) {
-                    names.push_back(game.nameChosen ? app.library->foundName(game.id) : game.name);
-                }
-                return names;
-            },
+            [&app] { return app.library->namesForFriends(); },
             [figures, &profilePage] {
                 if (!*figures) {
                     *figures = profilePage.figures();

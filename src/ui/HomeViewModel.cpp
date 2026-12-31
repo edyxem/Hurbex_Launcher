@@ -156,6 +156,7 @@ bool HomeViewModel::bind(Rml::Context& context) {
     ctor.Bind("menu_name", &menuName_);
     ctor.Bind("menu_favorite", &menuFavorite_);
     ctor.Bind("menu_hidden", &menuHidden_);
+    ctor.Bind("menu_friends_hidden", &menuFriendsHidden_);
     ctor.Bind("menu_has_folder", &menuHasFolder_);
     ctor.Bind("menu_collections", &menuCollections_);
     ctor.Bind("can_drag", &canDrag_);
@@ -646,6 +647,7 @@ void HomeViewModel::openMenu(int index, float x, float y, bool atSelectedCard) {
     menuName_ = menuGame_.name;
     menuFavorite_ = menuGame_.favorite;
     menuHidden_ = menuGame_.hidden;
+    menuFriendsHidden_ = friendsOn_ && library_.isHiddenFromFriends(menuGame_.id);
     menuHasFolder_ = !menuGame_.installDir.empty() && openFolder_ != nullptr;
     menuCollections_.clear();
     menuCollectionIds_.clear();
@@ -693,6 +695,13 @@ void HomeViewModel::onMenuAction(Rml::DataModelHandle, Rml::Event&, const Rml::V
         playSound("ui/switch.wav");
         library_.setHidden(game.id, !game.hidden);
         refresh(); // the game leaves (or comes back to) the list, the "Hidden" count changes
+    } else if (action == "friends") {
+        playSound("ui/switch.wav");
+        const bool hide = !library_.isHiddenFromFriends(game.id);
+        library_.setHiddenFromFriends(game.id, hide);
+        Rml::String said = tr_.tr(hide ? "home.friends_hidden_done" : "home.friends_shown_done");
+        said.replace(said.find("{game}"), 6, menuName_);
+        showToast(said); // nothing else changes on the player's own screen
     } else if (action == "folder") {
         if (openFolder_ && !game.installDir.empty()) {
             openFolder_(game.installDir);

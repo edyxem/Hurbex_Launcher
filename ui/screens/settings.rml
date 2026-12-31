@@ -280,6 +280,15 @@
                         <div class="muted small under">account.shown_help</div>
                         <div class="account-error" data-if="account_shown_error != ''">{{ account_shown_error }}</div>
                     </div>
+                    <!-- F-AM-12: the games hidden from the friends only, when there are some. -->
+                    <div data-if="account_can_share && account_hidden_games.size > 0">
+                        <div class="label apart">account.hidden_games_title</div>
+                        <div class="box row" data-for="name, i : account_hidden_games">
+                            <span class="grow">{{ name }}</span>
+                            <span class="button ghost small" data-event-click="account_show_game(i)">account.hidden_games_show</span>
+                        </div>
+                        <div class="muted small under">account.hidden_games_help</div>
+                    </div>
                     <!-- F-AM-10: only when there is somebody in the list. -->
                     <div data-if="account_blocked.size > 0">
                         <div class="label apart">account.blocked_title</div>

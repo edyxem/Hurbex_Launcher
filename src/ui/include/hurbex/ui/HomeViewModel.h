@@ -343,7 +343,7 @@ private:
     Rml::String confirmDelete_;    // key of the collection whose delete button was clicked once
     std::function<void(const std::filesystem::path&)> openFolder_;
     // Right-click menu.
-    bool menuOpen_ = false, menuFavorite_ = false, menuHidden_ = false, menuHasFolder_ = false;
+    bool menuOpen_ = false, menuFavorite_ = false, menuHidden_ = false, menuFriendsHidden_ = false, menuHasFolder_ = false;
     Game menuGame_;
     Rml::String menuName_;
     std::vector<MenuCollectionVM> menuCollections_;

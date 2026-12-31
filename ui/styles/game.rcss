@@ -150,6 +150,7 @@ textarea.note:focus, input.text:focus { border-color: #a3a3a3; }
 
 .form .field { margin-bottom: 22dp; max-width: 640dp; }
 .field.toggle { display: flex; align-items: center; cursor: pointer; }
+.field.toggle.locked { opacity: 0.5; cursor: arrow; }
 .switch {
     display: inline-block;
     position: relative;

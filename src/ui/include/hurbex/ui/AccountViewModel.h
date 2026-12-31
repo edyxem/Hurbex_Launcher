@@ -30,6 +30,10 @@ struct AccountIdentity {
     bool fromDiscord = false; // signed in with Discord: the name was taken from there
 };
 
+struct HiddenGame {
+    std::string id, name;
+};
+
 struct AccountActions {
     // Called on the UI thread, once: "" = done, otherwise the end of a text's key
     // ("wrong_credentials" -> "account.error_wrong_credentials").
@@ -60,6 +64,9 @@ struct AccountActions {
     // at the same time as `sharing`. `error`: "", "offline" or "action_failed" (nothing changed).
     std::function<ShownToFriends()> shown;
     std::function<void(ShownToFriends, Done)> setShown;
+    // The games of this PC hidden from the friends only (F-AM-12), and to show one again.
+    std::function<std::vector<HiddenGame>()> hiddenGames;
+    std::function<void(const std::string& id)> showGame;
     // The players blocked (F-AM-10), to be able to change one's mind.
     std::function<std::vector<BlockedPlayer>()> blocked;
     std::function<void(const FriendId&, Done)> unblock;
@@ -105,6 +112,7 @@ private:
     void run(std::function<void(AccountActions::Done)> request, std::function<void()> onSuccess);
     void saveName();
     void show(ShownToFriends wanted);
+    void readHiddenGames();
     void unblock(int index);
     void deleteAccount();
     [[nodiscard]] std::string onlineError(const std::string& error) const; // "offline", or a "friends." text
@@ -125,6 +133,8 @@ private:
     bool sharing_ = true, canShare_ = false;
     ShownToFriends shown_;
     bool inSettings_ = false; // what follows is shown there only
+    std::vector<HiddenGame> hiddenGames_;
+    std::vector<Rml::String> hiddenNames_;
     std::vector<BlockedPlayer> blocked_;
     std::vector<Rml::String> blockedNames_;
     Rml::String blockedError_;

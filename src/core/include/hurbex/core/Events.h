@@ -26,6 +26,11 @@ struct JeuMasque {          // the player hid a game, or shows it again: friends
     bool hidden = false;
 };
 
+struct JeuCacheAuxAmis {    // the same for the friends only: the game stays in the player's library
+    GameId game;
+    bool hidden = false;
+};
+
 struct MiseAJourRequise {  // la plateforme indique qu'une mise à jour est requise
     GameId game;
 };

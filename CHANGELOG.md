@@ -17,6 +17,8 @@ What changes in each version of Hurbex, for players. Format inspired by
 - A profile photo, if you want one: the one from Discord or a picture from your PC.
 - Your library and your figures (level, playtime, badges) can be shown to your friends, with the
   games you have in common. Private as long as you change nothing.
+- A game can be hidden from your friends only: right-click > Hide from my friends. You keep it in
+  your library.
 - Remove a friend or block a player: they are not told.
 - Playtime now counts too when a game is started without Hurbex.
 

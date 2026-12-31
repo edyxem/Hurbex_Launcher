@@ -25,6 +25,7 @@ std::string trimmed(const std::string& text) {
 
 std::string nameKey(const GameId& id) { return "game." + id + ".name"; }
 std::string hiddenKey(const GameId& id) { return "game." + id + ".hidden"; }
+std::string friendsKey(const GameId& id) { return "game." + id + ".friends_hidden"; }
 
 // At most `max` bytes, never cutting a UTF-8 character in two.
 std::string cutUtf8(std::string text, std::size_t max) {
@@ -274,6 +275,42 @@ bool LibraryService::isHidden(const GameId& id) const {
         return game->hidden;
     }
     return storage_.setting(hiddenKey(id)).value_or("") == "1";
+}
+
+void LibraryService::setHiddenFromFriends(const GameId& id, bool hidden) {
+    if (!find(id) || hidden == isHiddenFromFriends(id)) {
+        return;
+    }
+    {
+        std::scoped_lock lock(mutex_);
+        friendsHidden_[id] = hidden;
+    }
+    storage_.setSetting(friendsKey(id), hidden ? "1" : "");
+    bus_.publish(events::JeuCacheAuxAmis{id, hidden});
+}
+
+bool LibraryService::isHiddenFromFriends(const GameId& id) const {
+    {
+        std::scoped_lock lock(mutex_);
+        if (const auto it = friendsHidden_.find(id); it != friendsHidden_.end()) {
+            return it->second;
+        }
+    }
+    const bool hidden = storage_.setting(friendsKey(id)).value_or("") == "1"; // the database is read outside the lock
+    std::scoped_lock lock(mutex_);
+    return friendsHidden_.try_emplace(id, hidden).first->second;
+}
+
+bool LibraryService::toldToFriends(const GameId& id) const { return !isHidden(id) && !isHiddenFromFriends(id); }
+
+std::vector<std::string> LibraryService::namesForFriends() const {
+    std::vector<std::string> names;
+    for (const auto& game : games()) { // without the hidden ones, nor the platforms left out
+        if (!isHiddenFromFriends(game.id)) {
+            names.push_back(game.nameChosen ? foundName(game.id) : game.name);
+        }
+    }
+    return names;
 }
 
 std::vector<Game*> LibraryService::layoutOrderLocked() {

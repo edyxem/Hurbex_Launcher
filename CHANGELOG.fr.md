@@ -18,6 +18,8 @@ Ce qui change dans chaque version d'Hurbex, pour les joueurs. Format inspiré de
 - Une photo de profil, si tu en veux une : celle de Discord ou une image de ton PC.
 - Ta bibliothèque et tes infos (niveau, temps de jeu, badges) peuvent être montrées à tes amis, avec
   vos jeux en commun. Privé tant que tu ne changes rien.
+- Un jeu peut être caché à tes amis seulement : clic droit > Cacher à mes amis. Tu le gardes dans ta
+  bibliothèque.
 - Retirer un ami ou bloquer un joueur : il n'est pas prévenu.
 - Le temps de jeu compte aussi quand un jeu est lancé sans Hurbex.
 
