@@ -5,6 +5,8 @@
 
 #include "hurbex/core/ports/IFriends.h"
 #include "hurbex/ui/FriendsKit.h"
+#include "hurbex/ui/PlayTogether.h"
+#include "hurbex/ui/Toast.h"
 
 #include <RmlUi/Core/DataModelHandle.h>
 #include <RmlUi/Core/Types.h>
@@ -24,14 +26,6 @@ struct GroupPersonVM {
     Rml::String id, name, ini, tone, sub, art, photo = "none";
     bool online = false, on = false;
     Rml::String block; // a member who is not a friend: "Block", then "Click again…"; empty = no button
-};
-struct GroupGameVM {
-    Rml::String name, sub, art;
-    bool together = true; // false: a solo game, no "Invite"
-};
-struct GroupSlotVM {
-    Rml::String label;
-    bool active = false;
 };
 struct GroupLineVM {
     Rml::String kind; // "time", "text", "invite"
@@ -76,8 +70,8 @@ private:
     void openTab(const Rml::String& tab);
     void create();
     void sendDraft();
-    void invite(const GroupGameVM& game);
-    void refreshMyGames(std::size_t max, const std::function<bool(const std::string&)>& except);
+    void invite(const PlayGameVM& game);
+    void refreshMyGames(const std::function<bool(const std::string&)>& except);
     void answer(const std::string& group, std::int64_t message, bool accept);
     void planWith(int slot);
     void leave();
@@ -101,20 +95,17 @@ private:
     std::function<void(float, std::function<void()>)> later_;
     std::function<void(const std::string&)> play_, say_;
     Rml::DataModelHandle model_;
-    int toastTicket_ = 0;
+    Toast toast_;
 
     std::string openId_;
     FriendId blocking_; // the member whose "Block" was clicked once
-    bool creating_ = false, leaving_ = false, canPlan_ = false, canAdd_ = false;
+    bool creating_ = false, leaving_ = false, canAdd_ = false;
     int unread_ = 0;
-    Rml::String tab_ = "group", title_, ini_, tone_, sub_, planned_, draft_, placeholder_, toast_, membersLabel_, gamesLabel_, noCommon_;
+    Rml::String tab_ = "group", title_, ini_, tone_, sub_, draft_, placeholder_, membersLabel_, gamesLabel_, noCommon_;
     std::vector<GroupPersonVM> members_, others_;
-    std::vector<GroupGameVM> games_;
-    std::vector<GroupGameVM> myGames_; // the player's other multiplayer games, to invite to
-    Rml::String gameSearch_, gameSearchPlaceholder_, gamesNote_; // also in the form of a new group
-    bool canSearchGame_ = false; // more games than the list shows
-    std::vector<GroupSlotVM> slots_;
-    std::vector<TimePoint> slotTimes_;
+    std::vector<PlayGameVM> games_;
+    InviteList inviteList_{kit_}; // the player's other multiplayer games, also in the form of a new group
+    PlanPicker planPicker_{kit_};
     std::vector<GroupLineVM> lines_;
 
     // The form of a new group.

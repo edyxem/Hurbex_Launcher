@@ -134,7 +134,7 @@ bool HomeViewModel::bind(Rml::Context& context) {
     ctor.Bind("sort_open", &sortOpen_);
     ctor.Bind("rolling", &rolling_);
     ctor.Bind("picked", &picked_);
-    ctor.Bind("toast", &toast_);
+    toast_.bind(ctor);
     ctor.Bind("retro", &retro_);
     ctor.Bind("sheet_off", &sheetOff_);
     ctor.Bind("sheet_gone", &sheetGone_);
@@ -1094,18 +1094,10 @@ void HomeViewModel::diceDone() {
 }
 
 void HomeViewModel::showToast(const Rml::String& text) {
-    toast_ = text;
-    model_.DirtyVariable("toast");
-    const int ticket = ++toastTicket_;
-    if (view_ != nullptr) {
-        // The toast fades out by itself (its animation keeps frames coming until then).
-        view_->later(2.8F, [this, ticket] {
-            if (ticket == toastTicket_) {
-                toast_.clear();
-                model_.DirtyVariable("toast");
-            }
-        });
-    }
+    // The toast fades out by itself (its animation keeps frames coming until then).
+    toast_.show(text, view_ == nullptr ? Toast::Later() : [this](float seconds, std::function<void()> work) {
+        view_->later(seconds, std::move(work));
+    }, 2.8F);
 }
 
 HomeSheetVM HomeViewModel::sheetFor(const Game& game) {

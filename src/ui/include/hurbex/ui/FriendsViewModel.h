@@ -7,6 +7,8 @@
 #include "hurbex/core/ports/IStorage.h"
 #include "hurbex/ui/FriendsKit.h"
 #include "hurbex/ui/GroupsViewModel.h"
+#include "hurbex/ui/PlayTogether.h"
+#include "hurbex/ui/Toast.h"
 
 #include <RmlUi/Core/DataModelHandle.h>
 #include <RmlUi/Core/Types.h>
@@ -50,14 +52,6 @@ struct FriendNewsVM {
 };
 struct FriendStoreVM {
     Rml::String store, name;
-};
-struct FriendGameVM {
-    Rml::String name, sub, art;
-    bool together = true; // false: a solo game, no "Invite"
-};
-struct FriendSlotVM {
-    Rml::String label;
-    bool active = false;
 };
 struct FriendLineVM {
     Rml::String kind; // "time", "text", "invite"
@@ -122,7 +116,7 @@ private:
     void sendDraft();
     void join(const FriendId& id);
     void answer(const FriendId& id, std::int64_t message, bool accept);
-    void invite(const FriendGameVM& game);
+    void invite(const PlayGameVM& game);
     void planWith(int slot);
     void showMenu(const Rml::String& step);
     void endWith(); // the confirmation was clicked
@@ -153,11 +147,12 @@ private:
     std::function<void(float, std::function<void()>)> later_;
     std::function<void()> signIn_;
     Rml::DataModelHandle model_;
-    int toastTicket_ = 0, minuteTicket_ = 0;
+    int minuteTicket_ = 0;
     bool shown_ = false;
 
     // The page.
-    Rml::String subtitle_, toast_, newName_, namePlaceholder_;
+    Toast toast_;
+    Rml::String subtitle_, newName_, namePlaceholder_;
     // Can the friends be shown, and what to do if not (FriendsLink).
     Rml::String link_, linkTitle_, linkText_, myName_, wantedName_, wantedPlaceholder_;
     bool known_ = true, wantedSharing_ = true;
@@ -183,28 +178,25 @@ private:
     FriendId openId_;
     Rml::String tab_ = "profile", draft_;
     FriendVM current_;
-    Rml::String joinLabel_, commonLabel_, noCommon_, timeLabel_, planned_, placeholder_, first_;
+    Rml::String joinLabel_, commonLabel_, noCommon_, timeLabel_, placeholder_, first_;
     Rml::String myHours_, theirHours_, myWidth_, theirWidth_;
     std::vector<FriendStoreVM> stores_;
-    std::vector<FriendGameVM> common_;      // all of them…
-    std::vector<FriendGameVM> commonShown_; // …and the first ones, on the Profile tab
+    std::vector<PlayGameVM> common_;      // all of them…
+    std::vector<PlayGameVM> commonShown_; // …and the first ones, on the Profile tab
     Rml::String allCommon_;                 // "See all of them", empty = they are all shown
     bool hasFigures_ = false;
     Rml::String level_, hours_, badges_;
-    std::vector<FriendGameVM> myGames_; // the player's other multiplayer games, to invite to
-    Rml::String gameSearch_, gameSearchPlaceholder_, gamesNote_;
-    bool canSearchGame_ = false; // more games than the list shows
-    std::vector<FriendSlotVM> slots_;
-    std::vector<TimePoint> slotTimes_;
+    InviteList inviteList_{kit_}; // the player's other multiplayer games
+    PlanPicker planPicker_{kit_};
     std::vector<FriendLineVM> lines_;
-    bool hasCompare_ = false, canPlan_ = false;
+    bool hasCompare_ = false;
 
     // "…" of the panel: "" (closed), "menu", then "remove" or "block", which ask to be confirmed.
     Rml::String menu_, menuTitle_, menuText_, menuYes_;
 
     // The Library tab: the games in common first, then the friend's other ones.
     std::vector<std::string> theirGames_; // the ones the player does not have
-    std::vector<FriendGameVM> libraryCommon_, libraryOthers_;
+    std::vector<PlayGameVM> libraryCommon_, libraryOthers_;
     Rml::String librarySearch_, librarySearchPlaceholder_, libraryNote_, libraryMore_, libraryCommonLabel_, libraryOthersLabel_;
     bool canSearchLibrary_ = false;
     std::size_t libraryMax_ = 0; // rows of each list; "Show more" adds some

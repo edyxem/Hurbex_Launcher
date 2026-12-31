@@ -21,6 +21,7 @@
 #include "hurbex/ui/HomeFilter.h"
 #include "hurbex/ui/HomeSheet.h"
 #include "hurbex/ui/Navigator.h"
+#include "hurbex/ui/Toast.h"
 #include "hurbex/ui/Translator.h"
 
 #include <RmlUi/Core/DataModelHandle.h>
@@ -313,8 +314,7 @@ private:
     bool picked_ = false;
     int rollTicket_ = 0;        // a new roll or a refresh cancels the steps of the previous one
     std::mt19937 random_{std::random_device{}()};
-    Rml::String toast_;         // short message at the bottom ("The dice chose…")
-    int toastTicket_ = 0;
+    Toast toast_;               // short message at the bottom ("The dice chose…")
     std::function<void()> openShortcuts_;
     std::function<std::string(const GameId&)> coverLookup_;
     std::function<std::string(const GameId&)> reflectionLookup_;

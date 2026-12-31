@@ -16,6 +16,10 @@
 #include <utility>
 #include <vector>
 
+namespace Rml {
+class DataModelConstructor;
+}
+
 namespace hurbex {
 
 class FriendsKit {
@@ -31,6 +35,10 @@ public:
     void setModeLookup(std::function<PlayMode(const GameId&)> lookup) { modeOf_ = std::move(lookup); }
     // When each game was last played: the games to invite to start with the latest ones.
     void setStats(std::function<const GameStatsById&()> stats) { stats_ = std::move(stats); }
+
+    // The types of PlayTogether.h, for the two data models that show them. RmlUi keeps one list of
+    // types for all of them and refuses the same type twice: only the first call does something.
+    void registerPlayTypes(Rml::DataModelConstructor& ctor);
 
     [[nodiscard]] const FriendWords& words() const { return words_; }
     // A text of the "friends" block of the translations, with its {values} filled in.
@@ -63,6 +71,7 @@ public:
     [[nodiscard]] Round roundOf(const FriendId& id, const std::string& name, bool bright) const;
 
 private:
+    bool playTypesKnown_ = false;
     LibraryService& library_;
     const Translator& tr_;
     std::function<std::string(const GameId&)> coverOf_, softOf_;

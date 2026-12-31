@@ -1,11 +1,16 @@
 #include "hurbex/ui/FriendsKit.h"
 
+#include "hurbex/ui/PlayTogether.h"
+
 #include "hurbex/core/FriendsRules.h"
 #include "hurbex/core/Utf8Path.h"
 #include "hurbex/ui/Format.h"
 #include "hurbex/ui/NewsText.h"
 
+#include <RmlUi/Core/DataModelHandle.h>
+
 #include <algorithm>
+#include <utility>
 
 namespace hurbex {
 
@@ -89,6 +94,24 @@ FriendsKit::Round FriendsKit::roundOf(const FriendId& id, const std::string& nam
 std::string FriendsKit::artOf(const std::string& game) const {
     const auto mine = myGame(game);
     return cardDecorator(mine ? mine->id : game, mine && coverOf_ ? coverOf_(mine->id) : std::string());
+}
+
+void FriendsKit::registerPlayTypes(Rml::DataModelConstructor& ctor) {
+    if (std::exchange(playTypesKnown_, true)) {
+        return;
+    }
+    if (auto s = ctor.RegisterStruct<PlayGameVM>()) {
+        s.RegisterMember("name", &PlayGameVM::name);
+        s.RegisterMember("sub", &PlayGameVM::sub);
+        s.RegisterMember("art", &PlayGameVM::art);
+        s.RegisterMember("together", &PlayGameVM::together);
+    }
+    if (auto s = ctor.RegisterStruct<PlanSlotVM>()) {
+        s.RegisterMember("label", &PlanSlotVM::label);
+        s.RegisterMember("active", &PlanSlotVM::active);
+    }
+    ctor.RegisterArray<std::vector<PlayGameVM>>();
+    ctor.RegisterArray<std::vector<PlanSlotVM>>();
 }
 
 } // namespace hurbex

@@ -23,10 +23,7 @@ template <typename VM> void setRound(VM& p, FriendsKit::Round round) {
 
 constexpr std::size_t kFriendsListed = 20; // friends drawn at once: the search finds the others
 constexpr std::size_t kCommonListed = 8;   // games in common: the ones most members have
-constexpr std::size_t kGamesListed = 5;    // the same for the games to invite to
 constexpr std::size_t kSearchFrom = 6;     // a search box to add somebody, from 7 friends
-
-constexpr float kToastSeconds = 2.6F;
 
 std::string firstNames(const std::vector<std::string>& names) {
     std::string all;
@@ -64,16 +61,7 @@ bool GroupsViewModel::bind(Rml::Context& context) {
         s.RegisterMember("on", &GroupPersonVM::on);
         s.RegisterMember("block", &GroupPersonVM::block);
     }
-    if (auto s = ctor.RegisterStruct<GroupGameVM>()) {
-        s.RegisterMember("name", &GroupGameVM::name);
-        s.RegisterMember("sub", &GroupGameVM::sub);
-        s.RegisterMember("art", &GroupGameVM::art);
-        s.RegisterMember("together", &GroupGameVM::together);
-    }
-    if (auto s = ctor.RegisterStruct<GroupSlotVM>()) {
-        s.RegisterMember("label", &GroupSlotVM::label);
-        s.RegisterMember("active", &GroupSlotVM::active);
-    }
+    kit_.registerPlayTypes(ctor);
     if (auto s = ctor.RegisterStruct<GroupLineVM>()) {
         s.RegisterMember("kind", &GroupLineVM::kind);
         s.RegisterMember("who", &GroupLineVM::who);
@@ -90,14 +78,11 @@ bool GroupsViewModel::bind(Rml::Context& context) {
         s.RegisterMember("id", &GroupLineVM::id);
     }
     ctor.RegisterArray<std::vector<GroupPersonVM>>();
-    ctor.RegisterArray<std::vector<GroupGameVM>>();
-    ctor.RegisterArray<std::vector<GroupSlotVM>>();
     ctor.RegisterArray<std::vector<GroupLineVM>>();
 
     namePlaceholder_ = kit_.text("group_name_placeholder");
     ctor.Bind("creating", &creating_);
     ctor.Bind("leaving", &leaving_);
-    ctor.Bind("can_plan", &canPlan_);
     ctor.Bind("can_add", &canAdd_);
     ctor.Bind("unread", &unread_);
     ctor.Bind("tab", &tab_);
@@ -105,23 +90,17 @@ bool GroupsViewModel::bind(Rml::Context& context) {
     ctor.Bind("ini", &ini_);
     ctor.Bind("tone", &tone_);
     ctor.Bind("sub", &sub_);
-    ctor.Bind("planned", &planned_);
     ctor.Bind("draft", &draft_);
     ctor.Bind("placeholder", &placeholder_);
-    ctor.Bind("toast", &toast_);
+    toast_.bind(ctor);
+    inviteList_.bind(ctor);
+    planPicker_.bind(ctor);
     ctor.Bind("members_label", &membersLabel_);
     ctor.Bind("games_label", &gamesLabel_);
     ctor.Bind("no_common", &noCommon_);
     ctor.Bind("members", &members_);
     ctor.Bind("others", &others_);
     ctor.Bind("games", &games_);
-    ctor.Bind("my_games", &myGames_);
-    ctor.Bind("game_search", &gameSearch_);
-    gameSearchPlaceholder_ = kit_.text("game_search");
-    ctor.Bind("game_search_placeholder", &gameSearchPlaceholder_);
-    ctor.Bind("games_note", &gamesNote_);
-    ctor.Bind("can_search_game", &canSearchGame_);
-    ctor.Bind("slots", &slots_);
     ctor.Bind("lines", &lines_);
     ctor.Bind("new_name", &newName_);
     ctor.Bind("name_placeholder", &namePlaceholder_);
@@ -184,16 +163,16 @@ bool GroupsViewModel::bind(Rml::Context& context) {
     });
     on("create", [this](const Rml::VariantList&) { create(); });
     on("send", [this](const Rml::VariantList&) { sendDraft(); });
-    const auto onGame = [this, &on](const char* name, std::vector<GroupGameVM>& games) {
+    const auto onGame = [this, &on](const char* name, std::vector<PlayGameVM>& games) {
         on(name, [this, &games](const Rml::VariantList& args) {
             const int i = number(args);
             if (i >= 0 && i < static_cast<int>(games.size())) {
-                invite(GroupGameVM(games[static_cast<std::size_t>(i)])); // a copy: the list changes under it
+                invite(PlayGameVM(games[static_cast<std::size_t>(i)])); // a copy: the list changes under it
             }
         });
     };
     onGame("invite", games_);
-    onGame("invite_mine", myGames_);
+    onGame("invite_mine", inviteList_.games());
     on("game_typed", [this](const Rml::VariantList&) { refresh(); });
     on("answer", [this](const Rml::VariantList& args) {
         if (args.size() > 1) {
@@ -249,7 +228,7 @@ void GroupsViewModel::open(const std::string& id) {
     openId_ = id;
     draft_.clear();
     search_.clear();
-    gameSearch_.clear();
+    inviteList_.clearSearch();
     const FriendGroup* g = current();
     if (g == nullptr) {
         openId_.clear();
@@ -269,7 +248,7 @@ void GroupsViewModel::startNew() {
     newGame_.clear();
     chosen_.clear();
     search_.clear();
-    gameSearch_.clear();
+    inviteList_.clearSearch();
     refresh();
     if (showPanel_) {
         showPanel_(true);
@@ -385,7 +364,7 @@ void GroupsViewModel::refreshForm() {
                 break; // the search finds the others
             }
             const bool shown = std::ranges::any_of(gamePicks_, [&](const GroupPersonVM& p) { return sameGame(p.name, game.name); });
-            if (!shown && trimmed(gameSearch_).empty() && kit_.myGame(game.name) &&
+            if (!shown && !inviteList_.searching() && kit_.myGame(game.name) &&
                 canPlayInGroup(friends_.state(), game.name, kit_.myMode(game.name))) {
                 addGamePick(game.name);
             }
@@ -394,8 +373,8 @@ void GroupsViewModel::refreshForm() {
     const auto shown = [&](const std::string& name) {
         return std::ranges::any_of(gamePicks_, [&](const GroupPersonVM& p) { return sameGame(p.name, name); });
     };
-    refreshMyGames(kGamesListed, shown);
-    for (const auto& g : myGames_) {
+    refreshMyGames(shown);
+    for (const auto& g : inviteList_.games()) {
         addGamePick(g.name);
     }
     // The chosen one stays in sight whatever is searched (gone only if it left the PC).
@@ -408,18 +387,10 @@ void GroupsViewModel::refreshForm() {
     }
 }
 
-void GroupsViewModel::refreshMyGames(std::size_t max, const std::function<bool(const std::string&)>& except) {
-    const auto games = kit_.gamesToPlay(gameSearch_, max, [&](const std::string& name) {
+void GroupsViewModel::refreshMyGames(const std::function<bool(const std::string&)>& except) {
+    inviteList_.refresh([&](const std::string& name) {
         return except(name) || !canPlayInGroup(friends_.state(), name, kit_.myMode(name));
     });
-    canSearchGame_ = games.more || !trimmed(gameSearch_).empty();
-    myGames_.clear();
-    for (const auto& name : games.names) {
-        myGames_.push_back({name, kit_.text("on_my_pc"), kit_.artOf(name), true});
-    }
-    gamesNote_ = games.more ? kit_.text("game_search_more")
-                 : games.names.empty() ? kit_.text(canSearchGame_ ? "game_search_none" : "no_game_to_play")
-                                       : std::string();
 }
 
 void GroupsViewModel::refreshGroup(const FriendGroup& g, TimePoint now) {
@@ -525,25 +496,11 @@ void GroupsViewModel::refreshGroup(const FriendGroup& g, TimePoint now) {
     });
     noCommon_ = gamesKnown ? kit_.text("no_common") : std::string(); // nothing known: say nothing
     gamesLabel_ = kit_.text("common") + " · " + std::to_string(inCommon);
-    refreshMyGames(kGamesListed, [&](const std::string& name) {
-        return std::ranges::any_of(games_, [&](const GroupGameVM& game) { return sameGame(game.name, name); });
+    refreshMyGames([&](const std::string& name) {
+        return std::ranges::any_of(games_, [&](const PlayGameVM& game) { return sameGame(game.name, name); });
     });
 
-    const auto& plans = friends_.state().plans;
-    const auto plan = std::ranges::find_if(plans, [&](const PlannedGame& p) { return p.with == g.id && p.at >= now; });
-    const bool hasPlan = plan != plans.end();
-    canPlan_ = hasPlan || std::ranges::any_of(games_, &GroupGameVM::together);
-    slotTimes_ = planSlots(now);
-    slots_.clear();
-    for (const auto at : slotTimes_) {
-        const auto [day, hour] = planText(at, now, kit_.words());
-        slots_.push_back({capital(day) + " " + hour, hasPlan && plan->at == at});
-    }
-    planned_.clear();
-    if (hasPlan) {
-        const auto [day, hour] = planText(plan->at, now, kit_.words());
-        planned_ = kit_.text("group_planned", {{"when", day + " " + hour}, {"game", plan->game}});
-    }
+    planPicker_.refresh(friends_.state().plans, g.id, "group_planned", games_, now);
 }
 
 void GroupsViewModel::refreshLines(const FriendGroup& g, TimePoint now) {
@@ -625,7 +582,7 @@ void GroupsViewModel::sendDraft() {
     }
 }
 
-void GroupsViewModel::invite(const GroupGameVM& game) {
+void GroupsViewModel::invite(const PlayGameVM& game) {
     const FriendGroup* g = current();
     if (g == nullptr) {
         return;
@@ -665,31 +622,26 @@ void GroupsViewModel::answer(const std::string& group, std::int64_t message, boo
 
 void GroupsViewModel::planWith(int slot) {
     const FriendGroup* g = current();
-    if (g == nullptr || slot < 0 || slot >= static_cast<int>(slotTimes_.size()) || slots_[static_cast<std::size_t>(slot)].active) {
+    const auto chosen = planPicker_.timeOf(slot);
+    if (g == nullptr || !chosen) {
         return;
     }
-    const TimePoint at = slotTimes_[static_cast<std::size_t>(slot)];
-    if (at <= Clock::now()) {
+    const TimePoint at = *chosen, now = Clock::now();
+    if (at <= now) {
         refresh(); // the panel stayed open past that hour
         return;
     }
     // The game already planned keeps its place; else the first one to play together (the game of
     // the group comes first in the list).
-    std::string game;
-    for (const auto& p : friends_.state().plans) {
-        if (p.with == openId_) {
-            game = p.game;
-        }
-    }
+    std::string game = gamePlannedWith(friends_.state().plans, openId_);
     if (game.empty()) {
-        const auto together = std::ranges::find_if(games_, &GroupGameVM::together);
+        const auto together = std::ranges::find_if(games_, &PlayGameVM::together);
         game = together != games_.end() ? std::string(together->name) : std::string();
     }
     if (game.empty()) {
         return;
     }
-    const auto [day, hour] = planText(at, Clock::now(), kit_.words());
-    const std::string when = day + " " + hour;
+    const std::string when = planPicker_.when(at, now);
     const std::string id = openId_, name = g->name;
     friends_.planWithGroup(id, game, at);
     friends_.sendToGroup(id, kit_.text("plan_message", {{"when", when}, {"game", game}}));
@@ -724,18 +676,6 @@ void GroupsViewModel::blockMember(const FriendId& id) {
     refresh();
 }
 
-void GroupsViewModel::toast(const std::string& message) {
-    toast_ = message;
-    model_.DirtyVariable("toast");
-    const int ticket = ++toastTicket_;
-    if (later_) {
-        later_(kToastSeconds, [this, ticket] {
-            if (ticket == toastTicket_) {
-                toast_.clear();
-                model_.DirtyVariable("toast");
-            }
-        });
-    }
-}
+void GroupsViewModel::toast(const std::string& message) { toast_.show(message, later_); }
 
 } // namespace hurbex
