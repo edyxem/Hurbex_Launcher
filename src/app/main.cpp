@@ -2446,6 +2446,10 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     }
     Rml::Shutdown();
     Backend::Shutdown();
+    // The window is gone; everything else is still there. The threads that work for the services
+    // stop now: what is declared after them is destroyed first, and they would use it once gone.
+    background.stop();
+    network.stop();
     if (SUCCEEDED(comReady)) {
         CoUninitialize();
     }

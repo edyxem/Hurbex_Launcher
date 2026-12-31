@@ -29,7 +29,14 @@ BackgroundQueue::BackgroundQueue(UiDispatcher& dispatcher) : dispatcher_(dispatc
     });
 }
 
-BackgroundQueue::~BackgroundQueue() = default; // std::jthread: stop + join
+BackgroundQueue::~BackgroundQueue() { stop(); }
+
+void BackgroundQueue::stop() {
+    thread_.request_stop(); // wakes the thread if it sleeps
+    if (thread_.joinable()) {
+        thread_.join();
+    }
+}
 
 void BackgroundQueue::run(std::function<void()> work, std::function<void()> done) {
     {

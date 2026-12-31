@@ -24,6 +24,10 @@ public:
     // `work` runs on the worker thread; `done` (optional) runs afterwards on the UI thread.
     void run(std::function<void()> work, std::function<void()> done = {});
 
+    // Hurbex closes: waits for the job in progress, drops the others. Called before anything the
+    // jobs use goes away (the destructor does it too, but it may come after them).
+    void stop();
+
 private:
     UiDispatcher& dispatcher_;
     std::mutex mutex_;

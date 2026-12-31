@@ -35,13 +35,17 @@ private:
 WinHttpNetwork::WinHttpNetwork() : worker_([this](std::stop_token stop) { run(stop); }) {}
 
 WinHttpNetwork::~WinHttpNetwork() {
+    stop();
+    if (session_ != nullptr) {
+        WinHttpCloseHandle(static_cast<HINTERNET>(session_));
+    }
+}
+
+void WinHttpNetwork::stop() {
     worker_.request_stop();
     wake_.notify_all();
     if (worker_.joinable()) {
         worker_.join();
-    }
-    if (session_ != nullptr) {
-        WinHttpCloseHandle(static_cast<HINTERNET>(session_));
     }
 }
 

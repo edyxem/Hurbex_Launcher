@@ -17,7 +17,7 @@ namespace hurbex {
 class WinHttpNetwork final : public INetwork {
 public:
     WinHttpNetwork();
-    ~WinHttpNetwork() override; // waits for the request in progress, drops the others
+    ~WinHttpNetwork() override; // stop()
     WinHttpNetwork(const WinHttpNetwork&) = delete;
     WinHttpNetwork& operator=(const WinHttpNetwork&) = delete;
 
@@ -26,6 +26,9 @@ public:
               std::function<void(HttpResponse)> onDone) override;
     void put(const std::string& url, const HttpHeaders& headers, const std::string& body,
              std::function<void(HttpResponse)> onDone) override;
+    // Hurbex closes: waits for the request in progress, drops the others and calls nobody any more.
+    // Called before anything the callbacks use goes away.
+    void stop();
     // Always true: a request without network simply answers status 0.
     [[nodiscard]] bool isOnline() const override { return true; }
 
