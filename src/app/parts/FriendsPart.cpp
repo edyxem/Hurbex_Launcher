@@ -16,7 +16,7 @@
 
 namespace hurbex {
 
-FriendsPart::FriendsPart(const Shell& shell, OnlineServices& online, const CoversPart& covers,
+FriendsPart::FriendsPart(const Shell& shell, OnlineServices& online, CoversPart& covers,
                          const PhotosPart& photos, GamePart& game)
     : shell_(shell), online_(online), infoOf_(covers.infoOf) {
     if (!online.friends) {
@@ -27,6 +27,8 @@ FriendsPart::FriendsPart(const Shell& shell, OnlineServices& online, const Cover
     };
     kit_ = std::make_unique<FriendsKit>(*shell.app.library, shell.translator);
     kit_->setCoverLookup(covers.coverOf);
+    kit_->setSoftCoverLookup(
+        [this, &covers](const GameId& id) { return covers.softCoverOf(id, [this] { page_->refresh(); }); });
     kit_->setPhotoLookup([&photos](const FriendId& id) { return photos.photos.of(id); });
     kit_->setStats([&home = shell.home]() -> const GameStatsById& { return home.stats(); });
     kit_->setModeLookup([this](const GameId& id) { return modeOf(id); });

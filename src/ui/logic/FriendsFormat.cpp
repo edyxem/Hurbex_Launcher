@@ -103,9 +103,11 @@ Rgb friendTone(std::string_view name, bool online) {
     return online ? tone : darker(tone, 0.55);
 }
 
-std::string liveCardDecorator(const GameColors& colours) {
-    return std::format("linear-gradient(180deg, #00000000 0%, #0000008c 100%), linear-gradient(160deg, {} 0%, {} 100%)",
-                       toHex(darker(colours.accent, 0.55)), toHex(darker(colours.deep, 0.55)));
+std::string friendRowDecorator(const GameColors& colours, const std::string& soft) {
+    const std::string back = !soft.empty() ? std::format("rounded-picture(\"{}\")", rcssPicturePath(soft))
+                                           : std::format("linear-gradient(90deg, {} 0%, {} 100%)", toHex(colours.deep), toHex(colours.accent));
+    // Less than half of the light is left: the text must stay easy to read.
+    return "linear-gradient(180deg, #0000008c 0%, #0000008c 100%), " + back;
 }
 
 std::string elapsedText(std::chrono::seconds elapsed, const FriendWords& words) {

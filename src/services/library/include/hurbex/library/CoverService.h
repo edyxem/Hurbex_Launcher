@@ -112,6 +112,13 @@ public:
     // For a cover made before reflections existed: makes it. True when one was made. Slow: worker thread.
     bool computeMissingReflection(const GameId& id);
 
+    // The cover shown, softened (SoftBackdrop.h): behind a friend who plays this game. Made the
+    // first time it is wanted, then again with each new cover.
+    [[nodiscard]] std::optional<std::filesystem::path> soft(const GameId& id);
+    // Makes it when there is none, or when it is older than the cover. True when one was made.
+    // Slow: worker thread.
+    bool computeMissingSoft(const GameId& id);
+
     // File name used for a picture of this game: letters and digits of the id, then a number.
     [[nodiscard]] static std::string fileName(const GameId& id, std::uint64_t number);
 
@@ -135,7 +142,7 @@ private:
     void keepTint(const GameId& id, const std::optional<std::filesystem::path>& file);
     // Keeps `made` under `key` and removes the file it replaces.
     void replace(const std::string& key, Cache& cache, const GameId& id, const std::optional<std::filesystem::path>& made);
-    // The cover changed: its soft picture follows when it is the background.
+    // The cover changed: its soft picture follows when it is the background, or was already wanted.
     void followCover(const GameId& id);
     bool makeSoft(const GameId& id);
     [[nodiscard]] std::uint64_t nextNumber();

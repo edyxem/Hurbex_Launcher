@@ -21,7 +21,7 @@ class WindowSleep;
 
 class FriendsPart {
   public:
-    FriendsPart(const Shell& shell, OnlineServices& online, const CoversPart& covers,
+    FriendsPart(const Shell& shell, OnlineServices& online, CoversPart& covers,
                 const PhotosPart& photos, GamePart& game);
     FriendsPart(const FriendsPart&) = delete;
     FriendsPart& operator=(const FriendsPart&) = delete;

@@ -23,6 +23,8 @@ public:
     FriendsKit(LibraryService& library, const Translator& tr);
 
     void setCoverLookup(std::function<std::string(const GameId&)> lookup) { coverOf_ = std::move(lookup); }
+    // The same cover, softened (CoverService::soft): empty when there is none, or not yet.
+    void setSoftCoverLookup(std::function<std::string(const GameId&)> lookup) { softOf_ = std::move(lookup); }
     // The round photo of a friend or of a member of a group (ProfilePhotos), empty = none.
     void setPhotoLookup(std::function<std::filesystem::path(const FriendId&)> lookup) { photoOf_ = std::move(lookup); }
     // Solo or multiplayer, as the store or IGDB says (MetadataService).
@@ -52,6 +54,7 @@ public:
     [[nodiscard]] GamesToPlay gamesToPlay(std::string_view typed, std::size_t max,
                                           const std::function<bool(const std::string&)>& except) const;
     [[nodiscard]] std::string artOf(const std::string& game) const; // a decorator
+    [[nodiscard]] std::string softCoverOf(const GameId& id) const { return softOf_ ? softOf_(id) : std::string(); }
 
     // The round picture of somebody: their photo, or their initials on a grey.
     struct Round {
@@ -62,7 +65,7 @@ public:
 private:
     LibraryService& library_;
     const Translator& tr_;
-    std::function<std::string(const GameId&)> coverOf_;
+    std::function<std::string(const GameId&)> coverOf_, softOf_;
     std::function<PlayMode(const GameId&)> modeOf_;
     std::function<std::filesystem::path(const FriendId&)> photoOf_;
     std::function<const GameStatsById&()> stats_;

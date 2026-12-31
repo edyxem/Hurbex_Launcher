@@ -100,6 +100,18 @@ CoversPart::CoversPart(const Shell& shell, const OnlineConfig& online)
     shell.home.setInfoLookup(infoOf);
 }
 
+std::string CoversPart::softCoverOf(const GameId& id, std::function<void()> made) {
+    if (covers.cover(id) && softAsked_.insert(id).second) {
+        shell_.background.ask<bool>([this, id] { return covers.computeMissingSoft(id); },
+                                    [made = std::move(made)](bool done) {
+                                        if (done) {
+                                            made();
+                                        }
+                                    });
+    }
+    return pathText(covers.soft(id));
+}
+
 GameInfo CoversPart::readInfo(const GameId& id) {
     GameInfo info;
     if (const auto page = metadata.cached(id)) {

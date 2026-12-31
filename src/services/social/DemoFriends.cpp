@@ -140,7 +140,7 @@ void DemoFriends::fillUpTo(std::size_t total) {
     for (std::size_t i = state_.friends.size(); i < total; ++i) {
         const auto& game = games[i % games.size()].name;
         Friend f{.id = "more-" + std::to_string(i), .name = kNames[i % kNames.size()], .online = i % 3 != 0,
-                 .lastSeen = now_() - hours(i), .lastGame = game};
+                 .lastSeen = now_() - hours(i), .lastGame = i % 5 == 0 ? std::string() : game}; // some never played
         if (i % 6 == 1) {
             f.playing = game;
             f.since = now_() - minutes(i);

@@ -25,8 +25,9 @@ namespace hurbex {
 struct FriendVM {
     Rml::String id, name, ini, tone, photo; // the round picture: FriendsKit::roundOf
     Rml::String status;       // "Joue à Ember Rift", "Hors ligne · hier"
-    Rml::String playing;      // "Ember Rift · depuis 42 min"
-    Rml::String art, back;    // decorators: the game's cover, the background of the card
+    Rml::String line;         // on the page: "Ember Rift · depuis 42 min", "Ember Rift · hier", "T'invite sur Ember Rift"
+    Rml::String art, back;    // decorators, while playing: the cover of the game, the background of the row
+    Rml::String group;        // friends move among their own group: "playing", "news" (something to read), "online", "offline"
     bool online = false, live = false;
     bool joinable = false;    // the player has the game, and it is not a solo game
     bool invited = false;     // an invitation waits for an answer
@@ -107,9 +108,9 @@ public:
     void setLooking(std::function<bool()> looking);
     [[nodiscard]] bool panelOpen() const { return !openId_.empty(); }
 
-    // A card dropped on another one ("live" or "all"): kept in the settings.
-    void moveCard(const std::string& list, const std::string& id, const std::string& over);
-    void setCardWidths(float live, float all);
+    // A friend dropped on another one of the same group: kept in the settings.
+    void moveCard(const std::string& id, const std::string& over);
+    void setCardWidth(float all);
 
 private:
     void open(const FriendId& id, const Rml::String& tab);
@@ -137,7 +138,7 @@ private:
     [[nodiscard]] FriendVM row(const Friend& f, TimePoint now) const;
     [[nodiscard]] const Friend* find(const FriendId& id) const;
     [[nodiscard]] std::string mainGame(const Friend& f) const; // the one to plan and to compare
-    [[nodiscard]] std::vector<std::string> savedOrder(const std::string& list) const;
+    [[nodiscard]] std::vector<std::string> savedOrder() const;
 
     IFriends& friends_;
     FriendsKit& kit_;
@@ -160,16 +161,19 @@ private:
     // Can the friends be shown, and what to do if not (FriendsLink).
     Rml::String link_, linkTitle_, linkText_, myName_, wantedName_, wantedPlaceholder_;
     bool known_ = true, wantedSharing_ = true;
-    Rml::String liveWidth_ = "100%", allWidth_ = "100%";
+    Rml::String allWidth_ = "100%";
     bool adding_ = false;
-    std::vector<FriendVM> live_, all_;
+    std::vector<FriendVM> all_;
     // The page draws the first ones only, "Show more" adds some: a card for each of 1000 friends
     // would freeze Hurbex, and push the groups far below.
     void showLists();
-    std::vector<FriendVM> liveShown_, allShown_;
-    std::size_t liveMax_ = 0, allMax_ = 0; // set by hide() and at the start
-    int liveCount_ = 0, allCount_ = 0;
-    Rml::String liveMore_, allMore_; // "Show more friends (76)", empty = all of them are shown
+    // Who plays has a wide row, the others a small card.
+    std::vector<FriendVM> liveShown_, othersShown_;
+    std::size_t liveMax_ = 0, othersMax_ = 0; // set by hide() and at the start
+    int allCount_ = 0;
+    Rml::String search_, searchPlaceholder_, listNote_;
+    bool canSearch_ = false; // enough friends for a search to help
+    Rml::String liveMore_, othersMore_; // "Show more friends (76)", empty = all of them are shown
     std::vector<FriendCardVM> requests_, sent_, suggested_;
     std::vector<FriendGroupVM> groupCards_;
     std::vector<FriendPlanVM> plans_;

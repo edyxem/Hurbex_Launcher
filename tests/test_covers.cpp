@@ -401,6 +401,35 @@ TEST_CASE("Home background: a banner comes with a sharp copy, shown behind Home 
     CHECK(covers.backdrop("steam:9") == covers.banner("steam:9"));
 }
 
+TEST_CASE("Soft cover: made when wanted, then again with each new cover") {
+    TempDir dir;
+    test::MemoryStorage storage;
+    FakeCoverImages images;
+    images.realTga = true;
+    CoverService covers(storage, images, dir.path() / "covers");
+
+    CHECK_FALSE(covers.computeMissingSoft("epic:s")); // no cover: nothing to soften
+    REQUIRE(covers.importCover("epic:s", dir.path() / "box.png"));
+    CHECK_FALSE(covers.soft("epic:s").has_value()); // nobody wanted it yet
+    REQUIRE(covers.computeMissingSoft("epic:s"));
+    const auto first = covers.soft("epic:s");
+    REQUIRE(first.has_value());
+    CHECK_FALSE(covers.computeMissingSoft("epic:s")); // nothing more to do
+    CHECK(covers.backdropSource("epic:s") == BackdropSource::Banner); // Home's background is untouched
+
+    REQUIRE(covers.importCover("epic:s", dir.path() / "other.png"));
+    const auto second = covers.soft("epic:s");
+    REQUIRE(second.has_value());
+    CHECK(*second != *first);
+
+    // Left behind by an older version: made again.
+    std::filesystem::last_write_time(*second, std::filesystem::last_write_time(*covers.cover("epic:s")) - std::chrono::hours(1));
+    CHECK(covers.computeMissingSoft("epic:s"));
+
+    covers.resetCover("epic:s"); // no cover any more
+    CHECK_FALSE(covers.soft("epic:s").has_value());
+}
+
 TEST_CASE("Cover reflection: made with each cover shown, and for an older cover on demand") {
     TempDir dir;
     test::MemoryStorage storage;

@@ -179,7 +179,7 @@ La colonne Version dit quand une exigence arrive.
 ### 6.8 Amis (v1.1)
 | ID | Exigence | Version |
 |---|---|---|
-| F-AM-01 | Hub : demandes d'ami, « En jeu maintenant » (jeu, depuis quand, « T'invite », Message, Profil ; Rejoindre en v1.3), tous les amis, parties prévues, activité des amis | v1.1 |
+| F-AM-01 | Hub : demandes d'ami, tous les amis dans un seul bloc (ceux qui jouent : une ligne large avec le jeu derrière, depuis quand, Rejoindre quand c'est possible ; les autres : une petite carte avec leur dernier jeu, ou seulement en ligne ou hors ligne ; une recherche à partir de 13 amis), parties prévues, activité des amis | v1.1 |
 | F-AM-14 | Colonne d'amis de l'accueil : ceux qui jouent d'abord, avec la jaquette de leur jeu ; un clic ouvre l'ami, « + » en ajoute un | v1.1 |
 | F-AM-02 | Ajouter un ami par pseudo ; accepter ou refuser une demande | v1.1 |
 | F-AM-03 | Amis des boutiques, seulement par des voies officielles, après une connexion sur la page de la boutique, jamais un mot de passe. **Steam** : « Se connecter via Steam » puis l'API Web de Steam depuis la fonction serveur (la liste d'amis Steam doit être publique). **Epic** : seulement les amis qui ont aussi accepté Hurbex (règle d'Epic). GOG, Ubisoft, EA, Xbox, Battle.net, Riot : aucune voie officielle trouvée, pas proposé. « Ajouter » s'ils utilisent Hurbex, sinon « Inviter sur Hurbex ». Le formulaire de connexion nomme, dans son introduction, les boutiques qui marchent, et aucune autre | plus tard (v1.4) |

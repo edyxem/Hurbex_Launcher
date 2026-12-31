@@ -59,7 +59,7 @@ private:
 
     Rml::ObserverPtr<Rml::Element> tilted_, held_, over_;
     Rml::Vector2f dragStart_;
-    std::string landedList_, landedId_; // the card just dropped, outlined for a moment
+    std::string landedId_; // the friend just dropped, outlined for a moment
 };
 
 } // namespace hurbex

@@ -19,8 +19,9 @@
 namespace hurbex {
 namespace {
 
-constexpr std::size_t kLiveFirst = 6, kLiveStep = 12; // cards shown at first, then added by "Show more"
-constexpr std::size_t kAllFirst = 24, kAllStep = 48;
+constexpr std::size_t kLiveFirst = 6, kLiveStep = 12; // rows shown at first, then added by "Show more"
+constexpr std::size_t kOthersFirst = 24, kOthersStep = 48;
+constexpr std::size_t kSearchFrom = 12; // friends
 constexpr std::size_t kGamesListed = 5;     // games to invite to: the search finds the others
 constexpr std::size_t kCommonShown = 5;     // on the Profile tab: the Library tab has them all
 constexpr std::size_t kLibraryFirst = 30, kLibraryStep = 60, kLibrarySearchFrom = 8;
@@ -58,7 +59,8 @@ bool FriendsViewModel::bind(Rml::Context& context) {
         s.RegisterMember("tone", &FriendVM::tone);
         s.RegisterMember("photo", &FriendVM::photo);
         s.RegisterMember("status", &FriendVM::status);
-        s.RegisterMember("playing", &FriendVM::playing);
+        s.RegisterMember("line", &FriendVM::line);
+        s.RegisterMember("group", &FriendVM::group);
         s.RegisterMember("art", &FriendVM::art);
         s.RegisterMember("back", &FriendVM::back);
         s.RegisterMember("online", &FriendVM::online);
@@ -135,7 +137,6 @@ bool FriendsViewModel::bind(Rml::Context& context) {
     ctor.RegisterArray<std::vector<FriendLineVM>>();
 
     ctor.Bind("subtitle", &subtitle_);
-    ctor.Bind("live_width", &liveWidth_);
     ctor.Bind("all_width", &allWidth_);
     ctor.Bind("toast", &toast_);
     ctor.Bind("new_name", &newName_);
@@ -153,19 +154,24 @@ bool FriendsViewModel::bind(Rml::Context& context) {
     ctor.Bind("link_name_placeholder", &wantedPlaceholder_);
     ctor.Bind("groups", &groupCards_);
     ctor.Bind("live", &liveShown_);
-    ctor.Bind("all", &allShown_);
-    ctor.Bind("live_count", &liveCount_);
+    ctor.Bind("others", &othersShown_);
+    ctor.Bind("friend_search", &search_);
+    searchPlaceholder_ = kit_.text("group_search");
+    ctor.Bind("friend_search_placeholder", &searchPlaceholder_);
+    ctor.Bind("can_search_friend", &canSearch_);
+    ctor.Bind("list_note", &listNote_);
     ctor.Bind("all_count", &allCount_);
     ctor.Bind("live_more", &liveMore_);
-    ctor.Bind("all_more", &allMore_);
+    ctor.Bind("others_more", &othersMore_);
     ctor.BindEventCallback("more_live", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
         liveMax_ += kLiveStep;
         showLists();
     });
-    ctor.BindEventCallback("more_all", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
-        allMax_ += kAllStep;
+    ctor.BindEventCallback("more_others", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+        othersMax_ += kOthersStep;
         showLists();
     });
+    ctor.BindEventCallback("find_friend", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { showLists(); });
     ctor.Bind("requests", &requests_);
     ctor.Bind("sent", &sent_);
     ctor.Bind("suggested", &suggested_);
@@ -409,7 +415,8 @@ void FriendsViewModel::show() {
 void FriendsViewModel::hide() {
     shown_ = false;
     liveMax_ = kLiveFirst;
-    allMax_ = kAllFirst;
+    othersMax_ = kOthersFirst;
+    search_.clear();
     showLists();
     ++minuteTicket_;
     adding_ = false;
@@ -455,17 +462,31 @@ void FriendsViewModel::refresh() {
 
 void FriendsViewModel::showLists() {
     liveMax_ = std::max(liveMax_, kLiveFirst);
-    allMax_ = std::max(allMax_, kAllFirst);
-    const auto cut = [this](const std::vector<FriendVM>& list, std::size_t max, std::vector<FriendVM>& shown, int& count, Rml::String& more) {
-        const std::size_t n = std::min(list.size(), max);
-        shown.assign(list.begin(), list.begin() + static_cast<std::ptrdiff_t>(n));
-        count = static_cast<int>(list.size());
-        more = n < list.size() ? kit_.text("show_more", {{"n", std::to_string(list.size() - n)}}) : std::string();
+    othersMax_ = std::max(othersMax_, kOthersFirst);
+    allCount_ = static_cast<int>(all_.size());
+    canSearch_ = all_.size() > kSearchFrom;
+    const std::string_view typed = canSearch_ ? std::string_view(search_) : std::string_view();
+    const auto show = [&](bool live, std::size_t max, std::vector<FriendVM>& shown, Rml::String& more) {
+        std::vector<const FriendVM*> group;
+        std::vector<std::string> names;
+        for (const auto& f : all_) {
+            if (f.live == live) {
+                group.push_back(&f);
+                names.push_back(f.name);
+            }
+        }
+        const FoundFriends found = findFriends(names, typed, max);
+        shown.clear();
+        for (const std::size_t place : found.shown) {
+            shown.push_back(*group[place]);
+        }
+        more = found.more > 0 ? kit_.text("show_more", {{"n", std::to_string(found.more)}}) : std::string();
     };
-    cut(live_, liveMax_, liveShown_, liveCount_, liveMore_);
-    cut(all_, allMax_, allShown_, allCount_, allMore_);
+    show(true, liveMax_, liveShown_, liveMore_);
+    show(false, othersMax_, othersShown_, othersMore_);
+    listNote_ = !liveShown_.empty() || !othersShown_.empty() ? std::string() : kit_.text(all_.empty() ? "none" : "group_search_none");
     if (model_) {
-        for (const char* name : {"live", "all", "live_count", "all_count", "live_more", "all_more"}) {
+        for (const char* name : {"live", "others", "all_count", "live_more", "others_more", "can_search_friend", "list_note"}) {
             model_.DirtyVariable(name);
         }
     }
@@ -493,31 +514,22 @@ void FriendsViewModel::refreshLink() {
 void FriendsViewModel::refreshPage(TimePoint now) {
     const FriendsState& s = friends_.state();
     refreshLink();
-    std::vector<std::string> liveIds, allIds;
+    std::vector<std::string> ids;
     for (const Friend& f : s.friends) {
-        allIds.push_back(f.id);
-        if (f.online && !f.playing.empty()) {
-            liveIds.push_back(f.id);
-        }
+        ids.push_back(f.id);
     }
-    const auto rows = [&](const char* list, const std::vector<std::string>& ids) {
-        std::vector<FriendVM> result;
-        for (const auto& id : orderedIds(ids, savedOrder(list))) {
-            result.push_back(row(*find(id), now));
-        }
-        return result;
-    };
-    live_ = rows("live", liveIds);
-    // Those the player never moved: unread messages, playing, online, then the others.
-    std::ranges::stable_sort(allIds, {}, [&](const std::string& id) {
-        const Friend& f = *find(id);
-        return f.unread > 0 ? -1 : friendRank(f.online, !f.playing.empty());
-    });
-    all_ = rows("all", allIds);
+    // First who plays, then those with something to read, who is online, and the others. In each
+    // group, the order the player chose by moving the friends.
+    all_.clear();
+    for (const auto& id : orderedIds(ids, savedOrder())) {
+        all_.push_back(row(*find(id), now));
+    }
+    std::ranges::stable_sort(all_, {}, [](const FriendVM& f) { return f.live ? 0 : f.group == "news" ? 1 : f.online ? 2 : 3; });
+    const auto playing = static_cast<std::size_t>(std::ranges::count_if(all_, &FriendVM::live));
     showLists();
 
     const auto count = [](std::size_t n) { return std::to_string(n); };
-    subtitle_ = kit_.text(plural(all_.size(), "subtitle_one", "subtitle").c_str(), {{"live", count(live_.size())}, {"n", count(all_.size())}});
+    subtitle_ = kit_.text(plural(all_.size(), "subtitle_one", "subtitle").c_str(), {{"live", count(playing)}, {"n", count(all_.size())}});
     if (!s.requests.empty()) {
         subtitle_ += " · " + kit_.text(plural(s.requests.size(), "requests_one", "requests_many").c_str(), {{"n", count(s.requests.size())}});
     }
@@ -591,23 +603,27 @@ FriendVM FriendsViewModel::row(const Friend& f, TimePoint now) const {
     vm.live = f.online && !f.playing.empty();
     vm.unread = f.unread;
     vm.invited = std::ranges::any_of(f.messages, waitingInvite);
+    vm.group = vm.live ? "playing" : vm.unread > 0 || vm.invited ? "news" : vm.online ? "online" : "offline";
     if (vm.live) {
-        const auto mine = kit_.myGame(f.playing);
         vm.status = kit_.text("plays", {{"game", f.playing}});
-        vm.playing = f.playing + " · " + kit_.text("since", {{"time", elapsedText(std::chrono::duration_cast<std::chrono::seconds>(now - f.since), kit_.words())}});
+        vm.line = f.playing + " · " + kit_.text("since", {{"time", elapsedText(std::chrono::duration_cast<std::chrono::seconds>(now - f.since), kit_.words())}});
+        vm.joinable = kit_.myGame(f.playing).has_value() && canPlayTogether(f, f.playing, kit_.myMode(f.playing));
+        // Behind the row: the game being played.
+        const auto mine = kit_.myGame(f.playing);
         vm.art = kit_.artOf(f.playing);
-        vm.back = liveCardDecorator(colorsFor(mine ? mine->id : f.playing, mine && tintOf_ ? tintOf_(mine->id) : std::nullopt));
-        vm.joinable = mine.has_value() && canPlayTogether(f, f.playing, kit_.myMode(f.playing));
+        vm.back = friendRowDecorator(colorsFor(mine ? mine->id : f.playing, mine && tintOf_ ? tintOf_(mine->id) : std::nullopt),
+                                     mine ? kit_.softCoverOf(mine->id) : std::string());
     } else if (f.online) {
-        vm.status = kit_.text("online");
+        vm.status = vm.line = kit_.text("online");
     } else {
-        vm.status = kit_.text("offline");
-        if (f.lastSeen != TimePoint{}) {
-            vm.status += " · " + agoText(f.lastSeen, now, kit_.words());
-        }
-        if (!f.lastGame.empty()) {
-            vm.status += " · " + f.lastGame;
-        }
+        const std::string ago = f.lastSeen != TimePoint{} ? " · " + agoText(f.lastSeen, now, kit_.words()) : std::string();
+        vm.status = kit_.text("offline") + ago + (f.lastGame.empty() ? std::string() : " · " + f.lastGame);
+        // A small card has little room: the last game says enough, else that they are offline.
+        vm.line = (f.lastGame.empty() ? kit_.text("offline") : f.lastGame) + ago;
+    }
+    const auto invitation = std::find_if(f.messages.rbegin(), f.messages.rend(), waitingInvite);
+    if (invitation != f.messages.rend()) {
+        vm.line = kit_.text("row_invites", {{"game", invitation->inviteGame}});
     }
     return vm;
 }
@@ -1022,32 +1038,27 @@ void FriendsViewModel::toast(const Rml::String& message) {
     }
 }
 
-void FriendsViewModel::moveCard(const std::string& list, const std::string& id, const std::string& over) {
+void FriendsViewModel::moveCard(const std::string& id, const std::string& over) {
     std::vector<std::string> ids;
-    for (const auto& f : list == "live" ? live_ : all_) {
+    for (const auto& f : all_) {
         ids.push_back(f.id);
     }
     const std::vector<std::string> moved = movedTo(ids, id, over);
     if (moved == ids) {
         return;
     }
-    // The friends not shown now (offline, in the "playing now" list) keep their place after.
     std::vector<std::string> everyone = moved;
-    std::ranges::copy(savedOrder(list), std::back_inserter(everyone));
+    std::ranges::copy(savedOrder(), std::back_inserter(everyone));
     std::string saved;
     for (const auto& one : orderedIds(everyone, moved)) { // each of them once
         saved += one + '\n';
     }
-    storage_.setSetting("friends.order." + list, saved);
+    storage_.setSetting("friends.order.all", saved);
     refresh();
 }
 
-void FriendsViewModel::setCardWidths(float live, float all) {
+void FriendsViewModel::setCardWidth(float all) {
     const auto width = [](float dp) { return dp > 0 ? std::format("{:.0f}dp", dp) : std::string("100%"); };
-    if (liveWidth_ != width(live)) {
-        liveWidth_ = width(live);
-        model_.DirtyVariable("live_width");
-    }
     if (allWidth_ != width(all)) {
         allWidth_ = width(all);
         model_.DirtyVariable("all_width");
@@ -1070,9 +1081,9 @@ std::string FriendsViewModel::mainGame(const Friend& f) const {
     return it == f.games.end() ? std::string() : it->name;
 }
 
-std::vector<std::string> FriendsViewModel::savedOrder(const std::string& list) const {
+std::vector<std::string> FriendsViewModel::savedOrder() const {
     std::vector<std::string> ids;
-    std::istringstream saved(storage_.setting("friends.order." + list).value_or(""));
+    std::istringstream saved(storage_.setting("friends.order.all").value_or(""));
     for (std::string id; std::getline(saved, id);) {
         if (!id.empty()) {
             ids.push_back(id);

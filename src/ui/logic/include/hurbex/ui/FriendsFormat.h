@@ -39,8 +39,9 @@ using TimePoint = std::chrono::system_clock::time_point;
 [[nodiscard]] std::string firstName(std::string_view name);
 // The grey of that picture, always the same for the same name; darker for someone offline.
 [[nodiscard]] Rgb friendTone(std::string_view name, bool online);
-// Background of a friend's "playing now" card: the colours of the game, dark, fading to black.
-[[nodiscard]] std::string liveCardDecorator(const GameColors& colours);
+// Background of the row of a friend who plays: the game, darkened.
+// `soft`: the softened cover of the game (CoverService::soft); empty = the colours alone.
+[[nodiscard]] std::string friendRowDecorator(const GameColors& colours, const std::string& soft);
 
 // "42 min", "1 h 10", "2 h".
 [[nodiscard]] std::string elapsedText(std::chrono::seconds elapsed, const FriendWords& words);

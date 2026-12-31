@@ -176,3 +176,10 @@ TEST_CASE("Format: big numbers are easy to read, in French and in English") {
     CHECK(grouped(1240, false) == "1,240");
     CHECK(grouped(1234567, false) == "1,234,567");
 }
+
+TEST_CASE("Row of a friend: the softened cover of the game, else its colours") {
+    const GameColors colours{};
+    CHECK(friendRowDecorator(colours, "C:\\covers\\soft-a.tga") ==
+          "linear-gradient(180deg, #0000008c 0%, #0000008c 100%), rounded-picture(\"C:/covers/soft-a.tga\")");
+    CHECK(friendRowDecorator(colours, "").find("picture") == std::string::npos);
+}

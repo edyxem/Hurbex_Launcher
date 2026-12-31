@@ -179,7 +179,7 @@ The Version column says when a requirement arrives.
 ### 6.8 Friends (v1.1)
 | ID | Requirement | Version |
 |---|---|---|
-| F-AM-01 | Hub: friend requests, "Playing now" (game, since when, "Invites you", Message, Profile; Join in v1.3), all friends, planned games, friends' activity | v1.1 |
+| F-AM-01 | Hub: friend requests, all friends in one block (who plays: a wide row with the game behind, since when, Join when it is possible; the others: a small card with their last game, or only online or offline; a search from 13 friends), planned games, friends' activity | v1.1 |
 | F-AM-14 | Friends' column on Home: those playing first, with the cover of their game; a click opens the friend, "+" adds one | v1.1 |
 | F-AM-02 | Add a friend by name; accept or decline a request | v1.1 |
 | F-AM-03 | Friends of the stores, only through official ways, after a sign-in on the store's own page, never a password. **Steam**: "Sign in through Steam" then Steam's Web API from the server function (the Steam friends list must be public). **Epic**: only the friends who also accepted Hurbex (Epic's own rule). GOG, Ubisoft, EA, Xbox, Battle.net, Riot: no official way found, not offered. "Add" if they use Hurbex, otherwise "Invite to Hurbex". The sign-in form names, in its introduction, the stores that work, and no other | later (v1.4) |

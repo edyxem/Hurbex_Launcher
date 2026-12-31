@@ -15,7 +15,7 @@
             <div id="top" class="rise">
                 <div class="grow">
                     <div class="page-title big">friends.title</div>
-                    <div class="muted" data-if="all.size > 0">{{ subtitle }}</div>
+                    <div class="muted" data-if="all_count > 0">{{ subtitle }}</div>
                     <div class="muted" data-if="my_name != ''">{{ my_name }}</div>
                 </div>
                 <div class="add" data-if="known" data-class-active="adding" data-event-click="toggle_add()">
@@ -78,44 +78,42 @@
                         </div>
                     </div>
 
-                    <div class="sec" data-if="live.size > 0">
-                        <div class="head"><span class="h">friends.live</span><span class="nb">{{ live_count }}</span></div>
-                        <div class="grid lives">
-                            <div class="live card" list="live" data-for="f : live" data-attr-friend="f.id"
-                                 data-style-width="live_width" data-style-decorator="f.back">
-                                <div class="who">
-                                    <div class="fr"><div class="ring"></div><div class="av" data-style-background-color="f.tone" data-class-away="!f.online && f.photo != 'none'" data-style-decorator="f.photo">{{ f.ini }}</div></div>
-                                    <div class="tx"><div class="nm">{{ f.name }}</div><div class="sub">{{ f.playing }}</div></div>
-                                    <div class="cvb" data-style-decorator="f.art"></div>
-                                </div>
-                                <div class="tagline"><span class="tag" data-if="f.invited">friends.invites_tag</span></div>
-                                <div class="acts">
-                                    <div class="bt p" data-if="f.joinable" data-event-click="join(f.id)"><span class="icon i-play-dark" data-if="f.unread == 0"></span><span>friends.join</span></div>
-                                    <div class="bt" data-event-click="open(f.id, 'messages')"><span>friends.message</span><span class="n" data-if="f.unread > 0"> · {{ f.unread }}</span></div>
-                                    <div class="bt" data-event-click="open(f.id, 'profile')"><span>friends.profile</span></div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="more" data-if="live_more != ''"><div class="bt" data-event-click="more_live()"><span>{{ live_more }}</span></div></div>
-                    </div>
-
+                    <!-- Who plays: a wide row, their game blurred behind (FriendVM::back). The others: a
+                         small card, so that hundreds of friends stay easy to look through. -->
                     <div class="sec">
-                        <div class="head"><span class="h">friends.all</span><span class="nb">{{ all_count }}</span></div>
-                        <div class="note" data-if="all.size == 0">friends.none</div>
-                        <div class="grid all" id="all-grid">
-                            <div class="fc card" list="all" data-for="f : all" data-attr-friend="f.id"
-                                 data-style-width="all_width" data-event-click="open(f.id, f.unread > 0 ? 'messages' : 'profile')">
+                        <div class="head">
+                            <span class="h">friends.all</span><span class="nb">{{ all_count }}</span>
+                            <span class="grow"></span>
+                            <input id="friend-search" type="text" class="box find" maxlength="30" data-if="can_search_friend"
+                                   data-attr-placeholder="friend_search_placeholder" data-value="friend_search" data-event-change="find_friend()"/>
+                        </div>
+                        <div class="note" data-if="list_note != ''">{{ list_note }}</div>
+                        <div class="rows" data-if="live.size > 0">
+                            <div class="friend card" data-for="f : live" data-attr-list="f.group" data-attr-friend="f.id" data-style-decorator="f.back">
+                                <div class="who" data-event-click="open(f.id, f.unread > 0 || f.invited ? 'messages' : 'profile')">
+                                    <div class="fr"><div class="ring"></div><div class="av" data-style-background-color="f.tone" data-style-decorator="f.photo">{{ f.ini }}</div></div>
+                                    <div class="tx"><div class="nm">{{ f.name }}</div><div class="sub">{{ f.line }}</div></div>
+                                </div>
+                                <div class="bt unread" data-if="f.unread > 0" data-event-click="open(f.id, 'messages')"><span class="icon i-mail"></span><span>{{ f.unread }}</span></div>
+                                <div class="bt" data-if="f.joinable" data-event-click="join(f.id)"><span class="icon i-play"></span><span>friends.join</span></div>
+                                <div class="cvb" data-style-decorator="f.art"></div>
+                            </div>
+                            <div class="more" data-if="live_more != ''"><div class="bt" data-event-click="more_live()"><span>{{ live_more }}</span></div></div>
+                        </div>
+                        <div class="grid all">
+                            <div class="fc card" data-for="f : others" data-attr-list="f.group" data-attr-friend="f.id"
+                                 data-style-width="all_width" data-event-click="open(f.id, f.group == 'news' ? 'messages' : 'profile')">
                                 <div class="fr"><div class="ring" data-if="f.online"></div><div class="av" data-style-background-color="f.tone" data-class-away="!f.online && f.photo != 'none'" data-style-decorator="f.photo">{{ f.ini }}</div></div>
-                                <div class="tx"><div class="nm">{{ f.name }}</div><div class="sub">{{ f.status }}</div></div>
-                                <div class="dot" data-if="f.unread > 0"></div>
+                                <div class="tx"><div class="nm">{{ f.name }}</div><div class="sub">{{ f.line }}</div></div>
+                                <div class="dot" data-if="f.group == 'news'"></div>
                             </div>
                         </div>
-                        <div class="more" data-if="all_more != ''"><div class="bt" data-event-click="more_all()"><span>{{ all_more }}</span></div></div>
+                        <div class="more" data-if="others_more != ''"><div class="bt" data-event-click="more_others()"><span>{{ others_more }}</span></div></div>
                     </div>
 
                     <div class="sec">
                         <div class="head"><span class="h">friends.groups</span><span class="nb">{{ groups.size }}</span></div>
-                        <div class="grid all">
+                        <div class="grid all" id="groups-grid">
                             <div class="fc gc" data-for="g : groups" data-style-width="all_width" data-event-click="open_group(g.id)">
                                 <div class="av square" data-style-background-color="g.tone">{{ g.ini }}</div>
                                 <div class="tx"><div class="nm">{{ g.name }}</div><div class="sub">{{ g.sub }}</div></div>

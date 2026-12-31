@@ -15,6 +15,7 @@
 #include <atomic>
 #include <map>
 #include <memory>
+#include <set>
 #include <thread>
 
 namespace hurbex {
@@ -43,6 +44,9 @@ class CoversPart {
     std::function<std::string(const GameId&)> coverOf;
     std::function<std::optional<Rgb>(const GameId&)> tintOf; // the colour of its backgrounds (CoverTint.h)
     std::function<GameInfo(const GameId&)> infoOf;
+    // The softened cover (CoverService::soft), made in the background the first time: `made` is
+    // then called (UI thread), to ask again.
+    [[nodiscard]] std::string softCoverOf(const GameId& id, std::function<void()> made);
 
   private:
     const Shell& shell_;
@@ -54,6 +58,7 @@ class CoversPart {
     // What was found online, kept in memory (the database is read once per game); emptied when a
     // new answer arrives.
     std::map<GameId, GameInfo> infos_;
+    std::set<GameId> softAsked_; // once per game while Hurbex runs
     std::atomic<bool> refreshPending_{false};
     std::atomic<int> fetchesLeft_{0};
 

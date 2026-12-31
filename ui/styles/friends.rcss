@@ -180,7 +180,6 @@ input.box {
 
 /* ---------- Cards that lean and move (FriendsView) ---------- */
 .grid { display: flex; flex-wrap: wrap; }
-.grid.lives { gap: 12dp; }
 .grid.all { gap: 10dp; }
 .more { display: flex; justify-content: center; margin-top: 14dp; }
 .card { box-sizing: border-box; drag: drag-drop; position: relative; border: 1dp transparent; }
@@ -191,26 +190,29 @@ input.box {
 .card.drop { border-color: #ffffff99; }
 .card.landing { border-color: #f2f2f2; }
 
-.live { min-height: 150dp; padding: 15dp; border-radius: 22dp; border-color: #ffffff14; display: flex; flex-direction: column; }
-.live .who { display: flex; align-items: center; gap: 12dp; }
-.live .nm { font-size: 15dp; }
-.live .sub { font-size: 12.5dp; color: #d0d0d0; }
-.cvb { width: 40dp; height: 56dp; border-radius: 7dp; border: 1dp #ffffff33; flex-shrink: 0; box-sizing: border-box; }
-.tagline { height: 20dp; margin: 14dp 0; }
-.tag {
-    display: inline-block;
-    padding: 4dp 8dp;
-    border-radius: 7dp;
-    background-color: #f2f2f2;
-    color: #0a0a0a;
-    font-family: Oxanium;
-    font-weight: 700;
-    font-size: 10dp;
-    letter-spacing: 1.2dp;
+/* ---------- A friend who plays: a wide row, their game behind (rounded-picture) ---------- */
+.rows { display: flex; flex-direction: column; gap: 8dp; margin-bottom: 12dp; }
+.rows .more { margin: 4dp 0; }
+#friend-search { width: 220dp; height: 34dp; line-height: 32dp; margin: -6dp 0; padding: 0 16dp; border-radius: 17dp; font-size: 13dp; flex: 0 0 auto; }
+.friend {
+    display: flex;
+    align-items: center;
+    gap: 8dp;
+    padding: 9dp 11dp;
+    min-height: 74dp;
+    border-radius: 18dp;
+    border-color: #ffffff14;
+    background-color: #181818;
 }
-.acts { display: flex; gap: 4dp; margin-top: auto; }
-.acts .bt { padding: 0 9dp; font-size: 12.5dp; } /* the three fit in the narrowest card (270 dp) */
-.live .acts .bt { flex: 1 1 auto; justify-content: center; } /* together as wide as the card */
+.friend .who { display: flex; flex: 1; align-items: center; gap: 14dp; min-width: 0; cursor: pointer; }
+.friend .fr { margin-left: 4dp; }
+.friend .nm { font-size: 15.5dp; }
+.friend .sub { font-size: 13.5dp; margin-top: 3dp; color: #e0e0e0; }
+.friend .nm, .friend .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.friend .bt { height: 34dp; border-radius: 17dp; }
+.friend .bt .icon { width: 13dp; height: 13dp; }
+.friend .bt.unread .icon { width: 15dp; height: 15dp; }
+.cvb { width: 38dp; height: 54dp; margin-left: 6dp; border-radius: 6dp; border: 1dp #ffffff33; flex-shrink: 0; box-sizing: border-box; }
 
 .fc {
     display: flex;

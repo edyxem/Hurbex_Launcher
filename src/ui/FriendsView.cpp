@@ -83,10 +83,10 @@ void FriendsView::afterUpdate() {
         return;
     }
     const float ratio = page_.GetContext()->GetDensityIndependentPixelRatio();
-    // As the grids of the mockup: 12 and 10 apart; at least 270 wide (its three buttons fit) and 200.
-    if (Rml::Element* column = page_.GetElementById("all-grid")) {
+    // As the grid of the mockup: 10 apart, at least 200 wide.
+    if (Rml::Element* column = page_.GetElementById("groups-grid")) {
         const float space = column->GetClientWidth() / ratio;
-        model_.setCardWidths(gridCardWidth(space, 270.0F, 12.0F), gridCardWidth(space, 200.0F, 10.0F));
+        model_.setCardWidth(gridCardWidth(space, 200.0F, 10.0F));
     }
     if (focusName_) {
         focusName_ = false;
@@ -106,7 +106,7 @@ void FriendsView::afterUpdate() {
         Rml::ElementList cards;
         page_.QuerySelectorAll(cards, ".card");
         for (Rml::Element* card : cards) {
-            if (listOf(*card) == landedList_ && friendOf(*card) == landedId_) {
+            if (friendOf(*card) == landedId_) {
                 card->SetClass("landing", true);
                 later_(0.6F, [card = card->GetObserverPtr()] {
                     if (Rml::Element* e = card.get()) {
@@ -186,9 +186,8 @@ void FriendsView::ProcessEvent(Rml::Event& event) {
         const Rml::Element* target = cardOf(event.GetTargetElement());
         const Rml::Element* card = held_.get();
         if (card != nullptr && target != nullptr && target != card && listOf(*target) == listOf(*card)) {
-            landedList_ = listOf(*card);
             landedId_ = friendOf(*card);
-            model_.moveCard(landedList_, landedId_, friendOf(*target));
+            model_.moveCard(landedId_, friendOf(*target));
         }
         break;
     }

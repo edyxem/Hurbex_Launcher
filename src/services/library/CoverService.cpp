@@ -285,9 +285,31 @@ bool CoverService::hasBackdropPicture(const GameId& id) {
 }
 
 void CoverService::followCover(const GameId& id) {
-    if (backdropSource(id) == BackdropSource::Cover) {
+    if (backdropSource(id) == BackdropSource::Cover || file(softKey(id), softs_, id)) {
         (void)makeSoft(id);
     }
+}
+
+std::optional<std::filesystem::path> CoverService::soft(const GameId& id) {
+    if (!cover(id)) {
+        return std::nullopt;
+    }
+    return file(softKey(id), softs_, id);
+}
+
+bool CoverService::computeMissingSoft(const GameId& id) {
+    const auto shown = cover(id);
+    if (!shown) {
+        return false;
+    }
+    if (const auto made = soft(id)) {
+        // Older than the cover: made by a version of Hurbex that did not follow every change.
+        std::error_code ec;
+        if (std::filesystem::last_write_time(*made, ec) >= std::filesystem::last_write_time(*shown, ec)) {
+            return false;
+        }
+    }
+    return makeSoft(id);
 }
 
 bool CoverService::makeSoft(const GameId& id) {

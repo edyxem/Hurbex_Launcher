@@ -34,6 +34,7 @@
 #include "hurbex/ui/Motion.h"
 #include "hurbex/ui/NavViewModel.h"
 #include "hurbex/ui/PlatformsViewModel.h"
+#include "hurbex/ui/RoundedPicture.h"
 #include "hurbex/ui/ScreenHost.h"
 #include "hurbex/ui/SettingValues.h"
 #include "hurbex/ui/StatsViewModel.h"
@@ -200,6 +201,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     Rml::SetSystemInterface(&systemInterface);
     Rml::SetRenderInterface(Backend::GetRenderInterface());
     Rml::Initialise();
+    hurbex::registerRoundedPicture();
 
     Rml::Context* context = Rml::CreateContext("main", Rml::Vector2i(kWidth, kHeight));
     if (context == nullptr) {
