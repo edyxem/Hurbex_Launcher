@@ -136,6 +136,8 @@ All detect **installed** games only, from the store's own local files.
 | Path | Content |
 |---|---|
 | `src/ui/*ViewModel` | One view-model per screen: Home, Game, Session, Stats, Profile, Settings, Platforms, Welcome, Notifications, Palette (search), Nav (header) |
+| `src/ui/HomeCollections`, `HomeDrag`, `HomeDice` | Parts of the Home view-model, each in its own file: the collections and the menu of a game, moving a card, the dice |
+| `src/ui/Toast`, `PlayTogether`, `FriendsKit` | Shared by several view-models: the short message at the bottom, the games to invite to and the choice of hours, what the friends screens need |
 | `src/ui/Translator`, `TranslatingSystemInterface` | Load `ui/i18n/<language>.json` and translate every text of the screens |
 | `src/ui/logic/` | Pure rules, unit-tested: colours, animation level, interface size, filters, card drag, menus, difficult cases… |
 | `src/app/main.cpp` | Opens the window, loads fonts and translations, creates the parts below in order, runs the render-on-demand loop |

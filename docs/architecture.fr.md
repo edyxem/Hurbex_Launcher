@@ -138,6 +138,8 @@ Toutes ne détectent que les jeux **installés**, à partir des fichiers locaux 
 | Chemin | Contenu |
 |---|---|
 | `src/ui/*ViewModel` | Un modèle de vue par écran : Home, Game, Session, Stats, Profile, Settings, Platforms, Welcome, Notifications, Palette (recherche), Nav (en-tête) |
+| `src/ui/HomeCollections`, `HomeDrag`, `HomeDice` | Des parties du modèle de vue de l'accueil, chacune dans son fichier : les collections et le menu d'un jeu, le déplacement d'une carte, le dé |
+| `src/ui/Toast`, `PlayTogether`, `FriendsKit` | Partagés par plusieurs modèles de vue : le court message en bas, les jeux auxquels inviter et le choix des horaires, ce dont les écrans d'amis ont besoin |
 | `src/ui/Translator`, `TranslatingSystemInterface` | Chargent `ui/i18n/<langue>.json` et traduisent tous les textes des écrans |
 | `src/ui/logic/` | Règles pures, testées : couleurs, niveau d'animation, taille de l'interface, filtres, déplacement des cartes, menus, cas difficiles… |
 | `src/app/main.cpp` | Ouvre la fenêtre, charge les polices et les traductions, crée dans l'ordre les morceaux ci-dessous, fait tourner la boucle de rendu à la demande |
