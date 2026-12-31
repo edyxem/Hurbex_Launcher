@@ -1,13 +1,12 @@
 #include "hurbex/platforms/SteamPlatform.h"
 
+#include "hurbex/core/ReadFile.h"
 #include "hurbex/core/Utf8Path.h"
 #include "hurbex/platforms/Vdf.h"
 
 #include <charconv>
 #include <cstdint>
-#include <fstream>
 #include <set>
-#include <sstream>
 #include <system_error>
 
 namespace fs = std::filesystem;
@@ -35,20 +34,14 @@ std::uint64_t number(const std::optional<std::string>& text) {
 // Entrées Steam qui ne sont pas des jeux.
 const std::set<std::string> kNotGames = {"228980" /* Steamworks Common Redistributables */};
 
-std::optional<std::string> readFile(const fs::path& path) {
+std::optional<std::string> readSmallFile(const fs::path& path) {
     // Steam's files are a few kilobytes: a far bigger one is not Steam's (never read into memory).
     constexpr std::uintmax_t kMaxSize = 4U * 1024U * 1024U;
     std::error_code ec;
     if (const auto size = fs::file_size(path, ec); ec || size > kMaxSize) {
         return std::nullopt;
     }
-    std::ifstream in(path, std::ios::binary);
-    if (!in) {
-        return std::nullopt;
-    }
-    std::ostringstream ss;
-    ss << in.rdbuf();
-    return ss.str();
+    return readFile(path);
 }
 
 } // namespace
@@ -122,7 +115,7 @@ std::vector<Game> SteamPlatform::detect() const {
 
     // 1. Les bibliothèques Steam (il peut y en avoir sur plusieurs disques).
     std::vector<fs::path> libraries{steamRoot};
-    if (const auto text = readFile(steamRoot / "steamapps" / "libraryfolders.vdf")) {
+    if (const auto text = readSmallFile(steamRoot / "steamapps" / "libraryfolders.vdf")) {
         if (const auto node = vdf::parse(*text)) {
             if (const vdf::Node* folders = node->child("libraryfolders")) {
                 for (const auto& [key, lib] : folders->children) {
@@ -146,7 +139,7 @@ std::vector<Game> SteamPlatform::detect() const {
             if (!file.starts_with("appmanifest_") || entry.path().extension() != ".acf") {
                 continue;
             }
-            if (const auto text = readFile(entry.path())) {
+            if (const auto text = readSmallFile(entry.path())) {
                 if (auto game = parseAppManifest(*text, lib); game && seen.insert(game->id).second) {
                     games.push_back(std::move(*game));
                 }

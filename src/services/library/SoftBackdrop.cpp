@@ -1,10 +1,10 @@
 #include "hurbex/library/SoftBackdrop.h"
 
+#include "hurbex/core/TgaPicture.h"
+
 #include <algorithm>
-#include <array>
 #include <cmath>
-#include <fstream>
-#include <iterator>
+#include <utility>
 
 namespace hurbex {
 
@@ -100,37 +100,15 @@ void boxBlur(std::vector<std::uint8_t>& pixels, int width, int height, int radiu
 }
 
 bool makeSoftBackdrop(const std::filesystem::path& coverTga, const std::filesystem::path& target) {
-    std::ifstream in(coverTga, std::ios::binary);
-    if (!in) {
-        return false;
-    }
-    const std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    // Header (18 bytes): byte 2 = 2 (uncompressed colour), byte 16 = 32 bits per pixel,
-    // bytes 12-15 = width and height, byte 17 = row order (kept as it is).
-    if (bytes.size() < 18 || bytes[2] != 2 || bytes[16] != 32) {
-        return false;
-    }
-    const int width = bytes[12] | (bytes[13] << 8);
-    const int height = bytes[14] | (bytes[15] << 8);
-    const std::size_t size = static_cast<std::size_t>(width) * height * 4;
-    if (width == 0 || height == 0 || bytes.size() < 18 + size) {
+    const auto cover = readTga(coverTga);
+    if (!cover) {
         return false;
     }
     // Same byte order in and out (blue, green, red, alpha): the average does not care.
-    auto soft = shrinkMiddle(std::span(bytes).subspan(18, size), width, height, kSoftWidth, kSoftHeight);
+    auto soft = shrinkMiddle(cover->bgra, cover->width, cover->height, kSoftWidth, kSoftHeight);
     boxBlur(soft, kSoftWidth, kSoftHeight, kSoftBlurRadius, 3);
-    std::array<std::uint8_t, 18> header{};
-    header[2] = 2;
-    header[12] = static_cast<std::uint8_t>(kSoftWidth & 0xff);
-    header[13] = static_cast<std::uint8_t>(kSoftWidth >> 8);
-    header[14] = static_cast<std::uint8_t>(kSoftHeight & 0xff);
-    header[15] = static_cast<std::uint8_t>(kSoftHeight >> 8);
-    header[16] = 32;
-    header[17] = bytes[17];
-    std::ofstream out(target, std::ios::binary);
-    out.write(reinterpret_cast<const char*>(header.data()), static_cast<std::streamsize>(header.size()));
-    out.write(reinterpret_cast<const char*>(soft.data()), static_cast<std::streamsize>(soft.size()));
-    return static_cast<bool>(out);
+    // The rows stay in the order of the cover.
+    return writeTga(target, {.width = kSoftWidth, .height = kSoftHeight, .layout = cover->layout, .bgra = std::move(soft)});
 }
 
 } // namespace hurbex

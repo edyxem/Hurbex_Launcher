@@ -1,12 +1,13 @@
 #include "hurbex/library/CoverTint.h"
 
+#include "hurbex/core/TgaPicture.h"
+
 #include <algorithm>
 #include <array>
 #include <charconv>
 #include <cmath>
 #include <format>
-#include <fstream>
-#include <iterator>
+#include <utility>
 #include <vector>
 
 namespace hurbex {
@@ -99,30 +100,15 @@ std::optional<Tint> dominantTint(std::span<const std::uint8_t> rgba, int width, 
 }
 
 std::optional<Tint> tintOfTgaFile(const std::filesystem::path& file) {
-    std::ifstream in(file, std::ios::binary);
-    if (!in) {
+    auto picture = readTga(file);
+    if (!picture) {
         return std::nullopt;
     }
-    std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    // Header (18 bytes): byte 2 = 2 (uncompressed colour), byte 16 = 32 bits per pixel,
-    // bytes 12-15 = width and height, little-endian. Then blue, green, red, alpha per pixel.
-    if (bytes.size() < 18 || bytes[2] != 2 || bytes[16] != 32) {
-        return std::nullopt;
+    auto& rgba = picture->bgra; // the row order does not matter for a tint
+    for (std::size_t i = 0; i < rgba.size(); i += 4) {
+        std::swap(rgba[i], rgba[i + 2]); // blue, green, red, alpha -> red, green, blue, alpha
     }
-    const int width = bytes[12] | (bytes[13] << 8);
-    const int height = bytes[14] | (bytes[15] << 8);
-    const std::size_t size = static_cast<std::size_t>(width) * height * 4;
-    if (bytes.size() < 18 + size) {
-        return std::nullopt;
-    }
-    std::vector<std::uint8_t> rgba(size);
-    for (std::size_t i = 0; i < size; i += 4) { // the row order does not matter for a tint
-        rgba[i] = bytes[18 + i + 2];
-        rgba[i + 1] = bytes[18 + i + 1];
-        rgba[i + 2] = bytes[18 + i];
-        rgba[i + 3] = bytes[18 + i + 3];
-    }
-    return dominantTint(rgba, width, height);
+    return dominantTint(rgba, picture->width, picture->height);
 }
 
 std::string tintToText(Tint tint) { return std::format("#{:02x}{:02x}{:02x}", tint.r, tint.g, tint.b); }

@@ -28,6 +28,7 @@
 #include "hurbex/adapters/SingleInstance.h"
 #include "hurbex/adapters/SdlGamepads.h"
 #include "hurbex/core/Events.h"
+#include "hurbex/core/ReadFile.h"
 #include "hurbex/core/Utf8Path.h"
 #include "hurbex/export/DataErase.h"
 #include "hurbex/export/DataExport.h"
@@ -217,9 +218,8 @@ bool windowsAnimationsOff() {
 // The changelog shipped with the app, in the player's language, else in English (empty: not found).
 std::string shippedChangelog(const std::filesystem::path& exeDir, const std::string& language) {
     for (const std::string& name : {language, std::string("en")}) {
-        std::ifstream in(exeDir / "ui" / "changelog" / (name + ".md"), std::ios::binary);
-        if (in) {
-            return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+        if (auto text = hurbex::readFile(exeDir / "ui" / "changelog" / (name + ".md"))) {
+            return std::move(*text);
         }
     }
     return {};

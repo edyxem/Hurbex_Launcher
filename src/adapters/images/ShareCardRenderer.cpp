@@ -1,5 +1,6 @@
 #include "hurbex/adapters/ShareCardRenderer.h"
 
+#include "hurbex/core/TgaPicture.h"
 #include "hurbex/core/Utf8Path.h"
 
 #include <windows.h>
@@ -100,34 +101,23 @@ void text(ID2D1RenderTarget& target, const std::string& utf8, IDWriteTextFormat*
 
 // An uncompressed 32-bit TGA (the covers and pictures Hurbex makes, ICoverImages): WIC cannot
 // read this format, so it is read here into a WIC bitmap. Null when it is not such a file.
-ComPtr<IWICBitmapSource> readTga(IWICImagingFactory& wic, const std::filesystem::path& file) {
-    std::ifstream in(file, std::ios::binary);
-    const std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    if (bytes.size() < 18 || bytes[2] != 2 || bytes[16] != 32) {
+ComPtr<IWICBitmapSource> tgaBitmap(IWICImagingFactory& wic, const std::filesystem::path& file) {
+    auto found = readTga(file);
+    if (!found) {
         return nullptr;
     }
-    const UINT width = bytes[12] | (bytes[13] << 8);
-    const UINT height = bytes[14] | (bytes[15] << 8);
-    const std::size_t stride = static_cast<std::size_t>(width) * 4;
-    if (width == 0 || height == 0 || bytes.size() < 18 + stride * height) {
-        return nullptr;
-    }
-    // Blue, green, red, alpha per pixel already; rows from the top when bit 5 of byte 17 is set.
-    std::vector<std::uint8_t> pixels(stride * height);
-    const bool fromTop = (bytes[17] & 0x20) != 0;
-    for (UINT y = 0; y < height; ++y) {
-        const std::size_t source = 18 + stride * (fromTop ? y : height - 1 - y);
-        std::memcpy(&pixels[stride * y], &bytes[source], stride);
-    }
+    auto [w, h, layout, pixels] = rowsFromTop(std::move(*found));
+    const auto width = static_cast<UINT>(w);
+    const auto height = static_cast<UINT>(h);
     ComPtr<IWICBitmap> bitmap;
-    if (FAILED(wic.CreateBitmapFromMemory(width, height, GUID_WICPixelFormat32bppBGRA, static_cast<UINT>(stride),
+    if (FAILED(wic.CreateBitmapFromMemory(width, height, GUID_WICPixelFormat32bppBGRA, width * 4,
                                           static_cast<UINT>(pixels.size()), pixels.data(), &bitmap))) {
         return nullptr; // CreateBitmapFromMemory copies the pixels: `pixels` may go
     }
     return bitmap;
 }
 
-// Any picture file: WIC's decoders, or readTga() for Hurbex's own TGA files.
+// Any picture file: WIC's decoders, or tgaBitmap() for Hurbex's own TGA files.
 ComPtr<IWICBitmapSource> readPicture(IWICImagingFactory& wic, const std::filesystem::path& file) {
     std::error_code ec;
     if (file.empty() || !std::filesystem::is_regular_file(file, ec)) {
@@ -140,7 +130,7 @@ ComPtr<IWICBitmapSource> readPicture(IWICImagingFactory& wic, const std::filesys
         SUCCEEDED(decoder->GetFrame(0, &frame))) {
         return frame;
     }
-    return readTga(wic, file);
+    return tgaBitmap(wic, file);
 }
 
 // The picture scaled to exactly width x height with a good filter (Fant: Direct2D alone would

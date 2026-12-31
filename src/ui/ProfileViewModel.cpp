@@ -12,29 +12,12 @@
 
 #include <algorithm>
 #include <cctype>
-#include <ctime>
 #include <format>
 #include <map>
 #include <set>
 
 namespace hurbex {
 namespace {
-
-std::chrono::seconds localUtcOffset() {
-    const std::time_t now = std::time(nullptr);
-    std::tm local{};
-    std::tm utc{};
-#ifdef _WIN32
-    localtime_s(&local, &now);
-    gmtime_s(&utc, &now);
-#else
-    localtime_r(&now, &local);
-    gmtime_r(&now, &utc);
-#endif
-    local.tm_isdst = 0;
-    utc.tm_isdst = 0;
-    return std::chrono::seconds(static_cast<long long>(std::difftime(std::mktime(&local), std::mktime(&utc))));
-}
 
 int titleTier(int level) { return std::min(level / 3, 6); }
 

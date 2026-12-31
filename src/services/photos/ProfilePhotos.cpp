@@ -1,8 +1,9 @@
 #include "hurbex/photos/ProfilePhotos.h"
 
+#include "hurbex/core/ReadFile.h"
+
 #include <algorithm>
 #include <fstream>
-#include <iterator>
 #include <memory>
 #include <system_error>
 #include <utility>
@@ -15,11 +16,6 @@ constexpr const char* kFrom = "profile.photo_from";       // "player" (chosen or
 constexpr const char* kAgreed = "profile.photo_agreed";   // "<account>:<fingerprint>": the last one the server had too
 constexpr const char* kJpeg = ".jpg", * kRound = ".tga", * kMyRound = "-me.tga";
 constexpr std::size_t kAskedAtOnce = 20, kLargestPhoto = 40960;
-
-std::string readAll(const std::filesystem::path& file) {
-    std::ifstream in(file, std::ios::binary);
-    return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
-}
 
 bool writeAll(const std::filesystem::path& file, const std::string& bytes) {
     std::ofstream out(file, std::ios::binary | std::ios::trunc);
@@ -91,7 +87,7 @@ void ProfilePhotos::make(std::function<bool(const std::filesystem::path&)> prepa
             std::filesystem::create_directories(folder_, ec);
             const auto fresh = folder_ / "new.jpg";
             if (prepare(fresh)) {
-                const std::string name = fingerprint(links_.sha256(readAll(fresh)));
+                const std::string name = fingerprint(links_.sha256(readFile(fresh).value_or("")));
                 if (isFingerprint(name) && images_.makeRound(fresh, file(name, kMyRound), kMySize)) {
                     std::filesystem::rename(fresh, file(name, kJpeg), ec);
                     if (!ec) {
@@ -145,7 +141,7 @@ void ProfilePhotos::settle() {
             settling_ = true;
             auto jpeg = std::make_shared<std::string>();
             links_.run([this, jpeg, path = mine_.empty() ? std::filesystem::path() : file(mine_, kJpeg)] {
-                *jpeg = path.empty() ? std::string() : readAll(path);
+                *jpeg = path.empty() ? std::string() : readFile(path).value_or("");
             }, [this, jpeg, hash = mine_, account = account_] {
                 if (account != account_ || hash != mine_) {
                     settling_ = false;

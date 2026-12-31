@@ -1,12 +1,11 @@
 #include "hurbex/platforms/RiotPlatform.h"
 
+#include "hurbex/core/ReadFile.h"
 #include "hurbex/core/Utf8Path.h"
 
 #include <algorithm>
 #include <array>
 #include <cctype>
-#include <fstream>
-#include <sstream>
 #include <system_error>
 #include <utility>
 #include <yyjson.h>
@@ -15,13 +14,6 @@ namespace fs = std::filesystem;
 
 namespace hurbex {
 namespace {
-
-std::string readFile(const fs::path& file) {
-    std::ifstream in(file, std::ios::binary);
-    std::ostringstream text;
-    text << in.rdbuf();
-    return text.str();
-}
 
 // Display names of the Riot products (the folder only gives a technical id).
 constexpr std::array<std::pair<std::string_view, std::string_view>, 4> kNames = {{
@@ -85,7 +77,7 @@ std::optional<std::string> RiotPlatform::clientPath(std::string_view json) {
 }
 
 std::optional<fs::path> RiotPlatform::clientExe() const {
-    const auto path = clientPath(readFile(riotData_ / "RiotClientInstalls.json"));
+    const auto path = clientPath(readFile(riotData_ / "RiotClientInstalls.json").value_or(""));
     if (!path) {
         return std::nullopt;
     }
@@ -123,7 +115,7 @@ std::vector<Game> RiotPlatform::detect() const {
             continue; // "valorant", "league_of_legends": never text that would end up in the command line
         }
         const auto path =
-            installPath(readFile(entry.path() / (folder + ".product_settings.yaml")));
+            installPath(readFile(entry.path() / (folder + ".product_settings.yaml")).value_or(""));
         if (!path || !fs::is_directory(pathFromUtf8(*path), ec)) {
             continue; // uninstalled
         }

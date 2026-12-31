@@ -66,6 +66,7 @@ add_executable(hurbex_tests
     test_metadata_online_windows.cpp
     test_gamepad.cpp
     test_photos.cpp
+    test_files.cpp
     test_photo_images_windows.cpp
 )
 target_include_directories(hurbex_tests PRIVATE fakes)

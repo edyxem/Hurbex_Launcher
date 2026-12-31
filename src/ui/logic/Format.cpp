@@ -33,6 +33,22 @@ std::string grouped(long long value, bool french) {
     return out;
 }
 
+std::chrono::seconds localUtcOffset() {
+    const std::time_t now = std::time(nullptr);
+    std::tm local{};
+    std::tm utc{};
+#ifdef _WIN32
+    localtime_s(&local, &now);
+    gmtime_s(&utc, &now);
+#else
+    localtime_r(&now, &local);
+    gmtime_r(&now, &utc);
+#endif
+    local.tm_isdst = 0;
+    utc.tm_isdst = 0;
+    return std::chrono::seconds(static_cast<long long>(std::difftime(std::mktime(&local), std::mktime(&utc))));
+}
+
 std::string formatDateTime(std::chrono::system_clock::time_point when, std::string_view locale) {
     const std::time_t t = std::chrono::system_clock::to_time_t(when);
     std::tm local{};

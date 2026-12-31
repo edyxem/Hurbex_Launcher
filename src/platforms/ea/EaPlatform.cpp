@@ -1,11 +1,10 @@
 #include "hurbex/platforms/EaPlatform.h"
 
+#include "hurbex/core/ReadFile.h"
 #include "hurbex/core/Utf8Path.h"
 #include "hurbex/platforms/UninstallRegistry.h"
 
 #include <algorithm>
-#include <fstream>
-#include <sstream>
 #include <system_error>
 
 namespace hurbex {
@@ -33,13 +32,6 @@ std::string trim(std::string text) {
     const auto first = text.find_first_not_of(" \t\r\n");
     const auto last = text.find_last_not_of(" \t\r\n");
     return first == std::string::npos ? std::string() : text.substr(first, last - first + 1);
-}
-
-std::string readFile(const std::filesystem::path& file) {
-    std::ifstream in(file, std::ios::binary);
-    std::ostringstream text;
-    text << in.rdbuf();
-    return text.str();
 }
 
 } // namespace
@@ -92,7 +84,7 @@ std::vector<Game> EaPlatform::detect() const {
         if (!std::filesystem::is_regular_file(xmlFile, ec)) {
             continue; // not a game installed by the EA app (the EA app itself, or a deleted game)
         }
-        const auto data = parseInstallerData(readFile(xmlFile));
+        const auto data = parseInstallerData(readFile(xmlFile).value_or(""));
         std::filesystem::path exe = data.launcherPath.empty() ? pathFromUtf8(iconPath(e.displayIcon))
                                                               : folder / pathFromUtf8(data.launcherPath);
         if (exe.empty() || !std::filesystem::is_regular_file(exe, ec)) {

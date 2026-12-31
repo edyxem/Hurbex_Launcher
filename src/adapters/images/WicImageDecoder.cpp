@@ -1,5 +1,7 @@
 #include "hurbex/adapters/WicImageDecoder.h"
 
+#include "hurbex/core/TgaPicture.h"
+
 #include <windows.h>
 #include <wincodec.h>
 #include <wrl/client.h>
@@ -7,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <fstream>
+#include <utility>
 
 using Microsoft::WRL::ComPtr;
 
@@ -48,14 +51,8 @@ CropRect centreCrop(int width, int height, double ratio) {
 }
 
 std::vector<std::uint8_t> encodeTga(const DecodedImage& image) {
-    std::vector<std::uint8_t> out(18, 0);
-    out[2] = 2; // uncompressed true colour
-    out[12] = static_cast<std::uint8_t>(image.width & 0xFF);
-    out[13] = static_cast<std::uint8_t>((image.width >> 8) & 0xFF);
-    out[14] = static_cast<std::uint8_t>(image.height & 0xFF);
-    out[15] = static_cast<std::uint8_t>((image.height >> 8) & 0xFF);
-    out[16] = 32;   // bits per pixel
-    out[17] = 0x28; // 8 alpha bits, rows from the top
+    const auto header = tgaHeader(image.width, image.height);
+    std::vector<std::uint8_t> out(header.begin(), header.end());
     out.reserve(out.size() + image.rgba.size());
     for (std::size_t i = 0; i + 3 < image.rgba.size(); i += 4) {
         out.push_back(image.rgba[i + 2]); // TGA stores blue, green, red, alpha
@@ -85,25 +82,16 @@ void roundCorners(DecodedImage& image, float radius) {
 }
 
 bool roundTgaCorners(const std::filesystem::path& file, float radius) {
-    std::ifstream in(file, std::ios::binary);
-    std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    in.close();
-    if (bytes.size() < 18 || bytes[2] != 2 || bytes[16] != 32 || (bytes[17] & 0x20) == 0) {
+    auto picture = readTga(file);
+    if (!picture || !picture->fromTop()) {
         return false; // not an uncompressed 32-bit TGA with rows from the top
     }
     DecodedImage image;
-    image.width = bytes[12] | (bytes[13] << 8);
-    image.height = bytes[14] | (bytes[15] << 8);
-    const std::size_t size = static_cast<std::size_t>(image.width) * image.height * 4;
-    if (bytes.size() < 18 + size) {
-        return false;
-    }
-    image.rgba.resize(size);
-    for (std::size_t i = 0; i < size; i += 4) { // BGRA -> RGBA
-        image.rgba[i] = bytes[18 + i + 2];
-        image.rgba[i + 1] = bytes[18 + i + 1];
-        image.rgba[i + 2] = bytes[18 + i];
-        image.rgba[i + 3] = bytes[18 + i + 3];
+    image.width = picture->width;
+    image.height = picture->height;
+    image.rgba = std::move(picture->bgra);
+    for (std::size_t i = 0; i < image.rgba.size(); i += 4) {
+        std::swap(image.rgba[i], image.rgba[i + 2]); // BGRA -> RGBA
     }
     roundCorners(image, radius);
     return writeWhole(file, encodeTga(image));

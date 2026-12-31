@@ -1,5 +1,7 @@
 #include "hurbex/metadata/MetadataService.h"
 
+#include "hurbex/core/ReadFile.h"
+
 #include <yyjson.h>
 
 #include <algorithm>
@@ -27,8 +29,7 @@ std::string urlEncode(const std::string& text) {
 
 OnlineConfig readOnlineConfig(const std::filesystem::path& file) {
     OnlineConfig config;
-    std::ifstream in(file, std::ios::binary);
-    const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    const std::string text = readFile(file).value_or("");
     yyjson_doc* doc = yyjson_read(text.c_str(), text.size(), 0);
     if (doc == nullptr) {
         return config;

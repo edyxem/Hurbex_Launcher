@@ -1,7 +1,7 @@
 #include "hurbex/platforms/EpicPlatform.h"
 
-#include <fstream>
-#include <sstream>
+#include "hurbex/core/ReadFile.h"
+
 #include <system_error>
 #include <yyjson.h>
 
@@ -61,10 +61,7 @@ std::vector<Game> EpicPlatform::detect() const {
         if (entry.path().extension() != ".item") {
             continue;
         }
-        std::ifstream in(entry.path(), std::ios::binary);
-        std::ostringstream ss;
-        ss << in.rdbuf();
-        if (auto g = parseManifest(ss.str())) {
+        if (auto g = parseManifest(readFile(entry.path()).value_or(""))) {
             games.push_back(std::move(*g));
         }
     }

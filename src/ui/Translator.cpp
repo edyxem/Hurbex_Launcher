@@ -1,7 +1,7 @@
 #include "hurbex/ui/Translator.h"
 
-#include <fstream>
-#include <sstream>
+#include "hurbex/core/ReadFile.h"
+
 #include <yyjson.h>
 
 namespace hurbex {
@@ -25,14 +25,11 @@ void flatten(yyjson_val* obj, const std::string& prefix, std::unordered_map<std:
 } // namespace
 
 bool Translator::load(const std::filesystem::path& jsonFile) {
-    std::ifstream in(jsonFile, std::ios::binary);
-    if (!in) {
+    const auto text = readFile(jsonFile);
+    if (!text) {
         return false;
     }
-    std::ostringstream ss;
-    ss << in.rdbuf();
-    const std::string text = ss.str();
-    yyjson_doc* doc = yyjson_read(text.data(), text.size(), 0);
+    yyjson_doc* doc = yyjson_read(text->data(), text->size(), 0);
     if (doc == nullptr) {
         return false;
     }

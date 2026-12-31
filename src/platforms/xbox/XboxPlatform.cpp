@@ -1,22 +1,14 @@
 #include "hurbex/platforms/XboxPlatform.h"
 
+#include "hurbex/core/ReadFile.h"
 #include "hurbex/core/Utf8Path.h"
 
-#include <fstream>
-#include <sstream>
 #include <system_error>
 
 namespace fs = std::filesystem;
 
 namespace hurbex {
 namespace {
-
-std::string readFile(const fs::path& file) {
-    std::ifstream in(file, std::ios::binary);
-    std::ostringstream text;
-    text << in.rdbuf();
-    return text.str();
-}
 
 // Value of attribute `name` in the first <element …> of the XML ("" if absent).
 std::string attribute(std::string_view xml, std::string_view element, std::string_view name) {
@@ -132,7 +124,7 @@ std::optional<std::string> XboxPlatform::familyName(std::string_view fullName, s
 std::vector<fs::path> XboxPlatform::libraries() const {
     std::vector<fs::path> folders;
     for (const auto& drive : drives_) {
-        for (const auto& relative : parseGamingRoot(readFile(drive / ".GamingRoot"))) {
+        for (const auto& relative : parseGamingRoot(readFile(drive / ".GamingRoot").value_or(""))) {
             folders.push_back(drive / pathFromUtf8(relative));
         }
     }
@@ -148,7 +140,7 @@ std::vector<Game> XboxPlatform::detect() const {
     for (const auto& library : libraries()) {
         for (const auto& entry : fs::directory_iterator(library, ec)) {
             const auto content = entry.path() / "Content";
-            const auto config = parseGameConfig(readFile(content / "MicrosoftGame.config"));
+            const auto config = parseGameConfig(readFile(content / "MicrosoftGame.config").value_or(""));
             if (!config) {
                 continue;
             }

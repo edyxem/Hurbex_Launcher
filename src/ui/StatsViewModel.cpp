@@ -1,36 +1,16 @@
 #include "hurbex/ui/StatsViewModel.h"
 
 #include "hurbex/ui/CalendarLabels.h"
+#include "hurbex/ui/Format.h"
 #include "hurbex/ui/GameColor.h"
 
 #include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/DataModelHandle.h>
 
 #include <chrono>
-#include <ctime>
 #include <format>
 
 namespace hurbex {
-namespace {
-
-// Offset of the local time from UTC right now (to count days in local time).
-std::chrono::seconds localUtcOffset() {
-    const std::time_t now = std::time(nullptr);
-    std::tm local{};
-    std::tm utc{};
-#ifdef _WIN32
-    localtime_s(&local, &now);
-    gmtime_s(&utc, &now);
-#else
-    localtime_r(&now, &local);
-    gmtime_r(&now, &utc);
-#endif
-    local.tm_isdst = 0;
-    utc.tm_isdst = 0;
-    return std::chrono::seconds(static_cast<long long>(std::difftime(std::mktime(&local), std::mktime(&utc))));
-}
-
-} // namespace
 
 StatsViewModel::StatsViewModel(IStorage& storage, LibraryService& library, const Translator& tr)
     : storage_(storage), library_(library), tr_(tr) {}

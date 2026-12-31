@@ -7,4 +7,6 @@ hurbex_module(hurbex_core
         FriendsRules.cpp
         PlayNews.cpp
         PlatformRegistry.cpp
+        ReadFile.cpp
+        TgaPicture.cpp
 )
