@@ -167,7 +167,7 @@ The Version column says when a requirement arrives.
 ### 6.7 Statistics, profile and badges
 | ID | Requirement | Version |
 |---|---|---|
-| F-ST-01 | Statistics: total time, sessions, games, activity calendar, week, most played games, favourite day and hour | v1 |
+| F-ST-01 | Statistics over a week, a month or a year: total time (compared with the period before), sessions, activity calendar, favourite day and hour, streaks, then one card per game with its share of the time and its own figures | v1 |
 | F-ST-02 | Profile: level, title, XP bar, how XP is earned (+10/hour, +50/game with friends, +100 to +500/badge, +30/day streak) | v1 |
 | F-ST-03 | Unlocked and locked badges with progress, including a secret badge | v1 |
 | F-ST-04 | Showcase of 3 games and recent activity | v1 |

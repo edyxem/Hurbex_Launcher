@@ -27,6 +27,8 @@ What changes in each version of Hurbex, for players. Format inspired by
 - Playtime now counts too when a game is started without Hurbex.
 
 ### Changed
+- The Statistics page is clearer: your main figures at the top, compared with the period before, then
+  one card per game with its time and its sessions.
 - A hidden game is no longer named anywhere: not in the statistics, the profile or the
   notifications, nor on your friends' side.
 - Hurbex opens faster, takes less memory with a big library and makes the processor work less;

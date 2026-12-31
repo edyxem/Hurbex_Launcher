@@ -319,7 +319,15 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
 
     // Statistics screen: recomputed each time it is shown (sessions may have changed).
     hurbex::StatsViewModel statsPage(*app.storage, *app.library, translator);
-    statsPage.setCoverLookup(covers.coverOf);
+    statsPage.setNavigator(&screens);
+    statsPage.setLookups({
+        .cover = covers.coverOf,
+        .softCover = [&covers, &statsPage](const hurbex::GameId& id) {
+            return covers.softCoverOf(id, [&statsPage] { statsPage.showGames(); });
+        },
+        .tint = covers.tintOf,
+        .name = [&covers](const hurbex::GameId& id) { return covers.infoOf(id).name; },
+    });
     statsPage.bind(*context);
     screens.add(hurbex::Screen::Stats, shell.load("stats.rml"));
     screens.onScreenChanged([&statsPage](hurbex::Screen s) {

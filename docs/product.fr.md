@@ -167,7 +167,7 @@ La colonne Version dit quand une exigence arrive.
 ### 6.7 Statistiques, profil et badges
 | ID | Exigence | Version |
 |---|---|---|
-| F-ST-01 | Statistiques : temps total, sessions, jeux, calendrier d'activité, semaine, jeux les plus joués, jour et heure préférés | v1 |
+| F-ST-01 | Statistiques sur une semaine, un mois ou un an : temps total (comparé à la période d'avant), sessions, calendrier d'activité, jour et heure préférés, séries, puis une carte par jeu avec sa part du temps et ses propres chiffres | v1 |
 | F-ST-02 | Profil : niveau, titre, barre d'XP, explication des gains d'XP (+10/heure, +50/partie entre amis, +100 à +500/badge, +30/série de jours) | v1 |
 | F-ST-03 | Badges débloqués et à débloquer avec progression, dont un badge secret | v1 |
 | F-ST-04 | Vitrine de 3 jeux et activité récente | v1 |

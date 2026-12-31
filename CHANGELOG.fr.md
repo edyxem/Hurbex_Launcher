@@ -27,6 +27,8 @@ Ce qui change dans chaque version d'Hurbex, pour les joueurs. Format inspiré de
 - Le temps de jeu compte aussi quand un jeu est lancé sans Hurbex.
 
 ### Modifié
+- La page Statistiques est plus claire : tes grands chiffres en haut, comparés à la période d'avant,
+  puis une carte par jeu avec son temps et ses sessions.
 - Un jeu masqué n'est plus nommé nulle part : ni dans les statistiques, ni dans le profil, ni dans
   les notifications, ni chez tes amis.
 - Hurbex s'ouvre plus vite, prend moins de mémoire avec une grande bibliothèque et fait moins

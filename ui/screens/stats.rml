@@ -5,9 +5,10 @@
     <link type="text/rcss" href="../styles/icons.rcss"/>
     <link type="text/rcss" href="../styles/stats.rcss"/>
 </head>
-<!-- Statistics (mockup screen Stats). Data: StatsViewModel (data model "stats"). -->
+<!-- Statistics (mockup screen Stats, then one card per game). Data: StatsViewModel (data model "stats"). -->
 <body data-model="stats">
     <div id="page">
+        <div id="wide">
         <div id="top">
             <div>
                 <div class="page-title big">stats.title</div>
@@ -23,54 +24,88 @@
         <div class="muted empty" data-if="empty">stats.empty</div>
 
         <div data-if="!empty">
-            <div id="figures" class="cascade">
-                <div class="figure"><div class="muted">stats.playtime</div><div class="value">{{ playtime }}</div></div>
-                <div class="figure"><div class="muted">stats.sessions</div><div class="value">{{ session_count }}</div></div>
-                <div class="figure"><div class="muted">stats.days_played</div><div class="value">{{ days }}</div></div>
-            </div>
-            <div id="chips">
-                <span class="pill"><span class="muted">stats.favorite_day</span> <span class="strong">{{ favorite_day }}</span></span>
-                <span class="pill"><span class="muted">stats.streak</span> <span class="strong">{{ streak }}</span></span>
-                <span class="pill" data-if="longest != ''"><span class="muted">stats.longest</span> <span class="strong">{{ longest }}</span></span>
+            <div id="tiles" class="cascade">
+                <div class="tile"><div class="what">stats.playtime</div><div class="value">{{ playtime }}</div><div class="note">{{ playtime_note }}</div></div>
+                <div class="tile"><div class="what">stats.sessions</div><div class="value">{{ session_count }}</div><div class="note">{{ sessions_note }}</div></div>
+                <div class="tile"><div class="what">stats.days_played</div><div class="value">{{ days }}</div><div class="note">{{ days_note }}</div></div>
+                <div class="tile"><div class="what">stats.streak</div><div class="value">{{ streak }}</div><div class="note">{{ streak_note }}</div></div>
             </div>
 
-            <div class="label section">stats.calendar</div>
-            <!-- Week and month: a calendar with the days of the week in columns. -->
-            <div id="month-grid" data-if="period != 'year'">
-                <div class="mrow head">
-                    <span class="mday">stats.wd_1</span><span class="mday">stats.wd_2</span><span class="mday">stats.wd_3</span>
-                    <span class="mday">stats.wd_4</span><span class="mday">stats.wd_5</span><span class="mday">stats.wd_6</span>
-                    <span class="mday">stats.wd_7</span>
+            <div class="block">
+                <div class="head"><div class="h">stats.calendar</div><div class="note">{{ longest }}</div></div>
+                <!-- Week and month: a calendar with the days of the week in columns, and their playtime. -->
+                <div id="month-grid" data-if="period != 'year'">
+                    <div class="mrow names">
+                        <span class="mday">stats.wd_1</span><span class="mday">stats.wd_2</span><span class="mday">stats.wd_3</span>
+                        <span class="mday">stats.wd_4</span><span class="mday">stats.wd_5</span><span class="mday">stats.wd_6</span>
+                        <span class="mday">stats.wd_7</span>
+                    </div>
+                    <div class="mrow" data-for="w : rows">
+                        <div class="mcell" data-for="d : w.days" data-class-out="0 > d.level"
+                             data-class-l1="d.level == 1" data-class-l2="d.level == 2" data-class-l3="d.level == 3"
+                             data-class-l4="d.level == 4"><span class="n">{{ d.number }}</span><span class="t">{{ d.time }}</span></div>
+                    </div>
                 </div>
-                <div class="mrow" data-for="w : weeks">
-                    <span class="mcell" data-for="d : w.days" data-class-out="0 > d.level"
-                          data-class-l1="d.level == 1" data-class-l2="d.level == 2" data-class-l3="d.level == 3"
-                          data-class-l4="d.level == 4">{{ d.number }}</span>
+                <!-- Year: one small column per week, like the mockup. -->
+                <div id="calendar" data-if="period == 'year'">
+                    <div class="week" data-for="w : weeks">
+                        <div class="month label">{{ w.month }}</div>
+                        <div class="cell" data-for="d : w.days" data-class-out="0 > d.level"
+                             data-class-l1="d.level == 1" data-class-l2="d.level == 2" data-class-l3="d.level == 3"
+                             data-class-l4="d.level == 4"></div>
+                    </div>
                 </div>
-            </div>
-            <!-- Year: one small column per week, like the mockup. -->
-            <div id="calendar" data-if="period == 'year'">
-                <div class="week" data-for="w : weeks">
-                    <div class="month label">{{ w.month }}</div>
-                    <div class="cell" data-for="d : w.days" data-class-out="0 > d.level"
-                         data-class-l1="d.level == 1" data-class-l2="d.level == 2" data-class-l3="d.level == 3"
-                         data-class-l4="d.level == 4"></div>
+                <div id="legend" class="muted">
+                    <span>stats.less</span><span class="cell"></span><span class="cell l1"></span><span class="cell l2"></span>
+                    <span class="cell l3"></span><span class="cell l4"></span><span>stats.more</span>
                 </div>
-            </div>
-            <div id="legend" class="muted">
-                <span>stats.less</span><span class="cell"></span><span class="cell l1"></span><span class="cell l2"></span>
-                <span class="cell l3"></span><span class="cell l4"></span><span>stats.more</span>
             </div>
 
-            <div class="label section">stats.top_games</div>
-            <div id="top-games" class="cascade">
-                <div class="game" data-for="g : top">
-                    <span class="thumb" data-style-decorator="g.art"></span>
-                    <span class="name">{{ g.name }}</span>
-                    <span class="track"><span class="bar" data-style-width="g.width"></span></span>
-                    <span class="hours">{{ g.hours }}</span>
+            <div class="title-games" data-if="has_first">stats.games</div>
+            <!-- The most played game: the same card, with more room. -->
+            <div id="first" class="gcard" data-if="has_first" data-style-decorator="first.back" data-class-gone="!first.installed"
+                 data-event-click="open(first.id)">
+                <div class="cv" data-style-decorator="first.art"></div>
+                <div class="tx">
+                    <div class="lab">stats.first_game</div>
+                    <div class="nm">{{ first.name }}</div>
+                    <div class="time"><span class="hours">{{ first.hours }}</span><span class="share">{{ first.share }}</span></div>
+                    <div class="figs">
+                        <div class="fig"><div class="v">{{ first.sessions }}</div><div class="w">{{ first.sessions_word }}</div></div>
+                        <div class="fig"><div class="v">{{ first.average }}</div><div class="w">stats.fig_average</div></div>
+                        <div class="fig"><div class="v">{{ first.longest }}</div><div class="w">stats.fig_longest</div></div>
+                        <div class="fig" data-if="first.fps != ''"><div class="v">{{ first.fps }}</div><div class="w">stats.fig_fps</div></div>
+                        <div class="fig"><div class="v">{{ first.last }}</div><div class="w">stats.fig_last</div></div>
+                    </div>
+                </div>
+                <div class="chart">
+                    <div class="bars"><div class="bar" data-for="b : first.bars" data-class-best="b.best" data-style-height="b.height"></div></div>
+                    <div class="ends"><span>{{ bars_from }}</span><span>{{ bars_to }}</span></div>
                 </div>
             </div>
+
+            <div id="games">
+                <div class="place" data-for="g : games">
+                    <div class="gcard" data-style-decorator="g.back" data-class-gone="!g.installed" data-event-click="open(g.id)">
+                        <div class="line">
+                            <div class="cv" data-style-decorator="g.art"></div>
+                            <div class="tx">
+                                <div class="nm">{{ g.name }}</div>
+                                <div class="hours">{{ g.hours }}</div>
+                                <div class="share">{{ g.share }}</div>
+                            </div>
+                        </div>
+                        <div class="bars"><div class="bar" data-for="b : g.bars" data-class-best="b.best" data-style-height="b.height"></div></div>
+                        <div class="figs">
+                            <div class="fig"><div class="v">{{ g.sessions }}</div><div class="w">{{ g.sessions_word }}</div></div>
+                            <div class="fig"><div class="v">{{ g.average }}</div><div class="w">stats.fig_average</div></div>
+                            <div class="fig"><div class="v">{{ g.last }}</div><div class="w">stats.fig_last</div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div id="more" data-if="more != ''"><button class="ghost" data-event-click="see_more()">{{ more }}</button></div>
+        </div>
         </div>
     </div>
 </body>

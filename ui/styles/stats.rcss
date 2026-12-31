@@ -1,4 +1,4 @@
-/* Statistics (mockup screen Stats). */
+/* Statistics (mockup screen Stats, then one card per game). */
 
 #page {
     position: absolute;
@@ -6,7 +6,8 @@
     padding: 30dp 60dp 40dp 60dp;
     overflow-y: auto;
 }
-#top { display: flex; justify-content: space-between; align-items: center; max-width: 1400dp; margin-bottom: 30dp; }
+#wide { max-width: 1400dp; margin: 0 auto; }
+#top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24dp; }
 .big { margin-bottom: 6dp; }
 .empty { margin-top: 40dp; }
 
@@ -28,30 +29,33 @@
 }
 .segmented span.active { background-color: #f2f2f2; color: #000; }
 
-/* Figures as in the mockup: a small label, the value under it in Oxanium. */
-#figures { display: flex; margin-bottom: 22dp; font-size: 12dp; }
-.figure { margin-right: 56dp; }
-.figure .value { margin-top: 16dp; font-family: Oxanium; font-weight: 700; font-size: 14dp; }
-#chips { margin-bottom: 34dp; font-size: 13dp; }
-.pill {
-    display: inline-block;
-    margin-right: 8dp;
-    padding: 7dp 12dp;
-    border-radius: 14dp;
-    background-color: #161616;
+/* ---------- The figures: what it is, the number, and a line that explains it ---------- */
+#tiles { display: flex; gap: 14dp; margin-bottom: 14dp; }
+.tile, .block {
+    box-sizing: border-box;
+    border-radius: 24dp;
+    border: 1dp #ffffff14;
+    background-color: #0c0c0c;
 }
-.pill .strong { font-weight: 600; color: #f2f2f2; margin-left: 6dp; }
-.section { margin-bottom: 12dp; }
+.tile { flex: 1 1 0; min-width: 0; padding: 18dp 20dp; }
+.what { font-size: 13dp; color: #a3a3a3; }
+.tile .value { margin: 10dp 0 8dp 0; font-family: Oxanium; font-weight: 700; font-size: 30dp; line-height: 1.1; }
+.note { font-size: 12.5dp; line-height: 1.4; color: #a3a3a3; }
 
-#calendar { display: flex; margin-bottom: 10dp; }
-.week { margin-right: 3dp; }
-.week .month { height: 16dp; font-size: 10dp; white-space: nowrap; width: 3dp; overflow: visible; }
+/* ---------- The calendar ---------- */
+.block { padding: 20dp; margin-bottom: 34dp; }
+.head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16dp; }
+.head .h, .title-games { font-family: Anybody; font-weight: 800; font-size: 20dp; line-height: 1.2; }
+.title-games { margin-bottom: 14dp; }
+
+#calendar { display: flex; justify-content: space-between; margin-bottom: 14dp; }
+.week .month { height: 18dp; font-size: 10dp; white-space: nowrap; width: 3dp; overflow: visible; }
 .cell {
     display: block;
-    width: 14dp;
-    height: 14dp;
+    width: 17dp;
+    height: 17dp;
     margin-bottom: 3dp;
-    border-radius: 3dp;
+    border-radius: 4dp;
     background-color: #1a1a1a;
 }
 .cell.out { background-color: transparent; }
@@ -59,41 +63,89 @@
 .cell.l2 { background-color: #6b6b6b; }
 .cell.l3 { background-color: #a3a3a3; }
 .cell.l4 { background-color: #f2f2f2; }
-#legend { margin-bottom: 36dp; font-size: 12dp; }
-#legend .cell { display: inline-block; margin: 0 2dp; vertical-align: middle; }
+#legend { text-align: right; font-size: 12dp; }
+#legend .cell { display: inline-block; width: 12dp; height: 12dp; margin: 0 2dp; vertical-align: middle; }
 #legend span { vertical-align: middle; }
 
-#top-games .game { display: flex; align-items: center; max-width: 1400dp; margin-bottom: 14dp; }
-#top-games .thumb { width: 32dp; height: 42dp; border-radius: 6dp; margin-right: 14dp; flex-shrink: 0; }
-#top-games .name { width: 200dp; font-size: 14dp; }
-#top-games .track {
-    flex: 1;
-    height: 4dp;
-    margin: 0 30dp;
-    border-radius: 2dp;
-    background-color: #262626;
-}
-#top-games .bar { display: block; height: 4dp; border-radius: 2dp; background-color: #f2f2f2; }
-#top-games .hours { width: 70dp; text-align: right; font-family: Oxanium; font-weight: 700; font-size: 13dp; }
-
-/* Week and month views: a real calendar, Monday to Sunday, with the day numbers. */
-#month-grid { margin-bottom: 12dp; }
+/* Week and month: Monday to Sunday, the day on the left and its playtime on the right. */
+#month-grid { margin-bottom: 14dp; }
 .mrow { display: flex; gap: 6dp; margin-bottom: 6dp; }
-.mrow.head { margin-bottom: 4dp; }
-.mday { width: 40dp; text-align: center; font-family: Oxanium; font-size: 11dp; color: #a3a3a3; }
+.mday { flex: 1 1 0; text-align: center; font-family: Oxanium; font-size: 11dp; color: #a3a3a3; }
 .mcell {
-    width: 40dp;
-    height: 40dp;
-    line-height: 40dp;
-    border-radius: 8dp;
-    text-align: center;
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    box-sizing: border-box;
+    justify-content: space-between;
+    align-items: center;
+    height: 44dp;
+    padding: 0 14dp;
+    border-radius: 10dp;
     font-family: Oxanium;
     font-size: 12dp;
     color: #a3a3a3;
     background-color: #1a1a1a;
 }
+.mcell .t { font-weight: 700; font-size: 13dp; }
 .mcell.out { background-color: transparent; }
 .mcell.l1 { background-color: #3d3d3d; color: #f2f2f2; }
-.mcell.l2 { background-color: #6b6b6b; color: #f2f2f2; }
+.mcell.l2 { background-color: #6b6b6b; color: #ffffff; }
 .mcell.l3 { background-color: #a3a3a3; color: #0a0a0a; }
 .mcell.l4 { background-color: #f2f2f2; color: #0a0a0a; }
+
+/* ---------- One card per game, its cover blurred behind ---------- */
+.gcard {
+    box-sizing: border-box;
+    border-radius: 20dp;
+    border: 1dp #ffffff14;
+    background-color: #181818;
+    cursor: pointer;
+    transition: border-color 0.2s cubic-out;
+}
+.gcard:hover { border-color: #ffffff66; }
+.gcard.gone { cursor: auto; }
+.gcard.gone:hover { border-color: #ffffff14; }
+.cv { flex-shrink: 0; box-sizing: border-box; border: 1dp #ffffff33; }
+.gcard .tx { flex: 1 1 0; min-width: 0; }
+.gcard .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gcard .hours { font-family: Oxanium; font-weight: 700; line-height: 1.1; }
+.gcard .share { color: #d6d6d6; }
+.figs { display: flex; }
+.fig .v { font-family: Oxanium; font-weight: 700; font-size: 14dp; white-space: nowrap; }
+.fig .w { margin-top: 3dp; font-size: 11.5dp; color: #d6d6d6; white-space: nowrap; }
+
+.bars { display: flex; align-items: flex-end; justify-content: space-between; gap: 3dp; border-bottom: 1dp #ffffff33; }
+.bar { flex: 1 1 0; max-width: 28dp; border-radius: 2dp 2dp 0 0; background-color: #ffffff66; }
+.bar.best { background-color: #f2f2f2; }
+
+#first { display: flex; align-items: center; gap: 24dp; padding: 20dp; margin-bottom: 14dp; border-radius: 24dp; }
+#first .cv { width: 132dp; height: 176dp; border-radius: 14dp; }
+.lab { font-family: Oxanium; font-weight: 600; font-size: 11dp; letter-spacing: 1.5dp; color: #d6d6d6; }
+#first .nm { margin: 6dp 0 12dp 0; font-family: Anybody; font-weight: 800; font-size: 26dp; line-height: 1.2; }
+#first .time { margin-bottom: 20dp; }
+#first .hours { font-size: 34dp; }
+#first .share { margin-left: 12dp; font-size: 14dp; }
+#first .figs { gap: 28dp; }
+#first .fig .v { font-size: 16dp; }
+.chart { flex: 0 0 300dp; }
+.chart .bars { height: 110dp; gap: 5dp; }
+.ends { display: flex; justify-content: space-between; margin-top: 8dp; font-family: Oxanium; font-size: 10.5dp; letter-spacing: 1dp; color: #d6d6d6; }
+
+/* Three per row: each place has half of the space between two cards on each side. */
+#games { display: flex; flex-wrap: wrap; margin: 0 -7dp; }
+.place { box-sizing: border-box; width: 33.33%; padding: 0 7dp 14dp 7dp; }
+#games .gcard { padding: 14dp; }
+.line { display: flex; align-items: center; gap: 14dp; }
+#games .cv { width: 66dp; height: 88dp; border-radius: 10dp; }
+#games .nm { font-weight: 600; font-size: 15dp; }
+#games .hours { margin: 6dp 0 4dp 0; font-size: 24dp; }
+#games .share { font-size: 12.5dp; }
+#games .bars { height: 38dp; margin: 14dp 0 12dp 0; }
+#games .figs { justify-content: space-between; }
+#more { display: flex; justify-content: center; margin-top: 6dp; }
+
+@media (max-width: 1240px) {
+    .cell { width: 14dp; height: 14dp; }
+    .chart { flex-basis: 200dp; }
+    #first .figs { gap: 18dp; }
+}

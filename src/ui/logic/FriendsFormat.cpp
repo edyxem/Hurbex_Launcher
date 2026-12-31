@@ -103,7 +103,7 @@ Rgb friendTone(std::string_view name, bool online) {
     return online ? tone : darker(tone, 0.55);
 }
 
-std::string friendRowDecorator(const GameColors& colours, const std::string& soft) {
+std::string softCoverDecorator(const GameColors& colours, const std::string& soft) {
     const std::string back = !soft.empty() ? std::format("rounded-picture(\"{}\")", rcssPicturePath(soft))
                                            : std::format("linear-gradient(90deg, {} 0%, {} 100%)", toHex(colours.deep), toHex(colours.accent));
     // Less than half of the light is left: the text must stay easy to read.

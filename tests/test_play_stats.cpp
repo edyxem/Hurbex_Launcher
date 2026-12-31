@@ -37,8 +37,8 @@ TEST_CASE("Stats: totals, days played and the period limit") {
     CHECK(week.calendar[4] == 4);      // two days ago: the busiest day
     REQUIRE(week.longestSession);
     CHECK(week.longestSession->game == "b");
-    REQUIRE(week.topGames.size() == 2);
-    CHECK(week.topGames[0].game == "b");
+    REQUIRE(week.games.size() == 2);
+    CHECK(week.games[0].game == "b");
 
     const auto month = computeStats(sessions, StatsPeriod::Month, kNow);
     CHECK(month.sessions == 4);
@@ -60,7 +60,7 @@ TEST_CASE("Stats: favourite weekday and current streak") {
     CHECK(computeStats({session("a", 3, 10min)}, StatsPeriod::Week, kNow).currentStreak == 0);
 }
 
-TEST_CASE("Stats: nothing played, local time, top 5") {
+TEST_CASE("Stats: nothing played, local time, every game listed") {
     const auto empty = computeStats({}, StatsPeriod::Year, kNow);
     CHECK(empty.playtime == 0s);
     CHECK(empty.daysPlayed == 0);
@@ -77,8 +77,8 @@ TEST_CASE("Stats: nothing played, local time, top 5") {
     for (int g = 0; g < 8; ++g) {
         many.push_back(session("game" + std::to_string(g), 1, std::chrono::minutes(10 + g)));
     }
-    const auto top = computeStats(many, StatsPeriod::Week, kNow).topGames;
-    REQUIRE(top.size() == 5);
+    const auto top = computeStats(many, StatsPeriod::Week, kNow).games;
+    REQUIRE(top.size() == 8);
     CHECK(top[0].game == "game7");
 }
 
@@ -128,13 +128,75 @@ TEST_CASE("Progress: XP, levels and badges") {
     CHECK(computeProgress(nights, 1, -std::chrono::hours(3)).badges[0].progress < 1.0); // 23:00 at UTC-3
 }
 
+TEST_CASE("Stats: the figures of each game") {
+    auto measured = session("a", 0, 60min);
+    measured.averageFps = 100.0;
+    auto slower = session("a", 1, 30min);
+    slower.averageFps = 60.0;
+    const auto s = computeStats({session("a", 3, 90min), slower, measured, session("b", 2, 20min), session("a", 40, 500min)},
+                                StatsPeriod::Week, kNow);
+    REQUIRE(s.games.size() == 2);
+    const auto& a = s.games[0];
+    CHECK(a.game == "a");
+    CHECK(a.playtime == 180min);
+    CHECK(a.sessions == 3);
+    CHECK(a.longest == 90min); // the 500 minutes are outside the week
+    CHECK(a.lastPlayed == measured.end);
+    REQUIRE(a.averageFps);
+    CHECK(*a.averageFps == 80.0); // the session without a measure does not count
+    CHECK_FALSE(s.games[1].averageFps);
+    REQUIRE(a.bars.size() == 7); // one bar per day, today last
+    CHECK(a.bars[6] == 60min);
+    CHECK(a.bars[5] == 30min);
+    CHECK(a.bars[4] == 0min);
+    CHECK(a.bars[3] == 90min);
+    CHECK(s.perDay[4] == 20min);
+}
+
+TEST_CASE("Stats: the bars of a year are calendar months") {
+    // From 2025-11-20 to 2026-11-19: the end of a November, eleven months, the start of another.
+    const auto s = computeStats({session("a", 364, 10min), session("a", 0, 20min), session("a", 19, 30min)}, StatsPeriod::Year, kNow);
+    REQUIRE(s.barDays.size() == 13);
+    CHECK(s.barDays[0] == std::chrono::sys_days(std::chrono::year(2025) / 11 / 20));
+    CHECK(s.barDays[1] == std::chrono::sys_days(std::chrono::year(2025) / 12 / 1));
+    CHECK(s.barDays[12] == std::chrono::sys_days(std::chrono::year(2026) / 11 / 1));
+    const auto& bars = s.games[0].bars;
+    CHECK(bars[0] == 10min);
+    CHECK(bars[11] == 30min); // 31 October
+    CHECK(bars[12] == 20min);
+
+    // A year that starts on the first of a month: twelve bars, none of them empty by nature.
+    const auto lastDay = Clock::time_point(std::chrono::sys_days(std::chrono::year(2026) / 12 / 31)) + 12h;
+    CHECK(computeStats({}, StatsPeriod::Year, lastDay).barDays.size() == 12);
+}
+
+TEST_CASE("Stats: favourite hour, best streak and the period before") {
+    // 20:30 to 22:30: one hour at 21, half an hour at 20 and at 22.
+    auto s = session("a", 0, 120min, 20h);
+    s.start += 30min;
+    s.end += 30min;
+    const auto one = computeStats({s}, StatsPeriod::Week, kNow);
+    REQUIRE(one.favoriteHour);
+    CHECK(*one.favoriteHour == 21);
+    CHECK(*computeStats({s}, StatsPeriod::Week, kNow, 2h).favoriteHour == 23); // UTC+2
+    CHECK_FALSE(computeStats({}, StatsPeriod::Week, kNow).favoriteHour);
+
+    const auto many = computeStats({session("a", 0, 10min), session("a", 20, 10min), session("a", 21, 10min), session("a", 21, 5min),
+                                    session("a", 22, 10min), session("a", 8, 45min), session("a", 14, 99min)},
+                                   StatsPeriod::Week, kNow);
+    CHECK(many.currentStreak == 1);
+    CHECK(many.bestStreak == 3);
+    CHECK(many.playtimeBefore == 45min); // 7 to 13 days ago
+    CHECK(computeStats({}, StatsPeriod::Week, kNow).bestStreak == 0);
+}
+
 TEST_CASE("Stats: a hidden game counts in the totals but is never named") {
     const std::vector<Session> sessions = {session("secret", 0, 300min), session("a", 1, 60min)};
     const auto s = computeStats(sessions, StatsPeriod::Week, kNow, {}, [](const GameId& id) { return id == "secret"; });
     CHECK(s.playtime == 360min);
     CHECK(s.sessions == 2);
-    REQUIRE(s.topGames.size() == 1);
-    CHECK(s.topGames[0].game == "a");
+    REQUIRE(s.games.size() == 1);
+    CHECK(s.games[0].game == "a");
     REQUIRE(s.longestSession);
     CHECK(s.longestSession->game == "a");
 }

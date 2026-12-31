@@ -591,7 +591,7 @@ FriendVM FriendsViewModel::row(const Friend& f, TimePoint now) const {
         // Behind the row: the game being played.
         const auto mine = kit_.myGame(f.playing);
         vm.art = kit_.artOf(f.playing);
-        vm.back = friendRowDecorator(colorsFor(mine ? mine->id : f.playing, mine && tintOf_ ? tintOf_(mine->id) : std::nullopt),
+        vm.back = softCoverDecorator(colorsFor(mine ? mine->id : f.playing, mine && tintOf_ ? tintOf_(mine->id) : std::nullopt),
                                      mine ? kit_.softCoverOf(mine->id) : std::string());
     } else if (f.online) {
         vm.status = vm.line = kit_.text("online");

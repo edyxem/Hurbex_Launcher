@@ -179,7 +179,7 @@ TEST_CASE("Format: big numbers are easy to read, in French and in English") {
 
 TEST_CASE("Row of a friend: the softened cover of the game, else its colours") {
     const GameColors colours{};
-    CHECK(friendRowDecorator(colours, "C:\\covers\\soft-a.tga") ==
+    CHECK(softCoverDecorator(colours, "C:\\covers\\soft-a.tga") ==
           "linear-gradient(180deg, #0000008c 0%, #0000008c 100%), rounded-picture(\"C:/covers/soft-a.tga\")");
-    CHECK(friendRowDecorator(colours, "").find("picture") == std::string::npos);
+    CHECK(softCoverDecorator(colours, "").find("picture") == std::string::npos);
 }
