@@ -11,6 +11,8 @@
 #include <d3d11_1.h>
 #include <dxgi1_3.h>
 
+#include <vector>
+
 #ifdef RMLUI_DEBUG
 	#define RMLUI_DX_ASSERTMSG(statement, msg) RMLUI_ASSERTMSG(SUCCEEDED(statement), msg)
 
@@ -47,6 +49,9 @@ public:
 	void Open(ID3D11Device* p_d3d_device);
 	void Close();
 	bool IsOpen() const { return m_d3d_device != nullptr; }
+
+	// Hurbex: frees the shapes kept to be used again (see CompileGeometry).
+	void FreeSpareGeometry();
 
 	// Set up DirectX 11 state for taking rendering commands from RmlUi.
 	// Hurbex: everything is drawn straight onto this view (the window), without a copy at the end.
@@ -102,11 +107,26 @@ public:
 	static constexpr Rml::TextureHandle TexturePostprocessNoBinding = Rml::TextureHandle(-3);
 
 private:
+	struct DX11_GeometryData {
+		// Hurbex: to be used again for another shape of the same size.
+		UINT vertex_bytes = 0;
+		UINT index_bytes = 0;
+		size_t index_hash = 0;
+		std::vector<Rml::Vertex> changing; // not empty: no vertex buffer, copied to the shared one when drawn
+	public:
+		ID3D11Buffer* vertex_buffer = nullptr;
+		ID3D11Buffer* index_buffer = nullptr;
+		size_t index_count = 0;
+	};
+
 	// Changes blend state if necessary
 	void SetBlendState(ID3D11BlendState* blend_state);
 	void DisableBlend();
 	void UpdateConstantBuffer();
 	void UseProgram(ProgramId program_id);
+	// Hurbex: the next shape sets everything again (called where something else than a shape is drawn).
+	void ForgetBindings();
+	void BindShape(const DX11_GeometryData& geometry);
 
 	// Mirrors the behaviour of glBlitFramebuffer. It supports sampling from a rect from source, writing to a rect at dest, and does MSAA resolve.
 	// Coordinates are in pixels.
@@ -164,12 +184,11 @@ private:
 	Rml::Rectanglei m_scissor_state = Rml::Rectanglei::MakeInvalid();
 	Rml::UniquePtr<Gfx::ProgramData> program_data;
 
-	struct DX11_GeometryData {
-	public:
-		ID3D11Buffer* vertex_buffer = nullptr;
-		ID3D11Buffer* index_buffer = nullptr;
-		size_t index_count = 0;
-	};
+	// Hurbex: what the last shape left set in Direct3D. Setting it again for each shape took more
+	// time than drawing it (bench/README.md).
+	bool m_shape_state_set = false;
+	ID3D11ShaderResourceView* m_bound_texture = nullptr;
+	ID3D11Buffer* m_bound_vertices = nullptr;
 
 	// D3D11 state for RmlUi rendering
 	bool m_current_blend_state_enabled = false;
@@ -242,6 +261,11 @@ private:
 #pragma pack()
 
 	Rml::CompiledGeometryHandle m_fullscreen_quad_geometry = 0;
+	std::vector<DX11_GeometryData*> m_spare_geometry; // Hurbex: the oldest first
+	// Hurbex: one buffer for the vertices of every shape that keeps changing, filled from start to end,
+	// then again from the start. A buffer for each cost 8 MB more (bench/README.md).
+	ID3D11Buffer* m_changing_vertices = nullptr;
+	UINT m_changing_used = 0;
 
 	/*
 	    Manages render targets, including the layer stack and postprocessing render targets.

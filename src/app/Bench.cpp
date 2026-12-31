@@ -58,7 +58,7 @@ void Bench::start() {
         dispatcher_.post([this] {
             phase_ = Phase::Moving;
             movingStart_ = SteadyClock::now();
-            movingCpuStart_ = currentProcessSnapshot().cpuSeconds;
+            movingStartUse_ = currentProcessSnapshot();
         });
         const auto steps = options_.moving / options_.stepEvery;
         for (std::int64_t i = 0; i < steps; ++i) {
@@ -73,7 +73,7 @@ void Bench::start() {
         dispatcher_.post([this] {
             phase_ = Phase::Settling;
             movingEnd_ = SteadyClock::now();
-            movingCpuEnd_ = currentProcessSnapshot().cpuSeconds;
+            movingEndUse_ = currentProcessSnapshot();
         });
         if (!sleepFor(stop, options_.settle)) {
             return;
@@ -117,7 +117,7 @@ void Bench::onFrame(bool continuing) {
 void Bench::beginIdle() {
     phase_ = Phase::IdleStarting;
     idleStart_ = SteadyClock::now();
-    idleCpuStart_ = currentProcessSnapshot().cpuSeconds;
+    idleStartUse_ = currentProcessSnapshot();
 }
 
 void Bench::beginAsleep() {
@@ -157,9 +157,8 @@ void Bench::finish() {
         dropped += static_cast<std::uint64_t>(std::max<std::int64_t>(0, refreshes - 1));
         slow += ms > 1000.0 / kBudgetFps * 1.5 ? 1 : 0;
     }
-    const double cpuPercent =
-        idleSeconds > 0 ? (end.cpuSeconds - idleCpuStart_) / (idleSeconds * logicalProcessorCount()) * 100.0 : 0.0;
-    const double cpuOneCorePercent = idleSeconds > 0 ? (end.cpuSeconds - idleCpuStart_) / idleSeconds * 100.0 : 0.0;
+    const double cpuOneCorePercent = coreShare(idleStartUse_, end) * 100.0;
+    const double cpuPercent = cpuOneCorePercent / logicalProcessorCount();
     const double workingSet = static_cast<double>(end.workingSetBytes) / kMiB;
     const double privateMiB = static_cast<double>(end.privateBytes) / kMiB;
     const double peakMoving = static_cast<double>(peakMovingWorkingSet_) / kMiB;
@@ -195,8 +194,8 @@ void Bench::finish() {
     row("frame_time_max", frameMs_.empty() ? 0.0 : std::ranges::max(frameMs_), "ms", "", "");
     row("slow_frames_over_25ms", static_cast<double>(slow), "frames", "", "");
     row("dropped_frames", static_cast<double>(dropped), "frames", "", "");
-    row("moving_cpu_one_core", movingSeconds > 0 ? (movingCpuEnd_ - movingCpuStart_) / movingSeconds * 100.0 : 0.0,
-        "% of one core", "<= 5", verdict(movingSeconds > 0 && (movingCpuEnd_ - movingCpuStart_) / movingSeconds <= 0.05));
+    row("moving_cpu_one_core", coreShare(movingStartUse_, movingEndUse_) * 100.0,
+        "% of one core", "<= 5", verdict(movingSeconds > 0 && coreShare(movingStartUse_, movingEndUse_) <= 0.05));
     row("moving_peak_working_set", peakMoving, "MiB", "", "");
     row("idle_duration", idleSeconds, "s", "", "");
     row("idle_frames", static_cast<double>(idleFrames_), "frames", "0", verdict(idleFrames_ == 0));
@@ -209,7 +208,7 @@ void Bench::finish() {
     row("asleep_working_set", asleepWorkingSet, "MiB", "<= 25", verdict(asleepWorkingSet <= kBudgetAsleepMiB));
     row("asleep_private_bytes", static_cast<double>(asleepEnd_.privateBytes) / kMiB, "MiB", "", "");
     row("asleep_cpu_one_core",
-        (asleepEnd_.cpuSeconds - idleEnd_.cpuSeconds) / static_cast<double>(options_.asleep.count()) * 100.0,
+        coreShare(idleEnd_, asleepEnd_) * 100.0,
         "% of one core", "", "");
     row("wake_first_frame", wakeMs_, "ms", "", "");
     out.close();

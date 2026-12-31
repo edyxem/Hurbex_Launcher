@@ -4,17 +4,9 @@
 // psapi.h after windows.h (it needs its types). K32GetProcessMemoryInfo lives in kernel32: no extra library.
 #include <psapi.h>
 
+#include <intrin.h> // __rdtsc: the clock of the processor
+
 namespace hurbex {
-namespace {
-
-double toSeconds(const FILETIME& t) {
-    ULARGE_INTEGER v;
-    v.LowPart = t.dwLowDateTime;
-    v.HighPart = t.dwHighDateTime;
-    return static_cast<double>(v.QuadPart) / 1e7; // FILETIME counts 100-nanosecond steps
-}
-
-} // namespace
 
 ProcessSnapshot currentProcessSnapshot() {
     ProcessSnapshot snapshot;
@@ -26,14 +18,18 @@ ProcessSnapshot currentProcessSnapshot() {
         snapshot.peakWorkingSetBytes = memory.PeakWorkingSetSize;
         snapshot.privateBytes = memory.PrivateUsage;
     }
-    FILETIME created{};
-    FILETIME exited{};
-    FILETIME kernel{};
-    FILETIME user{};
-    if (GetProcessTimes(GetCurrentProcess(), &created, &exited, &kernel, &user) != FALSE) {
-        snapshot.cpuSeconds = toSeconds(kernel) + toSeconds(user);
+    ULONG64 cycles = 0;
+    if (QueryProcessCycleTime(GetCurrentProcess(), &cycles) != FALSE) {
+        snapshot.cpuCycles = cycles;
     }
+    snapshot.clockCycles = __rdtsc();
     return snapshot;
+}
+
+double coreShare(const ProcessSnapshot& from, const ProcessSnapshot& to) {
+    return to.clockCycles > from.clockCycles
+               ? static_cast<double>(to.cpuCycles - from.cpuCycles) / static_cast<double>(to.clockCycles - from.clockCycles)
+               : 0.0;
 }
 
 unsigned logicalProcessorCount() {

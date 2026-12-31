@@ -13,6 +13,8 @@
 // (SmoothEdges.h), instead of drawing the whole screen several times (MSAA).
 #include "hurbex/ui/SmoothEdges.h"
 #include <cstddef>
+#include <functional>
+#include <string_view>
 static_assert(sizeof(hurbex::EdgeVertex) == sizeof(Rml::Vertex) && offsetof(hurbex::EdgeVertex, colour) == offsetof(Rml::Vertex, colour) &&
 		offsetof(hurbex::EdgeVertex, u) == offsetof(Rml::Vertex, tex_coord),
 	"EdgeVertex must have the bytes of Rml::Vertex");
@@ -855,6 +857,9 @@ RenderInterface_DX11::~RenderInterface_DX11()
 static const char closed_picture = 0;
 static const Rml::TextureHandle ClosedPicture = reinterpret_cast<Rml::TextureHandle>(&closed_picture);
 
+// Hurbex: size of the buffer shared by the shapes that keep changing (about four frames of the carousel).
+static constexpr UINT kChangingBytes = 256 * 1024;
+
 // Hurbex: the constructor of the official backend, apart so that it can run again.
 void RenderInterface_DX11::Open(ID3D11Device* p_d3d_device)
 {
@@ -1129,6 +1134,7 @@ void RenderInterface_DX11::Open(ID3D11Device* p_d3d_device)
 void RenderInterface_DX11::Close()
 {
 	m_render_layers.Close();
+	ForgetBindings();
 	m_current_blend_state = nullptr;
 	active_program = {};
 	m_cbuffer_dirty = true;
@@ -1138,6 +1144,8 @@ void RenderInterface_DX11::Close()
 		RenderInterface_DX11::ReleaseGeometry(m_fullscreen_quad_geometry);
 		m_fullscreen_quad_geometry = {};
 	}
+	FreeSpareGeometry(); // after the last ReleaseGeometry
+	Dx11CleanupResourceIfCreated(m_changing_vertices);
 
 	if (program_data)
 	{
@@ -1168,6 +1176,7 @@ void RenderInterface_DX11::Close()
 
 void RenderInterface_DX11::BeginFrame(ID3D11RenderTargetView* p_render_target_view)
 {
+	ForgetBindings(); // Hurbex
 	RMLUI_ASSERT(m_viewport_width >= 1 && m_viewport_height >= 1);
 	RMLUI_ASSERTMSG(m_d3d_context, "d3d_context cannot be nullptr!");
 	RMLUI_ASSERTMSG(m_d3d_device, "d3d_device cannot be nullptr!");
@@ -1234,6 +1243,7 @@ void RenderInterface_DX11::BeginFrame(ID3D11RenderTargetView* p_render_target_vi
 
 void RenderInterface_DX11::EndFrame(ID3D11RenderTargetView* p_render_target_view)
 {
+	ForgetBindings(); // Hurbex
 	RMLUI_ASSERTMSG(p_render_target_view, "p_render_target_view cannot be nullptr!");
 
 #if NUM_MSAA_SAMPLES <= 1
@@ -1366,6 +1376,24 @@ Rml::CompiledGeometryHandle RenderInterface_DX11::CompileGeometry(Rml::Span<cons
 		indices = {smooth.indices.data(), smooth.indices.size()};
 	}
 
+	const UINT vertex_bytes = static_cast<UINT>(sizeof(Rml::Vertex) * vertices.size());
+	const UINT index_bytes = static_cast<UINT>(sizeof(int) * indices.size());
+	const size_t index_hash = std::hash<std::string_view>{}({reinterpret_cast<const char*>(indices.data()), index_bytes});
+
+	// Hurbex: a colour that changes makes RmlUi ask for the same shape again at every frame (the cards
+	// of the carousel getting darker): same indices, other vertices. The one just released is used
+	// again, its vertices kept here: making two buffers each time took longer than all the drawing.
+	for (size_t i = m_spare_geometry.size(); i-- > 0;)
+	{
+		DX11_GeometryData* spare = m_spare_geometry[i];
+		if (spare->vertex_bytes != vertex_bytes || spare->index_bytes != index_bytes || spare->index_hash != index_hash)
+			continue;
+		m_spare_geometry.erase(m_spare_geometry.begin() + static_cast<std::ptrdiff_t>(i));
+		Dx11CleanupResourceIfCreated(spare->vertex_buffer);
+		spare->changing.assign(vertices.begin(), vertices.end());
+		return (Rml::CompiledGeometryHandle)spare;
+	}
+
 	// Bind vertex buffer
 	{
 		D3D11_BUFFER_DESC vertexBufferDesc{};
@@ -1418,6 +1446,9 @@ Rml::CompiledGeometryHandle RenderInterface_DX11::CompileGeometry(Rml::Span<cons
 	geometryData->vertex_buffer = vertex_buffer;
 	geometryData->index_buffer = index_buffer;
 	geometryData->index_count = indices.size();
+	geometryData->vertex_bytes = vertex_bytes;
+	geometryData->index_bytes = index_bytes;
+	geometryData->index_hash = index_hash;
 
 	return (Rml::CompiledGeometryHandle)geometryData;
 }
@@ -1426,10 +1457,83 @@ void RenderInterface_DX11::ReleaseGeometry(Rml::CompiledGeometryHandle handle)
 {
 	DX11_GeometryData* geometry = (DX11_GeometryData*)handle;
 
+	// Hurbex: kept for a while for the next shape of this size. Few: however small it is, a driver may
+	// take 64 KB for each buffer.
+	constexpr size_t kMaxSpares = 20;
+	if (IsOpen() && geometry->vertex_bytes <= kChangingBytes / 8)
+	{
+		m_spare_geometry.push_back(geometry);
+		if (m_spare_geometry.size() <= kMaxSpares)
+			return;
+		geometry = m_spare_geometry.front(); // one too many: the oldest goes
+		m_spare_geometry.erase(m_spare_geometry.begin());
+	}
+
 	Dx11CleanupResourceIfCreated(geometry->vertex_buffer);
 	Dx11CleanupResourceIfCreated(geometry->index_buffer);
 
 	delete geometry;
+}
+
+void RenderInterface_DX11::FreeSpareGeometry()
+{
+	for (DX11_GeometryData* geometry : m_spare_geometry)
+	{
+		Dx11CleanupResourceIfCreated(geometry->vertex_buffer);
+		Dx11CleanupResourceIfCreated(geometry->index_buffer);
+		delete geometry;
+	}
+	m_spare_geometry.clear();
+	if (m_d3d_context)
+		m_d3d_context->Flush(); // Direct3D only frees them once its waiting work is sent
+}
+
+void RenderInterface_DX11::BindShape(const DX11_GeometryData& geometry)
+{
+	const UINT stride = sizeof(Rml::Vertex);
+	if (geometry.changing.empty())
+	{
+		if (geometry.vertex_buffer == m_bound_vertices)
+			return;
+		const UINT offset = 0;
+		m_d3d_context->IASetVertexBuffers(0, 1, &geometry.vertex_buffer, &stride, &offset);
+		m_bound_vertices = geometry.vertex_buffer;
+	}
+	else
+	{
+		m_bound_vertices = nullptr;
+		if (!m_changing_vertices)
+		{
+			D3D11_BUFFER_DESC desc{};
+			desc.Usage = D3D11_USAGE_DYNAMIC;
+			desc.ByteWidth = kChangingBytes;
+			desc.BindFlags = D3D11_BIND_VERTEX_BUFFER;
+			desc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+			if (FAILED(m_d3d_device->CreateBuffer(&desc, nullptr, &m_changing_vertices)))
+				return;
+			m_changing_used = kChangingBytes; // "full": starts with a fresh one
+		}
+		// After what this frame already wrote; back at the start, the driver gives a fresh buffer while
+		// the graphics card still reads the old one.
+		const bool full = m_changing_used + geometry.vertex_bytes > kChangingBytes;
+		D3D11_MAPPED_SUBRESOURCE mapped{};
+		if (FAILED(m_d3d_context->Map(m_changing_vertices, 0, full ? D3D11_MAP_WRITE_DISCARD : D3D11_MAP_WRITE_NO_OVERWRITE, 0, &mapped)))
+			return;
+		const UINT offset = full ? 0 : m_changing_used;
+		memcpy(static_cast<char*>(mapped.pData) + offset, geometry.changing.data(), geometry.vertex_bytes);
+		m_d3d_context->Unmap(m_changing_vertices, 0);
+		m_changing_used = offset + geometry.vertex_bytes;
+		m_d3d_context->IASetVertexBuffers(0, 1, &m_changing_vertices, &stride, &offset);
+	}
+	m_d3d_context->IASetIndexBuffer(geometry.index_buffer, DXGI_FORMAT_R32_UINT, 0);
+}
+
+void RenderInterface_DX11::ForgetBindings()
+{
+	m_shape_state_set = false;
+	m_bound_texture = nullptr;
+	m_bound_vertices = nullptr;
+	m_cbuffer_dirty = true;
 }
 
 void RenderInterface_DX11::RenderGeometry(Rml::CompiledGeometryHandle handle, Rml::Vector2f translation, Rml::TextureHandle texture)
@@ -1450,12 +1554,12 @@ void RenderInterface_DX11::RenderGeometry(Rml::CompiledGeometryHandle handle, Rm
 	{
 		// Texture available
 		UseProgram(ProgramId::Texture);
-		if (texture != TextureEnableWithoutBinding)
+		ID3D11ShaderResourceView* texture_view = (ID3D11ShaderResourceView*)texture;
+		if (texture != TextureEnableWithoutBinding && texture_view != m_bound_texture)
 		{
-			ID3D11ShaderResourceView* texture_view = (ID3D11ShaderResourceView*)texture;
 			m_d3d_context->PSSetShaderResources(0, 1, &texture_view);
+			m_bound_texture = texture_view;
 		}
-		m_d3d_context->PSSetSamplers(0, 1, &m_sampler_state);
 	}
 	else
 	{
@@ -1466,23 +1570,34 @@ void RenderInterface_DX11::RenderGeometry(Rml::CompiledGeometryHandle handle, Rm
 	if (texture != TexturePostprocessNoBinding)
 	{
 		UpdateConstantBuffer();
+	}
 
-		m_d3d_context->VSSetConstantBuffers(0, 1, &m_shader_buffer);
-		m_d3d_context->PSSetConstantBuffers(0, 1, &m_shader_buffer);
+	// Hurbex: the same for every shape, set once (the blur, "NoBinding", has its own constants).
+	if (!m_shape_state_set)
+	{
+		if (texture != TexturePostprocessNoBinding)
+		{
+			m_d3d_context->VSSetConstantBuffers(0, 1, &m_shader_buffer);
+			m_d3d_context->PSSetConstantBuffers(0, 1, &m_shader_buffer);
+		}
+		m_d3d_context->PSSetSamplers(0, 1, &m_sampler_state);
+		m_d3d_context->IASetInputLayout(m_vertex_layout);
+		m_d3d_context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+		m_shape_state_set = true;
 	}
 
 	// Bind vertex and index buffers, issue draw call
-	uint32_t stride = sizeof(Rml::Vertex);
-	uint32_t offset = 0;
-	m_d3d_context->IASetInputLayout(m_vertex_layout);
-	m_d3d_context->IASetVertexBuffers(0, 1, &geometry->vertex_buffer, &stride, &offset);
-	m_d3d_context->IASetIndexBuffer(geometry->index_buffer, DXGI_FORMAT_R32_UINT, 0);
-	m_d3d_context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+	BindShape(*geometry);
 	m_d3d_context->DrawIndexed(static_cast<UINT>(geometry->index_count), 0, 0);
 
 	// Unbind resources
-	ID3D11ShaderResourceView* const nullSRV = nullptr;
-	m_d3d_context->PSSetShaderResources(0, 1, &nullSRV);
+	// Hurbex: only the picture of a layer, which will be drawn onto again. Another texture may stay.
+	if (texture == TexturePostprocess || texture == TexturePostprocessNoBinding)
+	{
+		ID3D11ShaderResourceView* const nullSRV = nullptr;
+		m_d3d_context->PSSetShaderResources(0, 1, &nullSRV);
+		ForgetBindings();
+	}
 }
 
 // Set to byte packing, or the compiler will expand our struct, which means it won't read correctly from file
@@ -1764,6 +1879,7 @@ void RenderInterface_DX11::Clear(ID3D11RenderTargetView* p_render_target_view)
 
 void RenderInterface_DX11::RestorePartialRenderState()
 {
+	ForgetBindings(); // Hurbex
 	UseProgram(ProgramId::None);
 
 	ID3D11BlendState* restore_blend_state = m_current_blend_state;
@@ -1800,6 +1916,7 @@ void RenderInterface_DX11::SetTransform(const Rml::Matrix4f* new_transform)
 void RenderInterface_DX11::BlitRenderTarget(const Gfx::RenderTargetData& source, const Gfx::RenderTargetData& dest, int srcX0, int srcY0, int srcX1,
 	int srcY1, int dstX0, int dstY0, int dstX1, int dstY1)
 {
+	ForgetBindings(); // Hurbex
 	int src_width = srcX1 - srcX0;
 	int src_height = srcY1 - srcY0;
 	int dest_width = dstX1 - dstX0;
@@ -1932,6 +2049,7 @@ void RenderInterface_DX11::BlitLayerToPostprocessPrimary(Rml::LayerHandle layer_
 
 Rml::LayerHandle RenderInterface_DX11::PushLayer()
 {
+	ForgetBindings(); // Hurbex
 	const Rml::LayerHandle layer_handle = m_render_layers.PushLayer();
 
 	Gfx::BindRenderTarget(m_d3d_context, m_render_layers.GetTopLayer());
@@ -1944,6 +2062,7 @@ Rml::LayerHandle RenderInterface_DX11::PushLayer()
 void RenderInterface_DX11::CompositeLayers(Rml::LayerHandle source_handle, Rml::LayerHandle destination_handle, Rml::BlendMode blend_mode,
 	Rml::Span<const Rml::CompiledFilterHandle> filters)
 {
+	ForgetBindings(); // Hurbex
 	using Rml::BlendMode;
 
 	// Blit source layer to postprocessing buffer. Do this regardless of whether we actually have any filters to be
@@ -1974,12 +2093,14 @@ void RenderInterface_DX11::CompositeLayers(Rml::LayerHandle source_handle, Rml::
 
 void RenderInterface_DX11::PopLayer()
 {
+	ForgetBindings(); // Hurbex
 	m_render_layers.PopLayer();
 	Gfx::BindRenderTarget(m_d3d_context, m_render_layers.GetTopLayer());
 }
 
 Rml::TextureHandle RenderInterface_DX11::SaveLayerAsTexture()
 {
+	ForgetBindings(); // Hurbex
 	RMLUI_ASSERT(m_scissor_state.Valid());
 	const Rml::Rectanglei bounds = m_scissor_state;
 
@@ -2050,6 +2171,7 @@ struct CompiledFilter {
 
 Rml::CompiledFilterHandle RenderInterface_DX11::SaveLayerAsMaskImage()
 {
+	ForgetBindings(); // Hurbex
 	BlitLayerToPostprocessPrimary(m_render_layers.GetTopLayerHandle());
 
 	const Gfx::RenderTargetData& source = m_render_layers.GetPostprocessPrimary();
@@ -2279,6 +2401,7 @@ Rml::CompiledShaderHandle RenderInterface_DX11::CompileShader(const Rml::String&
 void RenderInterface_DX11::RenderShader(Rml::CompiledShaderHandle shader_handle, Rml::CompiledGeometryHandle geometry_handle,
 	Rml::Vector2f translation, Rml::TextureHandle /*texture*/)
 {
+	ForgetBindings(); // Hurbex
 	RMLUI_ASSERT(shader_handle && geometry_handle);
 	const CompiledShader& shader = *reinterpret_cast<CompiledShader*>(shader_handle);
 	const CompiledShaderType type = shader.type;
@@ -2326,10 +2449,7 @@ void RenderInterface_DX11::RenderShader(Rml::CompiledShaderHandle shader_handle,
 		m_d3d_context->IASetInputLayout(m_vertex_layout);
 		m_d3d_context->VSSetConstantBuffers(0, 1, &m_shader_buffer);
 		m_d3d_context->PSSetConstantBuffers(0, 1, &m_shader_buffer);
-		uint32_t stride = sizeof(Rml::Vertex);
-		uint32_t offset = 0;
-		m_d3d_context->IASetVertexBuffers(0, 1, &geometry->vertex_buffer, &stride, &offset);
-		m_d3d_context->IASetIndexBuffer(geometry->index_buffer, DXGI_FORMAT_R32_UINT, 0);
+		BindShape(*geometry); // Hurbex
 		m_d3d_context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 		m_d3d_context->DrawIndexed(static_cast<UINT>(geometry->index_count), 0, 0);
 	}
@@ -2364,10 +2484,7 @@ void RenderInterface_DX11::RenderShader(Rml::CompiledShaderHandle shader_handle,
 		m_d3d_context->IASetInputLayout(m_vertex_layout);
 		m_d3d_context->VSSetConstantBuffers(0, 1, &m_shader_buffer);
 		m_d3d_context->PSSetConstantBuffers(0, 1, &m_shader_buffer);
-		uint32_t stride = sizeof(Rml::Vertex);
-		uint32_t offset = 0;
-		m_d3d_context->IASetVertexBuffers(0, 1, &geometry->vertex_buffer, &stride, &offset);
-		m_d3d_context->IASetIndexBuffer(geometry->index_buffer, DXGI_FORMAT_R32_UINT, 0);
+		BindShape(*geometry); // Hurbex
 		m_d3d_context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 		m_d3d_context->DrawIndexed(static_cast<UINT>(geometry->index_count), 0, 0);
 	}
@@ -2434,6 +2551,7 @@ static void SetBlurWeights(Rml::Vector4f& p_weights, float sigma)
 void RenderInterface_DX11::RenderBlur(float sigma, const Gfx::RenderTargetData& source_destination, const Gfx::RenderTargetData& temp,
 	const Rml::Rectanglei window_flipped)
 {
+	ForgetBindings(); // Hurbex
 	RMLUI_ASSERT(&source_destination != &temp && source_destination.width == temp.width && source_destination.height == temp.height);
 	RMLUI_ASSERT(window_flipped.Valid());
 
@@ -2620,6 +2738,7 @@ void RenderInterface_DX11::RenderBlur(float sigma, const Gfx::RenderTargetData& 
 
 void RenderInterface_DX11::RenderFilters(Rml::Span<const Rml::CompiledFilterHandle> filter_handles)
 {
+	ForgetBindings(); // Hurbex
 	m_d3d_context->PSSetSamplers(0, 1, &m_sampler_state);
 
 	// To unbind slots when necessary

@@ -485,6 +485,7 @@ void Backend::TrimGraphicsMemory()
 	RMLUI_ASSERT(data);
 	if (!data->device_resources.pd3dDevice)
 		return; // asleep
+	data->render_interface->FreeSpareGeometry();
 	IDXGIDevice3* dxgi_device = nullptr;
 	if (SUCCEEDED(data->device_resources.pd3dDevice->QueryInterface(IID_PPV_ARGS(&dxgi_device))))
 	{

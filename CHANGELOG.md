@@ -23,7 +23,8 @@ What changes in each version of Hurbex, for players. Format inspired by
 ### Changed
 - A hidden game is no longer named anywhere: not in the statistics, the profile or the
   notifications, nor on your friends' side.
-- Hurbex opens faster and takes less memory with a big library; round edges are smooth.
+- Hurbex opens faster, takes less memory with a big library and makes the processor work less;
+  round edges are smooth.
 - During a game, Hurbex gives almost all its memory back to the game, the graphics card's included.
 
 ### Fixed

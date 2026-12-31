@@ -47,18 +47,22 @@ their reflections and the selected game's banner behind Home.
 | Metric | Demo | Showcase | Budget | Verdict |
 |---|---|---|---|---|
 | First frame | 1041 ms (1815 ms cold) | 927 to 1018 ms (2230 ms cold) | < 1 s | ❌ cold, about the limit warm |
-| Frames per second, moving | 59.6 (28 dropped over 20 s) | 59.4 (61 dropped) | 60 | ✅ |
-| CPU while moving (one core) | 18 to 27 % | 13 to 28 % | ≤ 5 % | ❌ still open |
+| Frames per second, moving | 59.5 (5 dropped over 20 s) | 59.5 (37 dropped) | 60 | ✅ |
+| CPU while moving (one core) | 37 to 38 % (57 % before) | 35 to 41 % (51 to 53 % before) | ≤ 5 % | ❌ still open |
 | Frames drawn while idle | 0 | 0 | 0 | ✅ |
-| Working set, idle | 97.6 MiB | 119 MiB | ≤ 140 MiB (90 aimed) | ✅ |
-| Private bytes, idle | 76.3 MiB | 96.4 MiB | ≤ 140 MiB | ✅ |
+| Working set, idle | 96.3 MiB | 117.9 MiB | ≤ 140 MiB (90 aimed) | ✅ |
+| Private bytes, idle | 75.0 MiB | 95.3 MiB | ≤ 140 MiB | ✅ |
 | Working set, asleep | 12.0 MiB | 10.0 MiB | ≤ 25 MiB | ✅ |
 | Private bytes, asleep | 48.0 MiB | 37.6 MiB | — | |
 | First frame after the sleep | 445 ms | 482 ms | — | |
 
 The table is a build with the social module (`-DHURBEX_WITH_SOCIAL=ON`), as version 1.1 will be; the
 demo shows the friends' column of Home. The showcase took 156.3 MiB idle just before the pictures
-were freed at rest (see below). The CPU figure varies a lot from one run to the next.
+were freed at rest (see below).
+
+CPU figures before 2026-12-31 (11 to 28 %) cannot be compared with these: Windows' process times
+count whole ticks of 15.6 ms, and the short work of each frame mostly fell between them (the same
+work was given as 10 % or 18 %). The benchmark now counts processor cycles (`QueryProcessCycleTime`).
 
 Without the social module, 2026-12-29: 892 ms (1669 ms cold), 59.6 fps, 89.6 MiB idle (demo);
 1026 ms, 59.3 fps, 152.1 MiB idle (showcase).
@@ -79,6 +83,18 @@ the number of full-screen layers decides the frame rate. And with vsync, a frame
 little more than 16.7 ms waits for the next screen refresh: the rate falls from 60 straight to 30
 (frame times all at 33 ms), not to 55. Keep the GPU time of a frame well under 16.7 ms (about
 13 ms on the reference PC).
+
+Processor use while moving (2026-12-31): one thread does it all, and two thirds of its time went into
+drawing. A frame of the carousel took 8.7 million cycles, now 5.2:
+
+- a colour that changes makes RmlUi compile the whole shape again: about 11 per frame, the cards
+  getting darker, 2.1 million cycles in new Direct3D buffers. Their vertices now go to one shared
+  buffer of 256 KB: about 0.2. One rewritable buffer for each shape was as fast but took 8 MB more;
+- each of the 158 shapes of a frame set again everything the one before had already set. Now only
+  what differs is set: 2.3 → 1.6 million.
+
+What is left: these 158 shapes, and RmlUi's update (1.9 million), more than half of it spent walking
+through 2,200 elements where nothing changed, most of them in pages that are not shown.
 
 What cost the most, measured one change at a time:
 

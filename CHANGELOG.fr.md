@@ -24,8 +24,8 @@ Ce qui change dans chaque version d'Hurbex, pour les joueurs. Format inspiré de
 ### Modifié
 - Un jeu masqué n'est plus nommé nulle part : ni dans les statistiques, ni dans le profil, ni dans
   les notifications, ni chez tes amis.
-- Hurbex s'ouvre plus vite et prend moins de mémoire avec une grande bibliothèque ; les bords
-  arrondis sont lisses.
+- Hurbex s'ouvre plus vite, prend moins de mémoire avec une grande bibliothèque et fait moins
+  travailler le processeur ; les bords arrondis sont lisses.
 - Pendant une partie, Hurbex rend presque toute sa mémoire au jeu, y compris celle de la carte
   graphique.
 

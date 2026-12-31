@@ -85,14 +85,14 @@ private:
     SteadyClock::time_point movingStart_{};
     SteadyClock::time_point movingEnd_{};
     SteadyClock::time_point idleStart_{};
-    double idleCpuStart_ = 0.0;
+    ProcessSnapshot idleStartUse_;
     double idleSeconds_ = 0.0;
     ProcessSnapshot idleEnd_;
     ProcessSnapshot asleepEnd_;
     SteadyClock::time_point wakeStart_{};
     double wakeMs_ = 0.0;
-    double movingCpuStart_ = 0.0;
-    double movingCpuEnd_ = 0.0;
+    ProcessSnapshot movingStartUse_;
+    ProcessSnapshot movingEndUse_;
     std::uint64_t peakMovingWorkingSet_ = 0;
     std::chrono::milliseconds firstFrame_{0};
     std::filesystem::path resultFile_;
