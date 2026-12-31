@@ -631,3 +631,29 @@ TEST_CASE("Online friends: any other action done too fast says so, and is not ta
     CHECK(said == "too_fast");
     CHECK(s.friends->state().link == FriendsLink::Ready);
 }
+
+TEST_CASE("Online friends: the public page has a link once the server gave it, and none once turned off") {
+    Setup s;
+    s.syncWith(shelf("a", true, false));
+    CHECK(s.friends->state().page.empty());
+
+    std::vector<std::string> said;
+    const auto keep = [&](const std::string& error) { said.push_back(error); };
+    s.answer("set_public_page", 200, R"("0123456789abcdef")");
+    s.friends->setPage(true, keep);
+    CHECK(s.friends->state().page.empty()); // not before the answer
+    s.run();
+    CHECK(s.friends->state().page == "0123456789abcdef");
+
+    s.answer("set_public_page", 0);
+    s.friends->setPage(false, keep);
+    s.run();
+    CHECK(s.friends->state().page == "0123456789abcdef"); // still on: the screen must not say otherwise
+
+    s.answer("set_public_page", 200, "null");
+    s.friends->setPage(false, keep);
+    s.run();
+    CHECK(s.friends->state().page.empty());
+    const std::vector<std::string> expected{"", "offline", ""};
+    CHECK(said == expected);
+}

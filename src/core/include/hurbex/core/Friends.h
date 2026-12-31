@@ -177,6 +177,7 @@ struct FriendsState {
     std::string me;      // the player's own Hurbex name
     bool sharing = true; // friends see what the player plays (F-AM-11)
     ShownToFriends shown; // the player's own choice
+    std::string page;     // the code of their public page (pageLink(), FriendsRules.h); empty: turned off
     std::optional<std::string> myPhoto; // nothing: never chosen; empty: taken away
     bool linkWaiting = false; // an invitation link was opened, but not read yet (signed out, no name…)
     std::vector<Friend> friends;

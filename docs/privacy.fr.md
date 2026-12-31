@@ -102,8 +102,9 @@ jeu aussi, sauf si tu les rends publics toi-même (Paramètres → Compte) : les
 | Profil : pseudo, courte bio, couleur, niveau | Tes amis et les joueurs avec qui une demande est en cours. Les autres ne te trouvent qu'en tapant ton pseudo exact |
 | Amitiés et demandes | Les deux joueurs |
 | Le jeu auquel tu joues, depuis quand | Tes amis, et seulement tant que tu le partages. Un jeu que tu masques à tes amis n'est jamais envoyé |
-| Ta bibliothèque, seulement si tu la rends publique : le nom de tes jeux installés, jamais ceux que tu as masqués | Tes amis, personne d'autre. De retour en privé : effacée du serveur |
-| Tes infos, seulement si tu les rends publiques : niveau, temps de jeu total, nombre de badges | Tes amis, personne d'autre. De retour en privé : effacées du serveur |
+| Ta bibliothèque, seulement si tu la rends publique : le nom de tes jeux installés, jamais ceux que tu as masqués ou cachés à tes amis | Tes amis (et ta page de joueur, si tu l'actives). De retour en privé : effacée du serveur |
+| Tes infos, seulement si tu les rends publiques : niveau, temps de jeu total, nombre de badges | Tes amis (et ta page de joueur, si tu l'actives). De retour en privé : effacées du serveur |
+| Ta page de joueur (`hurbex.games/profil`), seulement si tu l'actives : ton pseudo, et ta bibliothèque et tes infos si elles sont publiques. Jamais ta photo | Toute personne qui a le lien, même sans compte. La désactiver ferme ce lien pour toujours |
 | Messages et invitations, parties prévues | Les joueurs concernés ; dans un groupe, ses membres |
 | Les joueurs que tu as bloqués | Toi seul. Hurbex ne le leur dit pas |
 | Contre les abus : combien de messages, de demandes ou d'invitations tu as envoyés dans la dernière minute, heure ou journée. Des nombres seulement, ni les textes ni les destinataires | Personne |

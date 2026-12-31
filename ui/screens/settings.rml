@@ -277,8 +277,22 @@
                             </div>
                         </div>
                         </div>
-                        <div class="muted small under">account.shown_help</div>
+                        <div class="muted small under" data-if="!account_page_on">account.shown_help</div>
+                        <div class="muted small under" data-if="account_page_on">account.shown_help_page</div>
                         <div class="account-error" data-if="account_shown_error != ''">{{ account_shown_error }}</div>
+                        <!-- F-ST-08: a page of the website, for whoever has the link. -->
+                        <div class="label apart">account.page_title</div>
+                        <div class="card">
+                        <div class="switch-row" data-class-busy="account_page_busy" data-event-click="account_toggle_page()">
+                            <div class="grow"><div>account.page_switch</div><div class="muted small">account.page_help</div></div>
+                            <span class="switch" data-class-on="account_page_on"><span class="knob"></span></span>
+                        </div>
+                        <div class="choice-row" data-if="account_page_on">
+                            <div class="grow muted small">account.page_off_help</div>
+                            <span class="button ghost" data-event-click="account_copy_page()"><span data-if="!account_page_copied">account.page_copy</span><span data-if="account_page_copied">account.page_copied</span></span>
+                        </div>
+                        </div>
+                        <div class="account-error" data-if="account_page_error != ''">{{ account_page_error }}</div>
                     </div>
                     <!-- F-AM-12: the games hidden from the friends only, when there are some. -->
                     <div data-if="account_can_share && account_hidden_games.size > 0">

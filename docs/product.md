@@ -111,7 +111,7 @@ The Version column says when a requirement arrives.
 | ID | Requirement | Version |
 |---|---|---|
 | F-BI-01 | 3D glass carousel and grid views, switched with V | v1 |
-| F-BI-02 | Shelf view: the games side by side by their spines, like comic books, the chosen one shows its cover; V goes from the carousel to the grid then the shelf, and the choice is remembered | v1.1 |
+| F-BI-02 | Shelf view: the games side by side by their spines, like game cases, the chosen one shows its cover; V goes from the carousel to the grid then the shelf, and the choice is remembered | v1.1 |
 | F-BI-03 | Sorts: recent, most played, A → Z with letter jump, "My layout" | v1 |
 | F-BI-04 | Filters: All, Favorites, personal collections (created with +), Hidden when there are some | v1 |
 | F-BI-05 | Summary of the chosen game: name, genres, store, 3-line description, hours, sessions, last time, last FPS, "Where I was" | v1 |
@@ -174,7 +174,7 @@ The Version column says when a requirement arrives.
 | F-ST-05 | Editable name, bio, status, picture; linked game accounts shown | v1.1 |
 | F-ST-06 | Export of the player's data: library, playtime, sessions, notes and collections, as JSON (everything) and CSV (sessions), saved where the player chooses. Local, no network | v1 |
 | F-ST-07 | Share card: a PNG picture of the profile (name, level, title, playtime, top 3 games with covers, badges), saved or copied. Made on the PC, no network | v1 |
-| F-ST-08 | Share link: a public profile page online, showing what the player chooses | v1.1 |
+| F-ST-08 | Share link: a player page online (`hurbex.games/profil`), off at the start, open to whoever has the link: their name, and their games and figures if they made them public (F-AM-18), never their photo. Turning it off closes the link for good | v1.1 |
 
 ### 6.8 Friends (v1.1)
 | ID | Requirement | Version |

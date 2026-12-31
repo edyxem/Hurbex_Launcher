@@ -39,6 +39,8 @@ constexpr std::size_t kLibraryGames = 5000; // more is not a library: the rest i
 
 std::string inviteLink(std::string_view code) { return "https://" + std::string(kInvitePage) + std::string(code); }
 
+std::string pageLink(std::string_view code) { return "https://hurbex.games/profil#" + std::string(code); }
+
 std::string inviteCodeIn(std::string_view text) {
     for (const auto before : {kInvitePage, kInviteApp}) {
         const auto start = text.find(before);

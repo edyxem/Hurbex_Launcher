@@ -415,6 +415,13 @@ hurbex::AccountActions makeAccountActions(hurbex::AccountService& accounts, hurb
         actions.setSharing = [friends](bool on) { friends->setSharing(on); };
         actions.shown = [friends] { return friends->state().shown; };
         actions.setShown = [friends](hurbex::ShownToFriends shown, Done done) { friends->setShown(shown, std::move(done)); };
+        actions.page = [friends] { return friends->state().page; };
+        actions.setPage = [friends, &journal](bool on, Done done) {
+            friends->setPage(on, [&journal, on, done = std::move(done)](const std::string& error) {
+                journal.write(on ? "account.page_on" : "account.page_off", "result=" + (error.empty() ? std::string("ok") : error)); // never its code
+                done(error);
+            });
+        };
         actions.blocked = [friends] { return friends->state().blocked; };
         actions.unblock = [friends](const hurbex::FriendId& who, Done done) { friends->unblock(who, std::move(done)); };
         actions.deleteAccount = [friends, &journal](Done done) {
@@ -796,6 +803,11 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         return file ? hurbex::pathToUtf8(*file) : std::string();
     });
     home.setBackdropEnabled(keys::readSwitch(settingOf(keys::kHomeBackdrop), true));
+    // The view the player chose last (V): carousel, grid or shelf.
+    // The benchmark: always the carousel, or the view asked with --view=.
+    home.setHomeView((bench ? argumentValue(arguments, "--view=") : settingOf(keys::kHomeView)).value_or(""));
+    home.setHomeViewSaver([&app](const std::string& key) { app.storage->setSetting(std::string(keys::kHomeView), key); });
+    homeView.setOnShelfRoom([&home](int room) { home.setShelfRoom(room); });
     // The info panel on the left: shown unless the player hid it last time (I, L3).
     home.setSheetShown(keys::readSwitch(settingOf(keys::kHomeSheet), true));
     home.setSheetSaver([&app](bool shown) {
@@ -803,11 +815,6 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     });
     bool coverRetryPending = false;
 
-    // The view the player chose last (V): carousel, grid or shelf.
-    // The benchmark: always the carousel, or the view asked with --view=.
-    home.setHomeView((bench ? argumentValue(arguments, "--view=") : settingOf(keys::kHomeView)).value_or(""));
-    home.setHomeViewSaver([&app](const std::string& key) { app.storage->setSetting(std::string(keys::kHomeView), key); });
-    homeView.setOnShelfRoom([&home](int room) { home.setShelfRoom(room); });
     // Covers from SteamGridDB, through the Supabase function that keeps the API key
     // (assets/online.json; empty = offline). Only for games without a cover, asked once each,
     // when "Get covers and information online" is on. The network has its own thread.

@@ -92,6 +92,12 @@ async function call(name, account, body) {
 }
 
 http.createServer((req, res) => {
+    // As the real server: a page of a website may call it (the public page of a player).
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    if (req.method === 'OPTIONS') {
+        res.writeHead(204, { 'Access-Control-Allow-Headers': 'apikey, content-type' }).end();
+        return;
+    }
     if (req.url.startsWith('/avatars/')) { // the photo of every Discord player: a picture of this project
         res.writeHead(200, { 'Content-Type': 'image/jpeg' }).end(readFileSync(new URL('../../docs/images/en/home.jpg', import.meta.url)));
         return;

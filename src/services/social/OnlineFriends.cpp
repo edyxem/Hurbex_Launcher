@@ -289,6 +289,7 @@ void OnlineFriends::answered(const HttpResponse& response, const std::string& ac
         s.sharing = yyjson_get_bool(yyjson_obj_get(root, "sharing"));
         s.shown = {.library = yyjson_get_bool(yyjson_obj_get(root, "library_shown")),
                    .figures = yyjson_get_bool(yyjson_obj_get(root, "figures_shown"))};
+        s.page = textOf(root, "page");
         if (yyjson_is_str(yyjson_obj_get(root, "photo"))) {
             s.myPhoto = textOf(root, "photo");
         }
@@ -578,6 +579,16 @@ void OnlineFriends::setShown(ShownToFriends shown, std::function<void(std::strin
                 rebuild();
             }
             sync(); // its answer sends what is now shown
+        }
+        done(answerFor(r));
+    });
+}
+
+void OnlineFriends::setPage(bool on, std::function<void(std::string)> done) {
+    call("set_public_page", Json().yes("shown", on).str(), [this, account = account_, done = std::move(done)](const HttpResponse& r) {
+        if (good(r) && account == account_) {
+            server_.page = wordOf(r); // null once turned off: empty
+            rebuild();
         }
         done(answerFor(r));
     });

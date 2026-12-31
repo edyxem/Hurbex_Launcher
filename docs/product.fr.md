@@ -111,7 +111,7 @@ La colonne Version dit quand une exigence arrive.
 | ID | Exigence | Version |
 |---|---|---|
 | F-BI-01 | Vue carrousel 3D en verre et vue grille, bascule avec V | v1 |
-| F-BI-02 | Vue Étagère : les jeux rangés par la tranche, comme des BD, le jeu choisi montre sa jaquette ; V passe du carrousel à la grille puis à l'étagère, et le choix est retenu | v1.1 |
+| F-BI-02 | Vue Étagère : les jeux rangés par la tranche, comme des boîtiers de jeu, le jeu choisi montre sa jaquette ; V passe du carrousel à la grille puis à l'étagère, et le choix est retenu | v1.1 |
 | F-BI-03 | Tri : récents, plus joués, A → Z avec saut par lettre, « Ma disposition » | v1 |
 | F-BI-04 | Filtres : Tous, Favoris, collections personnelles (création avec +), Masqués quand il y en a | v1 |
 | F-BI-05 | Résumé du jeu choisi : nom, genres, boutique, description sur 3 lignes, heures, sessions, dernière fois, derniers FPS, « Où j'en étais » | v1 |
@@ -174,7 +174,7 @@ La colonne Version dit quand une exigence arrive.
 | F-ST-05 | Pseudo, bio, statut, photo modifiables ; comptes de jeu liés affichés | v1.1 |
 | F-ST-06 | Export des données du joueur : bibliothèque, temps de jeu, sessions, notes et collections, en JSON (tout) et CSV (sessions), enregistré où le joueur veut. Local, sans réseau | v1 |
 | F-ST-07 | Image de partage : une image PNG du profil (nom, niveau, titre, temps de jeu, 3 jeux favoris avec leurs jaquettes, badges), enregistrée ou copiée. Faite sur le PC, sans réseau | v1 |
-| F-ST-08 | Lien de partage : une page de profil publique en ligne, avec ce que le joueur choisit de montrer | v1.1 |
+| F-ST-08 | Lien de partage : une page de joueur en ligne (`hurbex.games/profil`), désactivée au départ, ouverte à qui a le lien : son pseudo, et ses jeux et ses infos s'il les a rendus publics (F-AM-18), jamais sa photo. La désactiver ferme le lien pour toujours | v1.1 |
 
 ### 6.8 Amis (v1.1)
 | ID | Exigence | Version |

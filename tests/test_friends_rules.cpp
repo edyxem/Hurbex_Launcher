@@ -85,6 +85,7 @@ TEST_CASE("Friends rules: what prevents a group") {
 TEST_CASE("Invitation link: its code is found in what is pasted, and nothing else gets through") {
     const std::string code = "0a1b2c3d4e5f6789";
     CHECK(inviteLink(code) == "https://hurbex.games/invitation#" + code);
+    CHECK(pageLink(code) == "https://hurbex.games/profil#" + code);
     CHECK(inviteCodeIn(inviteLink(code)) == code);
     CHECK(inviteCodeIn("Viens ! https://hurbex.games/invitation#" + code + " :)") == code);
     CHECK(inviteCodeIn("\"hurbex://invite/" + code + "/\"") == code); // as Windows hands it over

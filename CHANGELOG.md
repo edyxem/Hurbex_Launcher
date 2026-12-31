@@ -21,6 +21,8 @@ What changes in each version of Hurbex, for players. Format inspired by
   your library.
 - The Shelf view: your games side by side by their spines, like game cases (V key). The view you
   choose is remembered.
+- Your player page on hurbex.games, if you turn it on: your username, and what you made public, for
+  the people who have the link (Settings > Account).
 - Remove a friend or block a player: they are not told.
 - Playtime now counts too when a game is started without Hurbex.
 

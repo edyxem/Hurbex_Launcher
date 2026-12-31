@@ -64,6 +64,9 @@ struct AccountActions {
     // at the same time as `sharing`. `error`: "", "offline" or "action_failed" (nothing changed).
     std::function<ShownToFriends()> shown;
     std::function<void(ShownToFriends, Done)> setShown;
+    // The public page (F-ST-08): its code, empty while it is off.
+    std::function<std::string()> page;
+    std::function<void(bool on, Done)> setPage;
     // The games of this PC hidden from the friends only (F-AM-12), and to show one again.
     std::function<std::vector<HiddenGame>()> hiddenGames;
     std::function<void(const std::string& id)> showGame;
@@ -112,6 +115,8 @@ private:
     void run(std::function<void(AccountActions::Done)> request, std::function<void()> onSuccess);
     void saveName();
     void show(ShownToFriends wanted);
+    void togglePage();
+    void copyPage();
     void readHiddenGames();
     void unblock(int index);
     void deleteAccount();
@@ -133,6 +138,9 @@ private:
     bool sharing_ = true, canShare_ = false;
     ShownToFriends shown_;
     bool inSettings_ = false; // what follows is shown there only
+    std::string page_;        // the code of the public page
+    bool pageOn_ = false, pageBusy_ = false, pageCopied_ = false;
+    Rml::String pageError_;
     std::vector<HiddenGame> hiddenGames_;
     std::vector<Rml::String> hiddenNames_;
     std::vector<BlockedPlayer> blocked_;

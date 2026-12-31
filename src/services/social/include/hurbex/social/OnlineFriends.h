@@ -69,6 +69,9 @@ public:
     // Shows the library or the figures to the friends, or takes them back: the server then erases
     // them. done: "", "offline", "too_fast" or "action_failed" (nothing changed).
     void setShown(ShownToFriends shown, std::function<void(std::string)> done);
+    // Turns the player's public page on or off (F-ST-08): state().page is up to date when `done` is
+    // called, with "", "offline", "too_fast" or "action_failed" (nothing changed).
+    void setPage(bool on, std::function<void(std::string)> done);
     void askLibrary(const FriendId& who) override;
     void ask(const std::string& name) override;
     void accept(const FriendId& request) override;

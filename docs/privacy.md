@@ -101,8 +101,9 @@ unless you make them public yourself (Settings → Account): both are private at
 | Profile: username, short bio, colour, level | Your friends and the players you have a request with. Anybody else only finds you by typing your exact username |
 | Friendships and requests | The two players |
 | The game you are playing, since when | Your friends, and only while you share it. A game you hide from your friends is never sent |
-| Your library, only if you make it public: the names of your installed games, never the ones you have hidden | Your friends, nobody else. Back to private: erased from the server |
-| Your figures, only if you make them public: level, total playtime, number of badges | Your friends, nobody else. Back to private: erased from the server |
+| Your library, only if you make it public: the names of your installed games, never the ones you have hidden, from everybody or from your friends | Your friends (and your player page, if you turn it on). Back to private: erased from the server |
+| Your figures, only if you make them public: level, total playtime, number of badges | Your friends (and your player page, if you turn it on). Back to private: erased from the server |
+| Your player page (`hurbex.games/profil`), only if you turn it on: your username, and your library and your figures if they are public. Never your photo | Anybody who has the link, even without an account. Turning it off closes that link for good |
 | Messages and invitations, planned games | The players they are between; in a group, its members |
 | The players you blocked | Only you. Hurbex does not tell them |
 | Against abuse: how many messages, requests or invitations you sent in the last minute, hour or day. Numbers only, neither the texts nor who received them | Nobody |

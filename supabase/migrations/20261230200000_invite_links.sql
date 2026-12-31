@@ -20,11 +20,8 @@ grant select, insert, update, delete on public.invite_links to service_role;
 -- The code of the player's link, made if there is none. Asking for it gives it 30 more days.
 create function public.my_invite_link() returns text
 language sql security definer set search_path = '' as $$
-    -- A random uuid: its characters 13 and 17 are not random, they are left out.
     insert into public.invite_links as l (owner, code, expires_at)
-        select p.id, substr(r.hex, 1, 12) || right(r.hex, 4), now() + interval '30 days'
-        from public.profiles p, (select replace(gen_random_uuid()::text, '-', '') as hex) r
-        where p.id = auth.uid()
+        select p.id, private.random_code(), now() + interval '30 days' from public.profiles p where p.id = auth.uid()
         on conflict (owner) do update
             set code = case when l.expires_at > now() then l.code else excluded.code end, expires_at = excluded.expires_at
         returning code;

@@ -3,6 +3,8 @@
 #include "hurbex/core/FriendsRules.h"
 
 #include <RmlUi/Core/Context.h>
+#include <RmlUi/Core/Core.h>
+#include <RmlUi/Core/SystemInterface.h>
 
 #include <algorithm>
 #include <string_view>
@@ -44,6 +46,12 @@ bool AccountViewModel::bind(Rml::Context& context, const char* model) {
         ctor.Bind("account_blocked", &blockedNames_); // std::vector<Rml::String>: declared by SettingsViewModel
         ctor.Bind("account_blocked_error", &blockedError_);
         ctor.Bind("account_hidden_games", &hiddenNames_);
+        ctor.Bind("account_page_on", &pageOn_);
+        ctor.Bind("account_page_busy", &pageBusy_);
+        ctor.Bind("account_page_copied", &pageCopied_);
+        ctor.Bind("account_page_error", &pageError_);
+        ctor.BindEventCallback("account_toggle_page", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { togglePage(); });
+        ctor.BindEventCallback("account_copy_page", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { copyPage(); });
         ctor.BindEventCallback("account_show_game", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
             const int index = args.empty() ? -1 : args[0].Get<int>(-1);
             if (index >= 0 && index < static_cast<int>(hiddenGames_.size()) && actions_.showGame) {
@@ -140,7 +148,7 @@ void AccountViewModel::changed() {
         model_.DirtyVariable(name);
     }
     if (inSettings_) {
-        for (const char* name : {"account_hidden_games", "account_blocked", "account_blocked_error", "account_delete_asked", "account_deleting", "account_delete_error"}) {
+        for (const char* name : {"account_hidden_games", "account_page_on", "account_page_busy", "account_page_copied", "account_page_error", "account_blocked", "account_blocked_error", "account_delete_asked", "account_deleting", "account_delete_error"}) {
             model_.DirtyVariable(name);
         }
     }
@@ -164,6 +172,8 @@ void AccountViewModel::refresh() {
     wanted_.clear();
     nameError_.clear();
     shownError_.clear();
+    pageError_.clear();
+    pageCopied_ = false;
     blockedError_.clear();
     deleteAsked_ = deleteAsked_ && deleting_; // left and opened again: asked again
     deleteError_.clear();
@@ -189,6 +199,7 @@ void AccountViewModel::refreshIdentity() {
     const bool canShare = sharing.has_value();
     const bool isSharing = sharing.value_or(true);
     const ShownToFriends shown = canShare && actions_.shown ? actions_.shown() : ShownToFriends{};
+    const std::string page = canShare && actions_.page ? actions_.page() : std::string();
     const auto blocked = canShare && actions_.blocked ? actions_.blocked() : std::vector<BlockedPlayer>{};
     const bool sameBlocked = std::ranges::equal(blocked, blocked_, {}, &BlockedPlayer::id, &BlockedPlayer::id);
     const auto who = step_ == "in" && actions_.identity ? actions_.identity() : AccountIdentity{};
@@ -201,7 +212,7 @@ void AccountViewModel::refreshIdentity() {
         case AccountIdentity::State::Chosen: state = "chosen"; break;
         }
     }
-    if (state == nameState_ && who.name == name_ && canShare == canShare_ && isSharing == sharing_ && shown == shown_ && sameBlocked) {
+    if (state == nameState_ && who.name == name_ && canShare == canShare_ && isSharing == sharing_ && shown == shown_ && page == page_ && sameBlocked) {
         return; // asked every few seconds: nothing is drawn again for the same answer
     }
     const bool asked = state == std::string_view("needed") && nameState_ != "needed";
@@ -214,6 +225,9 @@ void AccountViewModel::refreshIdentity() {
     canShare_ = canShare;
     sharing_ = isSharing;
     shown_ = shown;
+    pageCopied_ = pageCopied_ && page == page_;
+    page_ = page;
+    pageOn_ = !page_.empty();
     blocked_ = blocked;
     blockedNames_.clear();
     for (const auto& player : blocked_) {
@@ -222,6 +236,29 @@ void AccountViewModel::refreshIdentity() {
     changed();
     if (asked && onNameAsked_) {
         onNameAsked_();
+    }
+}
+
+void AccountViewModel::togglePage() {
+    if (!canShare_ || !actions_.setPage || pageBusy_) {
+        return;
+    }
+    pageError_.clear();
+    pageBusy_ = true; // nothing changes before the server's answer: only it knows the link
+    actions_.setPage(!pageOn_, [this](const std::string& error) {
+        pageBusy_ = false;
+        pageError_ = onlineError(error);
+        refreshIdentity();
+        changed();
+    });
+    changed();
+}
+
+void AccountViewModel::copyPage() {
+    if (pageOn_) {
+        Rml::GetSystemInterface()->SetClipboardText(pageLink(page_));
+        pageCopied_ = true;
+        changed();
     }
 }
 

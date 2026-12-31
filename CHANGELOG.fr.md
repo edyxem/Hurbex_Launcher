@@ -21,6 +21,8 @@ Ce qui change dans chaque version d'Hurbex, pour les joueurs. Format inspiré de
 - Un jeu peut être caché à tes amis seulement : clic droit > Cacher à mes amis. Tu le gardes dans ta
   bibliothèque.
 - La vue Étagère : tes jeux rangés par la tranche, comme des boîtiers de jeu (touche V). La vue choisie est gardée.
+- Ta page de joueur sur hurbex.games, si tu l'actives : ton pseudo, et ce que tu as rendu public,
+  pour ceux qui ont le lien (Paramètres › Compte).
 - Retirer un ami ou bloquer un joueur : il n'est pas prévenu.
 - Le temps de jeu compte aussi quand un jeu est lancé sans Hurbex.
 

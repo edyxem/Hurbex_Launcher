@@ -124,6 +124,7 @@ begin
         'sharing', private.shares_playing(me),
         'library_shown', coalesce((select library_shown from public.shared_profiles where user_id = me), false),
         'figures_shown', coalesce((select figures_shown from public.shared_profiles where user_id = me), false),
+        'page', (select code from public.public_pages where owner = me), -- null: no public page
         'photo', (select hash from public.photos where user_id = me), -- null: never chosen; '': taken away
         'playing', (select game_name from public.presence where user_id = me),
         'friends', (select coalesce(jsonb_agg(jsonb_build_object(

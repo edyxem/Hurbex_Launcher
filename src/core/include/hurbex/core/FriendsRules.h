@@ -60,6 +60,8 @@ inline constexpr std::size_t kMessageMax = 2000;  // letters (supabase: messages
 // The invitation link (F-AM-17): the address of a page of the website, with the player's code
 // after "#" (what follows it stays in the browser: the website never receives it).
 [[nodiscard]] std::string inviteLink(std::string_view code);
+// The public page of the player with this code (F-ST-08), on the website too.
+[[nodiscard]] std::string pageLink(std::string_view code);
 // The code of the first invitation link found in a text: pasted by the player, or given by the
 // website (hurbex://invite/<code>). Empty: none. The text can come from anywhere: a code is
 // 16 characters 0-9 a-f, nothing else gets through.
