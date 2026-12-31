@@ -1,7 +1,8 @@
 // A small imitation of Supabase, for trials on this PC only (started by run.ps1 -Serve): sign up,
 // sign in, and the functions of supabase/migrations, run by the throw-away PostgreSQL with the
 // identity of the player, as the real server does. No e-mail is checked, every account is
-// accepted, nothing is kept once it stops. It only listens to this PC (127.0.0.1).
+// accepted, nothing is kept once it stops. The server of Hurbex (server/, "npm run trial") goes in
+// front of it, with the key "trial-server-key". It only listens to this PC (127.0.0.1).
 import http from 'node:http';
 import { execFile } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -33,7 +34,8 @@ function session(account) {
 }
 const refused = (status, code) => [status, { code: status, error_code: code, msg: code }];
 
-async function auth(path, query, body) {
+async function auth(path, query, body, account) {
+    if (path === 'user') return account ? [200, { id: account.id, email: account.email }] : refused(401, 'bad_jwt');
     if (path === 'signup') {
         if (accounts.has(body.email)) return refused(400, 'user_already_exists');
         const id = await sql("insert into auth.users (email) values (:'email') returning id", { email: body.email });
@@ -73,7 +75,7 @@ async function auth(path, query, body) {
 }
 
 const signatures = new Map(); // function -> "name text, sharing boolean"
-async function call(name, account, body) {
+async function call(name, account, body, server = false) {
     if (!/^[a-z_]+$/.test(name)) return [404, { code: 'PGRST202' }];
     if (!signatures.has(name)) {
         signatures.set(name, await sql(`select string_agg(quote_ident(n) || ' ' || format_type(t, null), ', ')
@@ -84,8 +86,9 @@ async function call(name, account, body) {
     const inputs = given.map(a => a.split(' ')[0]);
     const from = given.length ? ` from json_to_record(:'body') as b(${given.join(', ')})` : '';
     const claims = JSON.stringify(account ? { sub: account.id } : {});
+    const role = server ? 'service_role' : account ? 'authenticated' : 'anon';
     const out = await sql(`begin; select set_config('request.jwt.claims', :'claims', true) \\g nul
-        set local role ${account ? 'authenticated' : 'anon'};
+        set local role ${role};
         select to_json(public.${name}(${inputs.map(i => `${i} => b.${i}`).join(', ')}))${from}; commit;`, { claims, body: JSON.stringify(body) });
     if (name === 'delete_account') accounts.delete(account.email); // the same person can sign up again
     return out ? [200, JSON.parse(out)] : [204, null];
@@ -110,8 +113,8 @@ http.createServer((req, res) => {
         try {
             const body = text ? JSON.parse(text) : {};
             const [, kind, , ...rest] = url.pathname.split('/');
-            answer = kind === 'auth' ? await auth(rest[0], url.searchParams, body)
-                : kind === 'rest' && rest[0] === 'rpc' ? await call(rest[1], tokens.get(token), body)
+            answer = kind === 'auth' ? await auth(rest[0], url.searchParams, body, tokens.get(token))
+                : kind === 'rest' && rest[0] === 'rpc' ? await call(rest[1], tokens.get(token), body, req.headers.apikey === 'trial-server-key')
                 : [404, {}];
         } catch (error) { // as PostgREST: what a rule refuses is 403, a mistake is 400, an unknown function 404
             const [, code, message] = /ERROR: +(\w{5}): (.*)/.exec(error.message) || [null, 'XX000', error.message];

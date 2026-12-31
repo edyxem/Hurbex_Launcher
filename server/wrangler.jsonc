@@ -1,0 +1,22 @@
+// How Cloudflare runs this server (free plan). Nothing secret here: SUPABASE_SERVER_KEY is given
+// once with "wrangler secret put", and stays at Cloudflare.
+{
+  "name": "hurbex-server",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "Hub" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub"] }],
+  // Against abuse (src/core/limits.ts): how many requests a minute.
+  "ratelimits": [
+    { "name": "PER_ADDRESS", "namespace_id": "1001", "simple": { "limit": 120, "period": 60 } },
+    { "name": "PER_PLAYER", "namespace_id": "1002", "simple": { "limit": 60, "period": 60 } },
+    { "name": "CONNECTIONS", "namespace_id": "1003", "simple": { "limit": 10, "period": 60 } }
+  ],
+  "vars": {
+    // Public, as in assets/online.json.
+    "SUPABASE_URL": "https://fcunhvejpyoxtichjvnl.supabase.co",
+    "SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZjdW5odmVqcHlveHRpY2hqdm5sIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUyMDg0NTcsImV4cCI6MjExMDc4NDQ1N30.jVrpbJ_Yit1rTilFz7OuSg_J9W7L9vegXg2vKVlXMm8",
+    // Where the open connections live: "eu" keeps them in the European Union (not possible on a PC).
+    "HUB_REGION": "eu"
+  }
+}

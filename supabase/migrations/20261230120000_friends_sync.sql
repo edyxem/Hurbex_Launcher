@@ -14,6 +14,8 @@ grant insert (client_key) on public.messages, public.group_messages to authentic
 alter table public.chat_reads add column last_invite bigint not null default 0; -- like last_message
 -- Friends thanks to the requester's invitation link (…_invite_links.sql).
 alter table public.friendships add column by_link boolean not null default false;
+-- Their live connection ended (…_live.sql): offline at once, without waiting for the three minutes.
+alter table public.presence add column gone boolean not null default false;
 
 -- presence.updated_at: the last sign of life of a player's Hurbex; online = less than 3 minutes ago.
 -- F-AM-11: a player who does not share is seen online, without a game. Their Hurbex sends none;
@@ -22,6 +24,7 @@ create or replace function private.touch_presence() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
     new.updated_at := now();
+    if auth.uid() is not null then new.gone := false; end if; -- the player's own Hurbex speaks: they are here
     if not private.shares_playing(new.user_id) then
         new.game_name := null;
         new.since := null;
@@ -77,13 +80,13 @@ begin
     end if;
     insert into public.presence (user_id) values (me)
         on conflict (user_id) do update set user_id = excluded.user_id
-        where public.presence.updated_at < now() - interval '50 seconds';
+        where public.presence.updated_at < now() - interval '50 seconds' or public.presence.gone;
     select created_at - interval '5 seconds' into from_time from public.messages where id = after_message;
     select created_at - interval '5 seconds' into from_group_time from public.group_messages where id = after_group_message;
 
     with friend as (
         select p.id, p.username, s.game_name, s.since, s.updated_at,
-               coalesce(s.updated_at > now() - interval '3 minutes', false) as online,
+               coalesce(s.updated_at > now() - interval '3 minutes' and not s.gone, false) as online,
                coalesce(r.last_message, 0) as last_message, coalesce(r.last_invite, 0) as last_invite,
                -- Came through this player's link, not long ago: their Hurbex tells them.
                f.by_link and f.requester = me and f.created_at > now() - interval '30 days' as by_link,

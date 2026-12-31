@@ -28,7 +28,8 @@ language sql immutable set search_path = '' as $$
            ('member',  '1 minute', 20), ('member',  '1 day', 200), -- added to a group
            ('name',    '1 hour',   10),
            ('photo',   '1 hour',   20),
-           ('library', '1 hour',   60);
+           ('library', '1 hour',   60),
+           ('playing', '1 minute', 20), ('playing', '1 day', 500); -- a game started or stopped
 $$;
 
 -- One more action of this kind for the player signed in; an error when it is one too many. What the
@@ -75,6 +76,10 @@ create trigger names_change_limit after update of username on public.profiles fo
 create trigger photos_limit after insert or update of image on public.photos for each row execute function private.spend_one('photo');
 create trigger libraries_limit after update of games on public.shared_profiles for each row
     when (new.games is distinct from old.games) execute function private.spend_one('library');
+create trigger playing_starts_limit after insert on public.presence for each row
+    when (new.game_name is not null) execute function private.spend_one('playing');
+create trigger playing_limit after update of game_name on public.presence for each row
+    when (new.game_name is distinct from old.game_name) execute function private.spend_one('playing');
 -- Asking a friend ('request') and adding somebody to a group ('member') count in their functions:
 -- ask_friend() and add_to_group(), ..._friends_and_groups.sql. No table can be written without them.
 
