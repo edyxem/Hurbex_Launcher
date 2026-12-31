@@ -92,7 +92,7 @@ with accents, spaces, non-Latin characters, network drives.
 ## v1.1 — Online: accounts and friends (end of January 2027)
 
 Login with Discord or with an e-mail and a password, online profile with an optional
-photo, friends (Discord friends if Discord agrees), remove or block a player, "Playing" presence, chat, invitations, planned games, a friend's library when they make it public (F-AM-18),
+photo, friends, remove or block a player, "Playing" presence, chat, invitations, planned games, a friend's library when they make it public (F-AM-18),
 linked store accounts, Shelf view, public profile link, account
 deletion. Everything local keeps working if the server is down. A privacy policy is published
 first.
@@ -108,9 +108,9 @@ never knows it, friends just see "online".
 **Steps (one per session)**: 1. e-mail login · 2. Discord login · 3. profile and username ·
 4. friend requests, invitation link, remove, block · 5. "Playing" presence, with the games hidden from friends ·
 6. Friends hub and friends column ·
-7. chat · 8. invitations · 9. planned games · 10. Discord friends (if Discord agrees) ·
-11. Shelf view · 12. public link · 13. account deletion ·
-14. the real server, with a live connection · 15. acceptance. (The
+7. chat · 8. invitations · 9. planned games · 10. Shelf view ·
+11. public link · 12. account deletion ·
+13. the real server, with a live connection · 14. acceptance. (The
 "what's new" window and the Install button in Settings > About, planned here at first, came in
 1.0.3.)
 

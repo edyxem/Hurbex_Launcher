@@ -73,7 +73,7 @@ struct AccountActions {
     // Deletes the account and everything the server keeps, for good, then signs out. `error`: "",
     // "offline" or "action_failed" (nothing was deleted).
     std::function<void(Done)> deleteAccount;
-    // Where friends already on Hurbex can be found ("Discord", "Steam"…, F-AM-03): named in the
+    // Where friends already on Hurbex can be found ("Steam", "Epic Games", F-AM-03): named in the
     // introduction of the form. Only the ones that work: nothing is promised otherwise.
     std::vector<std::string> friendsFrom;
 };

@@ -174,7 +174,6 @@ la clé « anon » (`assets/online.json`) ; un fichier vide garde Hurbex entièr
 | Prix et promos (v1.2) | GG.deals, cité avec un lien, par la fonction `deals` |
 | Emplacement des sauvegardes | Le dossier indiqué par le joueur ; le manifeste communautaire de Ludusavi est prévu |
 | Compte (v1.1) | Supabase Auth : Discord OAuth2, ou e-mail et mot de passe |
-| Amis Discord (v1.1) | Discord, par la connexion Discord |
 | Temps de jeu, sessions, FPS | Mesurés par Hurbex |
 
 Chaque réponse est gardée en cache : une fiche ou une jaquette n'est téléchargée qu'une fois,

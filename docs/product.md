@@ -64,9 +64,8 @@ management of the other launchers' memory, and friends built in.
   page and properties, sessions and recap, FPS and HUD, saves, search, collections, statistics,
   local profile with badges, tray icon and notifications, Discord status, settings, English and
   French, sounds, Hurbex updates.
-- **v1.1 (about end of January 2027)** — login with Discord or with an e-mail and a password, online profile, friends (including Discord
-  and Steam friends), chat, invitations, planned games, linked store accounts,
-  Shelf view.
+- **v1.1 (about end of January 2027)** — login with Discord or with an e-mail and a password, online profile, friends,
+  chat, invitations, planned games, Shelf view, public profile page.
 - **v1.2 (February 2027)** — wishlist with the best legal deal.
 - **v1.0.x (December 2026)** — beta follow-up: local log, "Report a problem", crash reports
   with consent, player guide (section 6.13).
@@ -112,7 +111,7 @@ The Version column says when a requirement arrives.
 | ID | Requirement | Version |
 |---|---|---|
 | F-BI-01 | 3D glass carousel and grid views, switched with V | v1 |
-| F-BI-02 | Shelf view (game spines) | v1.1 |
+| F-BI-02 | Shelf view: the games side by side by their spines, like comic books, the chosen one shows its cover; V goes from the carousel to the grid then the shelf, and the choice is remembered | v1.1 |
 | F-BI-03 | Sorts: recent, most played, A → Z with letter jump, "My layout" | v1 |
 | F-BI-04 | Filters: All, Favorites, personal collections (created with +), Hidden when there are some | v1 |
 | F-BI-05 | Summary of the chosen game: name, genres, store, 3-line description, hours, sessions, last time, last FPS, "Where I was" | v1 |
@@ -183,7 +182,7 @@ The Version column says when a requirement arrives.
 | F-AM-01 | Hub: friend requests, "Playing now" (game, since when, "Invites you", Message, Profile; Join in v1.3), all friends, planned games, friends' activity | v1.1 |
 | F-AM-14 | Friends' column on Home: those playing first, with the cover of their game; a click opens the friend, "+" adds one | v1.1 |
 | F-AM-02 | Add a friend by name; accept or decline a request | v1.1 |
-| F-AM-03 | Friends of the stores, only through official ways, after a sign-in on the store's own page, never a password. **Steam**: "Sign in through Steam" then Steam's Web API from the server function (the Steam friends list must be public). **Discord**: if Discord grants Social SDK access (`relationships.read`); otherwise suggestions of Hurbex players who share a Discord server (`guilds`). **Epic**: only the friends who also accepted Hurbex (Epic's own rule). GOG, Ubisoft, EA, Xbox, Battle.net, Riot: no official way found, not offered. "Add" if they use Hurbex, otherwise "Invite to Hurbex". The sign-in form names, in its introduction, the stores that work, and no other | later (Discord: v1.1 if accepted) |
+| F-AM-03 | Friends of the stores, only through official ways, after a sign-in on the store's own page, never a password. **Steam**: "Sign in through Steam" then Steam's Web API from the server function (the Steam friends list must be public). **Epic**: only the friends who also accepted Hurbex (Epic's own rule). GOG, Ubisoft, EA, Xbox, Battle.net, Riot: no official way found, not offered. "Add" if they use Hurbex, otherwise "Invite to Hurbex". The sign-in form names, in its introduction, the stores that work, and no other | later (v1.4) |
 | F-AM-04 | Friend panel, Profile tab: store names, installed games in common with Invite, plan a game (reminder 15 min before for both), compared playtime (Join in v1.3) | v1.1 |
 | F-AM-05 | Friend panel, Messages tab: chat and invitations (Launch the game, Later); the chat only opens on request. An invitation can be to any multiplayer game of the player, whether or not the friend has it: a friend who does not have it is told so, and has no "Join" button. Only the name of the game of that invitation is sent, whether the library is public or not. When the friend says yes, the player gets a notification, and both are told to meet through the game's own friends list | v1.1 |
 | F-AM-06 | Join a friend in game, as far as the game and its store allow it (section 6.8.1) | v1.3 |
@@ -312,7 +311,7 @@ The v1 is accepted when all these scenarios pass on 3 modest PCs, end to end, wi
 - Turn on "reduce animations" in Windows: Hurbex follows it
 - Do everything with the keyboard, from the home screen to launching a game
 
-**v1.1 adds:** sign in with Discord, sign up and sign in with an e-mail and a password (and reset it), find Discord friends, add a friend, remove and block a player, see them playing, launch
+**v1.1 adds:** sign in with Discord, sign up and sign in with an e-mail and a password (and reset it), add a friend, remove and block a player, see them playing, launch
 the same game from their invitation, plan a game and get the reminder, delete the account.
 
 **v1.2 adds:** add a game to the wishlist, see its best legal deal, get a sale alert.

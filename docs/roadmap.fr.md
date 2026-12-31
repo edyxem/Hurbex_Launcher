@@ -99,7 +99,7 @@ ciblés : chemins avec accents, espaces, caractères non latins, disques réseau
 ## v1.1 — En ligne : comptes et amis (fin janvier 2027)
 
 Connexion avec Discord ou avec un e-mail et un mot de passe, profil en ligne avec une photo
-facultative, amis (dont les amis Discord si Discord accepte), retirer ou bloquer un joueur, présence « Joue à », chat, invitations, parties
+facultative, amis, retirer ou bloquer un joueur, présence « Joue à », chat, invitations, parties
 prévues, bibliothèque d'un ami quand il la rend publique (F-AM-18), comptes de boutique liés, vue Étagère, lien de
 profil public, suppression du compte. Tout le local continue de marcher si le serveur est coupé.
 Une politique de confidentialité est publiée avant.
@@ -115,9 +115,9 @@ connaît jamais, les amis voient seulement « en ligne ».
 **Étapes (une par session)** : 1. connexion e-mail · 2. connexion Discord · 3. profil et pseudo ·
 4. demandes d'ami, lien d'invitation, retirer, bloquer · 5. présence « Joue à », avec les jeux masqués aux amis ·
 6. hub Amis et colonne des amis ·
-7. chat · 8. invitations · 9. parties prévues · 10. amis Discord (si Discord accepte) ·
-11. vue Étagère · 12. lien public · 13. suppression du compte ·
-14. le vrai serveur, avec une connexion en direct · 15. recette. (La
+7. chat · 8. invitations · 9. parties prévues · 10. vue Étagère ·
+11. lien public · 12. suppression du compte ·
+13. le vrai serveur, avec une connexion en direct · 14. recette. (La
 fenêtre des nouveautés et le bouton Installer dans Paramètres › À propos, prévus ici au départ, sont
 arrivés en 1.0.3.)
 

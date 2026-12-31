@@ -64,8 +64,8 @@ active de la mémoire des autres launchers et les amis intégrés.
   mise à jour, fiche et propriétés, sessions et récap, FPS et HUD, sauvegardes, recherche,
   collections, statistiques, profil local avec badges, icône de la barre des tâches et
   notifications, statut Discord, paramètres, anglais et français, sons, mises à jour d'Hurbex.
-- **v1.1 (vers fin janvier 2027)** — connexion avec Discord ou avec un e-mail et un mot de passe, profil en ligne, amis (dont amis
-  Discord et Steam), chat, invitations, parties prévues, comptes de boutique liés, vue Étagère.
+- **v1.1 (vers fin janvier 2027)** — connexion avec Discord ou avec un e-mail et un mot de passe, profil en ligne, amis,
+  chat, invitations, parties prévues, vue Étagère, page de profil publique.
 - **v1.2 (février 2027)** — wishlist avec la meilleure offre légale.
 - **v1.0.x (décembre 2026)** — suivi de la bêta : journal local, « Signaler un problème »,
   rapports de plantage avec accord, guide du joueur (section 6.13).
@@ -111,7 +111,7 @@ La colonne Version dit quand une exigence arrive.
 | ID | Exigence | Version |
 |---|---|---|
 | F-BI-01 | Vue carrousel 3D en verre et vue grille, bascule avec V | v1 |
-| F-BI-02 | Vue Étagère (tranches de jeux) | v1.1 |
+| F-BI-02 | Vue Étagère : les jeux rangés par la tranche, comme des BD, le jeu choisi montre sa jaquette ; V passe du carrousel à la grille puis à l'étagère, et le choix est retenu | v1.1 |
 | F-BI-03 | Tri : récents, plus joués, A → Z avec saut par lettre, « Ma disposition » | v1 |
 | F-BI-04 | Filtres : Tous, Favoris, collections personnelles (création avec +), Masqués quand il y en a | v1 |
 | F-BI-05 | Résumé du jeu choisi : nom, genres, boutique, description sur 3 lignes, heures, sessions, dernière fois, derniers FPS, « Où j'en étais » | v1 |
@@ -182,7 +182,7 @@ La colonne Version dit quand une exigence arrive.
 | F-AM-01 | Hub : demandes d'ami, « En jeu maintenant » (jeu, depuis quand, « T'invite », Message, Profil ; Rejoindre en v1.3), tous les amis, parties prévues, activité des amis | v1.1 |
 | F-AM-14 | Colonne d'amis de l'accueil : ceux qui jouent d'abord, avec la jaquette de leur jeu ; un clic ouvre l'ami, « + » en ajoute un | v1.1 |
 | F-AM-02 | Ajouter un ami par pseudo ; accepter ou refuser une demande | v1.1 |
-| F-AM-03 | Amis des boutiques, seulement par des voies officielles, après une connexion sur la page de la boutique, jamais un mot de passe. **Steam** : « Se connecter via Steam » puis l'API Web de Steam depuis la fonction serveur (la liste d'amis Steam doit être publique). **Discord** : si Discord accorde l'accès Social SDK (`relationships.read`) ; sinon, suggestions des joueurs Hurbex qui partagent un serveur Discord (`guilds`). **Epic** : seulement les amis qui ont aussi accepté Hurbex (règle d'Epic). GOG, Ubisoft, EA, Xbox, Battle.net, Riot : aucune voie officielle trouvée, pas proposé. « Ajouter » s'ils utilisent Hurbex, sinon « Inviter sur Hurbex ». Le formulaire de connexion nomme, dans son introduction, les boutiques qui marchent, et aucune autre | plus tard (Discord : v1.1 si accepté) |
+| F-AM-03 | Amis des boutiques, seulement par des voies officielles, après une connexion sur la page de la boutique, jamais un mot de passe. **Steam** : « Se connecter via Steam » puis l'API Web de Steam depuis la fonction serveur (la liste d'amis Steam doit être publique). **Epic** : seulement les amis qui ont aussi accepté Hurbex (règle d'Epic). GOG, Ubisoft, EA, Xbox, Battle.net, Riot : aucune voie officielle trouvée, pas proposé. « Ajouter » s'ils utilisent Hurbex, sinon « Inviter sur Hurbex ». Le formulaire de connexion nomme, dans son introduction, les boutiques qui marchent, et aucune autre | plus tard (v1.4) |
 | F-AM-04 | Panneau d'ami, onglet Profil : pseudos de boutique, jeux installés en commun avec Inviter, prévoir une partie (rappel 15 min avant pour les deux), temps comparé (Rejoindre en v1.3) | v1.1 |
 | F-AM-05 | Panneau d'ami, onglet Messages : chat et invitations (Lancer le jeu, Plus tard) ; le chat ne s'ouvre que sur demande. Une invitation peut porter sur n'importe quel jeu multijoueur du joueur, que son ami l'ait ou non : l'ami qui ne l'a pas est prévenu, et n'a pas de bouton « Rejoindre ». Seul le nom du jeu de cette invitation est envoyé, que la bibliothèque soit publique ou non. Quand l'ami dit oui, le joueur reçoit une notification, et Hurbex leur dit de se retrouver par la liste d'amis du jeu | v1.1 |
 | F-AM-06 | Rejoindre un ami en jeu, autant que le jeu et sa boutique le permettent (section 6.8.1) | v1.3 |
@@ -311,7 +311,7 @@ La v1 est acceptée quand tous ces scénarios passent sur 3 PC modestes, de bout
 - Activer « réduire les animations » dans Windows : Hurbex le respecte
 - Tout faire au clavier, de l'accueil au lancement d'un jeu
 
-**La v1.1 ajoute :** se connecter avec Discord, créer un compte et se connecter avec un e-mail et un mot de passe (et le réinitialiser), retrouver ses amis Discord, ajouter un ami, retirer et bloquer un joueur, le
+**La v1.1 ajoute :** se connecter avec Discord, créer un compte et se connecter avec un e-mail et un mot de passe (et le réinitialiser), ajouter un ami, retirer et bloquer un joueur, le
 voir jouer, lancer le même jeu depuis son invitation, prévoir une partie et recevoir le rappel, supprimer son
 compte.
 

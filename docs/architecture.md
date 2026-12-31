@@ -172,7 +172,6 @@ the repository or the app. The app only ships the public Supabase address and "a
 | Prices and deals (v1.2) | GG.deals, credited with a link, through the `deals` function |
 | Save locations | The folder set by the player; Ludusavi's community manifest is planned |
 | Account (v1.1) | Supabase Auth: Discord OAuth2, or e-mail and password |
-| Discord friends (v1.1) | Discord, through the Discord login |
 | Playtime, sessions, FPS | Measured by Hurbex |
 
 Every answer is cached: a game page or a cover is downloaded once, then works offline.

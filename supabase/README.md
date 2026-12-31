@@ -93,9 +93,6 @@ can talk to each other on this PC: see "Trying the friends" in
    online with a trial account: the `postgres` role must be allowed to delete a row of `auth.users`.
    Migration `20261230220000_limits.sql`: the limits against abuse (table `private.spent`; the numbers are in `private.limits()`).
    Then put `"discord": true` in `assets/online.json`: without it Hurbex shows no Discord button.
-4. Discord friends: the `relationships.read` scope needs access to Discord's Social SDK (request
-   form on Discord's OAuth2 documentation page). Without it, Hurbex suggests players who share a
-   Discord server (`guilds` scope).
 
 ## Login with an e-mail and a password (v1.1)
 
