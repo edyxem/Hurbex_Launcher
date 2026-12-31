@@ -49,7 +49,7 @@ Measured with the benchmark (bench/README.md).
 | a domain type, an event, a port                 | src/core                                |
 | business logic (library, sessions, saves…)      | src/services/<feature>                  |
 | detect / launch games of a store                | src/platforms/<platform>                |
-| an emulator (v1.2)                              | assets/emulators/<name>.json (profile)  |
+| an emulator (v1.3)                              | assets/emulators/<name>.json (profile)  |
 | talk to Windows, SQLite, network, audio         | src/adapters/<tech>                     |
 | an online table, policy or server function      | supabase/migrations, supabase/functions |
 | a screen                                        | ui/screens + ui/styles + src/ui         |

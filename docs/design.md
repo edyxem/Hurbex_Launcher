@@ -89,4 +89,4 @@ files are kept by the project owner and are not in the repository; the code name
 | Etats | Difficult cases (executable not found, empty library…) | inside the screens concerned |
 | Plateformes | Detected stores | `platforms.rml` |
 | Animations, Identite | Motion language, visual identity | `base.rcss`, this document |
-| Amis, Wishlist, Systeme | Friends, wishlist, tray and Windows notifications | v1.1 / tray in `src/adapters/windows` |
+| Amis, Wishlist, Systeme | Friends, wishlist, tray and Windows notifications | v1.1, wishlist v1.2 / tray in `src/adapters/windows` |

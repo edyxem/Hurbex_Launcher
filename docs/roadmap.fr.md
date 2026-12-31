@@ -2,7 +2,7 @@
 
 # Feuille de route
 
-Ce qui arrive et quand. Les exigences de la v1 et de la v1.1 sont dans
+Ce qui arrive et quand. Les exigences de la v1, de la v1.1 et de la v1.2 sont dans
 [product.fr.md](product.fr.md) ; celles des versions suivantes sont ici. Les raisons de l'ordre
 choisi sont dans [decisions.fr.md](decisions.fr.md). Ce qui a changé dans chaque version publiée :
 [CHANGELOG.fr.md](../CHANGELOG.fr.md).
@@ -28,12 +28,13 @@ amis, gère ses launchers et obtient ses jeux depuis des sources alimentées par
 | 5 décembre 2026 | **v1.0** | Bêta publique : la bibliothèque | Critique |
 | Décembre 2026 | **v1.0.x** | Suivi de la bêta, rapports d'erreurs | Critique |
 | Fin janvier 2027 | **v1.1** | En ligne : comptes et amis | Haute |
-| Février 2027 | **v1.2** | Rejoindre un ami en jeu, émulateurs | Haute |
-| Mars 2027 | **v1.3** | Consolidation (retours de la bêta) | Haute |
-| Avril 2027 | **v1.4** | Gestionnaire de launchers | Moyenne |
-| Mai → juillet 2027 | **v1.5** | Moteur d'acquisition (sources, téléchargement, installation) | Haute |
-| Août → octobre 2027 | **v2.0** | Hurbex sur Linux et macOS | Haute |
-| Novembre 2027 → | **v2.x** | Écosystème communautaire | Progressive |
+| Février 2027 | **v1.2** | Wishlist, avec la meilleure offre légale | Haute |
+| Mars 2027 | **v1.3** | Rejoindre un ami en jeu, émulateurs | Haute |
+| Avril 2027 | **v1.4** | Consolidation (retours de la bêta) | Haute |
+| Mai 2027 | **v1.5** | Gestionnaire de launchers | Moyenne |
+| Juin → août 2027 | **v1.6** | Moteur d'acquisition (sources, téléchargement, installation) | Haute |
+| Septembre → novembre 2027 | **v2.0** | Hurbex sur Linux et macOS | Haute |
+| Décembre 2027 → | **v2.x** | Écosystème communautaire | Progressive |
 
 **Préparé dès maintenant** : aucun code Windows hors de `src/adapters/windows`, des autres
 adaptateurs et des plateformes ; `src/core`, `src/services` et `src/ui/logic` n'incluent aucun
@@ -66,7 +67,7 @@ exigences F-RA-01 à 04 sont dans [product.fr.md](product.fr.md#613-rapports-et-
 local, « Signaler un problème », rapport de plantage envoyé seulement avec l'accord du joueur,
 guide du joueur.
 
-Chaque semaine, les retours de la bêta sont triés : bloquant → 1.0.x, le reste → v1.3. Tests
+Chaque semaine, les retours de la bêta sont triés : bloquant → 1.0.x, le reste → v1.4. Tests
 ciblés : chemins avec accents, espaces, caractères non latins, disques réseau.
 
 - **1.0.1 — Manettes** (avancées depuis les fonctions futures, à la demande des joueurs) : toutes
@@ -99,13 +100,13 @@ ciblés : chemins avec accents, espaces, caractères non latins, disques réseau
 
 Connexion avec Discord ou avec un e-mail et un mot de passe, profil en ligne avec une photo
 facultative, amis (dont les amis Discord si Discord accepte), retirer ou bloquer un joueur, présence « Joue à », chat, invitations, parties
-prévues, bibliothèque d'un ami quand il la rend publique (F-AM-18), comptes de boutique liés, wishlist avec la meilleure offre légale, vue Étagère, lien de
+prévues, bibliothèque d'un ami quand il la rend publique (F-AM-18), comptes de boutique liés, vue Étagère, lien de
 profil public, suppression du compte. Tout le local continue de marcher si le serveur est coupé.
 Une politique de confidentialité est publiée avant.
 
 Seuls le profil, la présence et ce que le joueur choisit de partager vont en ligne : la
 bibliothèque et les sessions restent sur le PC, sans synchronisation (F-PL-08). Exigences :
-[product.fr.md](product.fr.md) (sections 6.1, 6.8, 6.10).
+[product.fr.md](product.fr.md) (sections 6.1, 6.8).
 
 **Jouer en privé** : le joueur peut ne plus montrer à quoi il joue, pour tous ses jeux ou pour un
 seul (F-AM-11, F-AM-12). Un jeu masqué est filtré sur le PC avant tout envoi : le serveur ne le
@@ -114,9 +115,9 @@ connaît jamais, les amis voient seulement « en ligne ».
 **Étapes (une par session)** : 1. connexion e-mail · 2. connexion Discord · 3. profil et pseudo ·
 4. demandes d'ami, lien d'invitation, retirer, bloquer · 5. présence « Joue à », avec les jeux masqués aux amis ·
 6. hub Amis et colonne des amis ·
-7. chat · 8. invitations · 9. parties prévues · 10. amis Discord (si Discord accepte) · 11. wishlist et
-offres · 12. vue Étagère · 13. lien public · 14. suppression du compte ·
-15. le vrai serveur, avec une connexion en direct · 16. recette. (La
+7. chat · 8. invitations · 9. parties prévues · 10. amis Discord (si Discord accepte) ·
+11. vue Étagère · 12. lien public · 13. suppression du compte ·
+14. le vrai serveur, avec une connexion en direct · 15. recette. (La
 fenêtre des nouveautés et le bouton Installer dans Paramètres › À propos, prévus ici au départ, sont
 arrivés en 1.0.3.)
 
@@ -132,7 +133,22 @@ consultent ce que l'autre partage ; tout le local marche serveur coupé.
 
 ---
 
-## v1.2 — Rejoindre un ami, émulateurs (février 2027)
+## v1.2 — Wishlist (février 2027)
+
+Les jeux dont le joueur a envie, avec la meilleure offre légale ; repoussée de la v1.1 pour que les
+comptes et les amis sortent d'abord. Exigences : [product.fr.md](product.fr.md) (section 6.10,
+F-WI-01 à 04).
+
+**Étapes (une par session)** : 1. l'écran Wishlist et l'ajout d'un jeu par son nom · 2. la meilleure
+offre légale (GG.deals, cité avec un lien) · 3. alertes de sortie et de promo, par jeu · 4. la wishlist
+montrée aux amis, si le joueur le veut · 5. recette.
+
+**Critère de sortie** : ajouter un jeu par son nom, voir sa meilleure offre légale et l'ouvrir,
+recevoir une alerte quand il est en promo ; un ami ne voit la wishlist que si elle est partagée.
+
+---
+
+## v1.3 — Rejoindre un ami, émulateurs (mars 2027)
 
 ### Rejoindre un ami en jeu
 
@@ -161,7 +177,7 @@ la bibliothèque comme les autres.
 
 Dans le code : une nouvelle plateforme, `src/platforms/emulators` (un `IPlatform`).
 
-**Personnalisation** si le temps le permet (sinon v1.3) : thèmes choisis par le joueur, un profil
+**Personnalisation** si le temps le permet (sinon v1.4) : thèmes choisis par le joueur, un profil
 plus personnel.
 
 **Critère de sortie** : rejoindre un ami sur un jeu Steam rejoignable ; lancer un jeu GameCube et
@@ -169,10 +185,10 @@ un jeu PS1 depuis la bibliothèque, avec le temps de jeu et la sauvegarde copié
 
 ---
 
-## v1.3 — Consolidation (mars 2027)
+## v1.4 — Consolidation (avril 2027)
 
-Volontairement souple : **les priorités viennent des retours de la bêta, de la v1.1 et de la
-v1.2**. On n'invente rien pour remplir le numéro. Pistes, triées en début de mois :
+Volontairement souple : **les priorités viennent des retours de la bêta et des v1.1
+à v1.3**. On n'invente rien pour remplir le numéro. Pistes, triées en début de mois :
 
 - **Bibliothèque** : filtres avancés (boutique, genre, mode de jeu, jamais joué), tri par date
   d'ajout et par genre, collections intelligentes (par règles), affichage personnalisable,
@@ -200,9 +216,9 @@ nouveautés documentées.
 
 ---
 
-## v1.4 — Gestionnaire de launchers (avril 2027)
+## v1.5 — Gestionnaire de launchers (mai 2027)
 
-Hurbex détecte déjà les jeux et gère déjà le démarrage et la fermeture des launchers. La v1.4
+Hurbex détecte déjà les jeux et gère déjà le démarrage et la fermeture des launchers. La v1.5
 ajoute une **couche de gestion des launchers eux-mêmes**, dans **Paramètres › Launchers** (elle
 prolonge la page Plateformes, F-LA-08).
 
@@ -224,7 +240,7 @@ fonctions propriétaires ; les mises à jour sont déléguées aux fournisseurs.
 
 ---
 
-## v1.5 — Moteur d'acquisition (mai → juillet 2027)
+## v1.6 — Moteur d'acquisition (juin → août 2027)
 
 Hurbex ne se contente plus de référencer les jeux installés : il permet de les **obtenir et de
 les installer** à partir de sources alimentées par la communauté, sur le modèle d'Hydra, en plus
@@ -313,9 +329,9 @@ Catalogue → choix d'une source → confirmation (source, destination, taille)
 
 | Mois | Étapes | Livré |
 |---|---|---|
-| Mai 2027 | Téléchargements (HTTP puis BitTorrent), persistance, écran Téléchargements | interne |
-| Juin 2027 | Format du manifeste, sources de base et API serveur, sources communautaires, Catalogue, reconnaissance des jeux | interne |
-| Juillet 2027 | Archives, analyse, installation, parcours complet, signalement, recette | **v1.5 publique** |
+| Juin 2027 | Téléchargements (HTTP puis BitTorrent), persistance, écran Téléchargements | interne |
+| Juillet 2027 | Format du manifeste, sources de base et API serveur, sources communautaires, Catalogue, reconnaissance des jeux | interne |
+| Août 2027 | Archives, analyse, installation, parcours complet, signalement, recette | **v1.6 publique** |
 
 ### Code et bibliothèques (à confirmer à ce moment-là)
 
@@ -352,7 +368,7 @@ jeux qu'on peut obtenir), le tableau « Jamais », `AGENTS.md`, [privacy.fr.md](
 
 ---
 
-## v2.0 — Hurbex sur Linux et macOS (août → octobre 2027)
+## v2.0 — Hurbex sur Linux et macOS (septembre → novembre 2027)
 
 La même application, les mêmes écrans, le même compte et les mêmes amis sur Windows, Linux et
 macOS. La version Windows ne perd rien et garde ses budgets.
@@ -389,14 +405,14 @@ peut pas le mesurer sans injection.
 
 | Mois | Étapes |
 |---|---|
-| Août 2027 | Compiler Hurbex avec Clang et GCC, CI sur les trois systèmes, ports manquants dans `core`, backend RmlUi SDL3 |
-| Septembre 2027 | **Linux** : adaptateurs, plateformes (Steam, Heroic, Lutris), paquet AppImage ou Flatpak |
-| Octobre 2027 | **macOS** : adaptateurs, plateformes, paquet `.dmg` signé et notarisé |
+| Septembre 2027 | Compiler Hurbex avec Clang et GCC, CI sur les trois systèmes, ports manquants dans `core`, backend RmlUi SDL3 |
+| Octobre 2027 | **Linux** : adaptateurs, plateformes (Steam, Heroic, Lutris), paquet AppImage ou Flatpak |
+| Novembre 2027 | **macOS** : adaptateurs, plateformes, paquet `.dmg` signé et notarisé |
 
 Linux passe avant macOS : plus de joueurs PC, le Steam Deck, une distribution gratuite.
 
 **À décider à ce moment-là** : le compte Apple Developer (environ 99 $ par an, nécessaire pour
-que macOS ouvre l'application sans alerte) ; l'acquisition (v1.5) sur Linux et macOS, où la
+que macOS ouvre l'application sans alerte) ; l'acquisition (v1.6) sur Linux et macOS, où la
 plupart des jeux Windows passent par Proton ou Wine ; un PC Linux et un Mac de référence pour les
 budgets.
 
@@ -409,7 +425,7 @@ lancer, suivre le temps de jeu et retrouver ses amis, dans les mêmes budgets qu
 
 ---
 
-## v2.x — Écosystème Hurbex (à partir de novembre 2027)
+## v2.x — Écosystème Hurbex (à partir de décembre 2027)
 
 Chaque bloc deviendra une version (v2.1, v2.2…), dans l'ordre choisi à ce moment-là.
 
@@ -453,10 +469,11 @@ Backblaze B2.
 | v1.0 | Installation et lancement · détection fiable · bibliothèque stable · budgets sur 3 PC modestes |
 | v1.0.x | Rapports de bugs opérationnels · guide du joueur · aucun bug bloquant |
 | v1.1 | Authentification sûre · sessions · demandes d'ami · confidentialité · suppression du compte · tout le local marche serveur coupé |
-| v1.2 | Rejoindre testé sur Steam · deux émulateurs testés · aucune ROM fournie |
-| v1.3 | Retours de la bêta traités · régressions corrigées · performances vérifiées · nouveautés documentées |
-| v1.4 | Launchers détectés · intégrations testées · chemins gérés · mises à jour déléguées |
-| v1.5 | Sources validées · téléchargements reprenables · extraction sûre · analyse des exécutables · ajout automatique · reprise après plantage · installateur < 25 Mo |
+| v1.2 | Offres légales seulement, GG.deals cité · alertes testées · wishlist cachée aux amis si le joueur le choisit |
+| v1.3 | Rejoindre testé sur Steam · deux émulateurs testés · aucune ROM fournie |
+| v1.4 | Retours de la bêta traités · régressions corrigées · performances vérifiées · nouveautés documentées |
+| v1.5 | Launchers détectés · intégrations testées · chemins gérés · mises à jour déléguées |
+| v1.6 | Sources validées · téléchargements reprenables · extraction sûre · analyse des exécutables · ajout automatique · reprise après plantage · installateur < 25 Mo |
 | v2.0 | Recette passée sur Linux et macOS · budgets mesurés sur les trois systèmes · Windows sans régression · installation sans droits administrateur |
 
 ## Principes qui guident toutes les décisions

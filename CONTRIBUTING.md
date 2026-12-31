@@ -93,7 +93,7 @@ Step-by-step recipes (a store, a screen, a text, a sound, a setting): [docs/deve
 ## Translations
 
 The interface texts are in `ui/i18n/`. To fix a translation, edit the JSON file. New interface
-languages are planned after v1.2 (see the roadmap): open an issue to coordinate before starting.
+languages are planned after v1.3 (see the roadmap): open an issue to coordinate before starting.
 
 ## AI coding tools
 

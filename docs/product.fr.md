@@ -65,12 +65,12 @@ active de la mémoire des autres launchers et les amis intégrés.
   collections, statistiques, profil local avec badges, icône de la barre des tâches et
   notifications, statut Discord, paramètres, anglais et français, sons, mises à jour d'Hurbex.
 - **v1.1 (vers fin janvier 2027)** — connexion avec Discord ou avec un e-mail et un mot de passe, profil en ligne, amis (dont amis
-  Discord et Steam), chat, invitations, parties prévues, comptes de boutique liés, wishlist avec
-  la meilleure offre légale, vue Étagère.
+  Discord et Steam), chat, invitations, parties prévues, comptes de boutique liés, vue Étagère.
+- **v1.2 (février 2027)** — wishlist avec la meilleure offre légale.
 - **v1.0.x (décembre 2026)** — suivi de la bêta : journal local, « Signaler un problème »,
   rapports de plantage avec accord, guide du joueur (section 6.13).
-- **Plus tard** — voir [roadmap.fr.md](roadmap.fr.md) : rejoindre un ami et émulateurs (v1.2),
-  consolidation (v1.3), gestionnaire de launchers (v1.4), moteur d'acquisition (v1.5), Linux et
+- **Plus tard** — voir [roadmap.fr.md](roadmap.fr.md) : rejoindre un ami et émulateurs (v1.3),
+  consolidation (v1.4), gestionnaire de launchers (v1.5), moteur d'acquisition (v1.6), Linux et
   macOS (v2.0), écosystème communautaire et sauvegardes cloud (v2.x).
 
 ### Jamais (des choix, pas des oublis)
@@ -179,14 +179,14 @@ La colonne Version dit quand une exigence arrive.
 ### 6.8 Amis (v1.1)
 | ID | Exigence | Version |
 |---|---|---|
-| F-AM-01 | Hub : demandes d'ami, « En jeu maintenant » (jeu, depuis quand, « T'invite », Message, Profil ; Rejoindre en v1.2), tous les amis, parties prévues, activité des amis | v1.1 |
+| F-AM-01 | Hub : demandes d'ami, « En jeu maintenant » (jeu, depuis quand, « T'invite », Message, Profil ; Rejoindre en v1.3), tous les amis, parties prévues, activité des amis | v1.1 |
 | F-AM-14 | Colonne d'amis de l'accueil : ceux qui jouent d'abord, avec la jaquette de leur jeu ; un clic ouvre l'ami, « + » en ajoute un | v1.1 |
 | F-AM-02 | Ajouter un ami par pseudo ; accepter ou refuser une demande | v1.1 |
 | F-AM-03 | Amis des boutiques, seulement par des voies officielles, après une connexion sur la page de la boutique, jamais un mot de passe. **Steam** : « Se connecter via Steam » puis l'API Web de Steam depuis la fonction serveur (la liste d'amis Steam doit être publique). **Discord** : si Discord accorde l'accès Social SDK (`relationships.read`) ; sinon, suggestions des joueurs Hurbex qui partagent un serveur Discord (`guilds`). **Epic** : seulement les amis qui ont aussi accepté Hurbex (règle d'Epic). GOG, Ubisoft, EA, Xbox, Battle.net, Riot : aucune voie officielle trouvée, pas proposé. « Ajouter » s'ils utilisent Hurbex, sinon « Inviter sur Hurbex ». Le formulaire de connexion nomme, dans son introduction, les boutiques qui marchent, et aucune autre | plus tard (Discord : v1.1 si accepté) |
-| F-AM-04 | Panneau d'ami, onglet Profil : pseudos de boutique, jeux installés en commun avec Inviter, prévoir une partie (rappel 15 min avant pour les deux), temps comparé (Rejoindre en v1.2) | v1.1 |
+| F-AM-04 | Panneau d'ami, onglet Profil : pseudos de boutique, jeux installés en commun avec Inviter, prévoir une partie (rappel 15 min avant pour les deux), temps comparé (Rejoindre en v1.3) | v1.1 |
 | F-AM-05 | Panneau d'ami, onglet Messages : chat et invitations (Lancer le jeu, Plus tard) ; le chat ne s'ouvre que sur demande. Une invitation peut porter sur n'importe quel jeu multijoueur du joueur, que son ami l'ait ou non : l'ami qui ne l'a pas est prévenu, et n'a pas de bouton « Rejoindre ». Seul le nom du jeu de cette invitation est envoyé, que la bibliothèque soit publique ou non. Quand l'ami dit oui, le joueur reçoit une notification, et Hurbex leur dit de se retrouver par la liste d'amis du jeu | v1.1 |
-| F-AM-06 | Rejoindre un ami en jeu, autant que le jeu et sa boutique le permettent (section 6.8.1) | v1.2 |
-| F-AM-07 | Chaque jeu sait comment il se joue : solo seulement, multijoueur (en ligne, local) et/ou coopération, d'après les catégories de la boutique Steam et les modes de jeu d'IGDB ; affiché sur la fiche du jeu | v1.1 (solo ou non) ; le détail et la fiche du jeu en v1.2 |
+| F-AM-06 | Rejoindre un ami en jeu, autant que le jeu et sa boutique le permettent (section 6.8.1) | v1.3 |
+| F-AM-07 | Chaque jeu sait comment il se joue : solo seulement, multijoueur (en ligne, local) et/ou coopération, d'après les catégories de la boutique Steam et les modes de jeu d'IGDB ; affiché sur la fiche du jeu | v1.1 (solo ou non) ; le détail et la fiche du jeu en v1.3 |
 | F-AM-08 | Un jeu uniquement solo ne propose jamais Rejoindre ni Inviter : les amis voient seulement « Joue à X ». Un jeu dont personne ne dit rien peut quand même servir à inviter | v1.1 |
 | F-AM-09 | Retirer un ami (il n'est pas prévenu) : bouton « … » de son panneau, avec une confirmation. Les parties prévues ensemble disparaissent ; les messages reviennent si l'amitié reprend | v1.1 |
 | F-AM-10 | Bloquer un joueur : il ne peut plus me trouver, m'écrire ni m'inviter, et n'est pas prévenu. Depuis le panneau d'un ami, une demande d'ami ou les membres d'un groupe (où ses messages me sont alors cachés). La liste des joueurs bloqués, avec « Débloquer », est dans Paramètres > Compte | v1.1 |
@@ -226,13 +226,13 @@ jamais une promesse que le jeu ne peut pas tenir.
 | F-NO-05 | Une seule instance (relancé, Hurbex remet devant la fenêtre ouverte) ; liens hurbex:// pour ouvrir une invitation (v1.1) et pour lancer un jeu ; raccourcis bureau | v1 |
 | F-NO-06 | Statut Discord « Joue à X · via Hurbex », désactivable | v1 |
 
-### 6.10 Wishlist (v1.1)
+### 6.10 Wishlist (v1.2)
 | ID | Exigence | Version |
 |---|---|---|
-| F-WI-01 | Ajouter un jeu par son seul nom | v1.1 |
-| F-WI-02 | Meilleure offre légale trouvée automatiquement : prix, boutique, plus bas historique, « Voir l'offre » ; GG.deals cité avec un lien | v1.1 |
-| F-WI-03 | Alertes de sortie et de promo, par jeu | v1.1 |
-| F-WI-04 | Wishlist visible par les amis (réglable), « Aya le veut aussi » | v1.1 |
+| F-WI-01 | Ajouter un jeu par son seul nom | v1.2 |
+| F-WI-02 | Meilleure offre légale trouvée automatiquement : prix, boutique, plus bas historique, « Voir l'offre » ; GG.deals cité avec un lien | v1.2 |
+| F-WI-03 | Alertes de sortie et de promo, par jeu | v1.2 |
+| F-WI-04 | Wishlist visible par les amis (réglable), « Aya le veut aussi » | v1.2 |
 
 ### 6.11 Paramètres et modes
 | ID | Exigence | Version |
@@ -240,7 +240,7 @@ jamais une promesse que le jeu ne peut pas tenir.
 | F-PA-01 | Bibliothèque : vue, boutiques, dossiers, copie des sauvegardes, jeux masqués, analyse au démarrage, infos en ligne | v1 |
 | F-PA-02 | Apparence : taille de l'interface (Auto, Normale, Grande, Très grande) ; un seul réglage d'animations (Complètes, Réduites, Aucune), choisi seul sur PC modeste ; fond d'ambiance et sa force ; image du jeu sélectionné en fond de l'accueil (oui/non) ; sons d'interface | v1 |
 | F-PA-03 | Jeu : quand un jeu se lance (En veille ou Fermer), HUD par défaut et sa position, récap, launchers seulement si besoin, les fermer après la partie, bouton fermer, démarrer hors ligne, lancer avec Windows | v1 |
-| F-PA-04 | Amis et confidentialité : qui peut m'inviter, montrer à quoi je joue, partager mes badges, statut Discord, wishlist visible | v1 (social en v1.1) |
+| F-PA-04 | Amis et confidentialité : qui peut m'inviter, montrer à quoi je joue, partager mes badges, statut Discord, wishlist visible | v1 (social en v1.1, wishlist en v1.2) |
 | F-PA-05 | Raccourcis clavier listés | v1 |
 | F-PA-06 | Mode hors ligne : pastille EN LIGNE / HORS LIGNE, bandeau explicatif, tout le local reste utilisable | v1 |
 | F-PA-07 | Langue : anglais et français | v1 |
@@ -254,8 +254,8 @@ jamais une promesse que le jeu ne peut pas tenir.
 | F-CD-04 | Jeu fermé aussitôt : relancer en DirectX 11, en administrateur, voir les propriétés. Un jeu dont l'exécutable exige les droits administrateur est lancé en administrateur (confirmation Windows) | v1 |
 | F-CD-05 | Easter eggs : code Konami (mode arcade), logo cliqué 5 fois | v1 |
 
-Rejoindre (F-AM-06 à 08, section 6.8.1) arrive en v1.2. Les exigences des émulateurs (F-EM-01 à 09)
-et des sauvegardes cloud (F-SC-01 à 05), ainsi que celles des v1.4, v1.5 et v2.0, sont dans
+Rejoindre (F-AM-06 à 08, section 6.8.1) arrive en v1.3. Les exigences des émulateurs (F-EM-01 à 09)
+et des sauvegardes cloud (F-SC-01 à 05), ainsi que celles des v1.5, v1.6 et v2.0, sont dans
 [roadmap.fr.md](roadmap.fr.md).
 
 ### 6.13 Rapports et aide
@@ -312,8 +312,10 @@ La v1 est acceptée quand tous ces scénarios passent sur 3 PC modestes, de bout
 - Tout faire au clavier, de l'accueil au lancement d'un jeu
 
 **La v1.1 ajoute :** se connecter avec Discord, créer un compte et se connecter avec un e-mail et un mot de passe (et le réinitialiser), retrouver ses amis Discord, ajouter un ami, retirer et bloquer un joueur, le
-voir jouer, lancer le même jeu depuis son invitation, prévoir une partie et recevoir le rappel, ajouter un jeu
-à la wishlist et voir sa meilleure offre légale, supprimer son compte.
+voir jouer, lancer le même jeu depuis son invitation, prévoir une partie et recevoir le rappel, supprimer son
+compte.
+
+**La v1.2 ajoute :** ajouter un jeu à la wishlist, voir sa meilleure offre légale, recevoir une alerte de promo.
 
 ## 9. Glossaire
 

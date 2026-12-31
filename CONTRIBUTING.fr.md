@@ -78,7 +78,7 @@ Recettes pas à pas (une boutique, un écran, un texte, un son, un réglage) :
 ## Traductions
 
 Les textes de l'interface sont dans `ui/i18n/`. Pour corriger une traduction, modifie le fichier
-JSON. D'autres langues d'interface sont prévues après la v1.2 (voir la feuille de route) : ouvre
+JSON. D'autres langues d'interface sont prévues après la v1.3 (voir la feuille de route) : ouvre
 une issue pour t'organiser avant de commencer.
 
 ## Outils de code par IA

@@ -169,7 +169,7 @@ the repository or the app. The app only ships the public Supabase address and "a
 | Installed games, folders, executables, updates required | Each store's local files |
 | Name, description, genres, solo or multiplayer | Steam store API (official text, French included, no key); IGDB as a fallback — through the `metadata` function |
 | Covers and banners | SteamGridDB ("grids" and "heroes"), through the `metadata` function |
-| Prices and deals (v1.1) | GG.deals, credited with a link, through the `deals` function |
+| Prices and deals (v1.2) | GG.deals, credited with a link, through the `deals` function |
 | Save locations | The folder set by the player; Ludusavi's community manifest is planned |
 | Account (v1.1) | Supabase Auth: Discord OAuth2, or e-mail and password |
 | Discord friends (v1.1) | Discord, through the Discord login |
@@ -216,7 +216,7 @@ The budgets are checked by the benchmark (`bench/`), see [development.md](develo
 
 ## 7. Ready for what comes next
 
-- **Emulators (v1.2)**: one new platform, `src/platforms/emulators`, with one data profile per
+- **Emulators (v1.3)**: one new platform, `src/platforms/emulators`, with one data profile per
   emulator in `assets/emulators/<name>.json`: adding an emulator = adding a profile, no new code.
 - **Cloud saves**: on top of `SaveService`, storage behind a port (Supabase Storage first,
   Cloudflare R2 or Backblaze B2 possible later).

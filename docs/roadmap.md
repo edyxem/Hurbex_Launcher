@@ -2,7 +2,7 @@
 
 # Roadmap
 
-What comes when. The requirements of v1 and v1.1 are in [product.md](product.md); those of the
+What comes when. The requirements of v1, v1.1 and v1.2 are in [product.md](product.md); those of the
 later versions are here. The reasons behind the order are in [decisions.md](decisions.md). What
 changed in each released version: [CHANGELOG.md](../CHANGELOG.md).
 
@@ -26,12 +26,13 @@ friends, manages their launchers and gets their games from community-fed sources
 | 5 December 2026 | **v1.0** | Public beta: the library | Critical |
 | December 2026 | **v1.0.x** | Beta follow-up, error reports | Critical |
 | End of January 2027 | **v1.1** | Online: accounts and friends | High |
-| February 2027 | **v1.2** | Join a friend in game, emulators | High |
-| March 2027 | **v1.3** | Consolidation (beta feedback) | High |
-| April 2027 | **v1.4** | Launcher manager | Medium |
-| May → July 2027 | **v1.5** | Acquisition engine (sources, downloads, installation) | High |
-| August → October 2027 | **v2.0** | Hurbex on Linux and macOS | High |
-| November 2027 → | **v2.x** | Community ecosystem | Progressive |
+| February 2027 | **v1.2** | Wishlist, with the best legal deal | High |
+| March 2027 | **v1.3** | Join a friend in game, emulators | High |
+| April 2027 | **v1.4** | Consolidation (beta feedback) | High |
+| May 2027 | **v1.5** | Launcher manager | Medium |
+| June → August 2027 | **v1.6** | Acquisition engine (sources, downloads, installation) | High |
+| September → November 2027 | **v2.0** | Hurbex on Linux and macOS | High |
+| December 2027 → | **v2.x** | Community ecosystem | Progressive |
 
 **Prepared from now on**: no Windows code outside `src/adapters/windows`, the other adapters and
 the platforms; `src/core`, `src/services` and `src/ui/logic` include no Windows header. Every new
@@ -61,7 +62,7 @@ Small fix releases (1.0.1, 1.0.2…), delivered by the built-in update. Requirem
 are in [product.md](product.md#613-reports-and-help): local log, "Report a problem", crash report
 sent only with the player's consent, player guide.
 
-Every week the beta feedback is sorted: blocking → 1.0.x, the rest → v1.3. Targeted tests: paths
+Every week the beta feedback is sorted: blocking → 1.0.x, the rest → v1.4. Targeted tests: paths
 with accents, spaces, non-Latin characters, network drives.
 
 - **1.0.1 — Controllers** (brought forward from the later features, asked by players): every
@@ -92,13 +93,13 @@ with accents, spaces, non-Latin characters, network drives.
 
 Login with Discord or with an e-mail and a password, online profile with an optional
 photo, friends (Discord friends if Discord agrees), remove or block a player, "Playing" presence, chat, invitations, planned games, a friend's library when they make it public (F-AM-18),
-linked store accounts, wishlist with the best legal deal, Shelf view, public profile link, account
+linked store accounts, Shelf view, public profile link, account
 deletion. Everything local keeps working if the server is down. A privacy policy is published
 first.
 
 Only the profile, the presence and what the player chooses to share go online: the library and
 the sessions stay on the PC, with no sync (F-PL-08). Requirements: [product.md](product.md)
-(sections 6.1, 6.8, 6.10).
+(sections 6.1, 6.8).
 
 **Play in private**: the player can stop showing what they play, for every game or for one game
 only (F-AM-11, F-AM-12). A hidden game is filtered on the PC before anything is sent: the server
@@ -107,9 +108,9 @@ never knows it, friends just see "online".
 **Steps (one per session)**: 1. e-mail login · 2. Discord login · 3. profile and username ·
 4. friend requests, invitation link, remove, block · 5. "Playing" presence, with the games hidden from friends ·
 6. Friends hub and friends column ·
-7. chat · 8. invitations · 9. planned games · 10. Discord friends (if Discord agrees) · 11. wishlist and
-deals · 12. Shelf view · 13. public link · 14. account deletion ·
-15. the real server, with a live connection · 16. acceptance. (The
+7. chat · 8. invitations · 9. planned games · 10. Discord friends (if Discord agrees) ·
+11. Shelf view · 12. public link · 13. account deletion ·
+14. the real server, with a live connection · 15. acceptance. (The
 "what's new" window and the Install button in Settings > About, planned here at first, came in
 1.0.3.)
 
@@ -124,7 +125,21 @@ each other and see what the other shares; everything local works with the server
 
 ---
 
-## v1.2 — Join a friend, emulators (February 2027)
+## v1.2 — Wishlist (February 2027)
+
+The games the player wants, with the best legal deal, moved from v1.1 so that accounts and friends
+ship first. Requirements: [product.md](product.md) (section 6.10, F-WI-01 to 04).
+
+**Steps (one per session)**: 1. the Wishlist screen and adding a game by its name · 2. the best legal
+deal (GG.deals, credited with a link) · 3. release and sale alerts, per game · 4. the wishlist shown to
+friends, if the player wants it · 5. acceptance.
+
+**Exit criterion**: add a game by its name, see its best legal deal and open it, get an alert when it
+goes on sale; a friend sees the wishlist only when it is shared.
+
+---
+
+## v1.3 — Join a friend, emulators (March 2027)
 
 ### Join a friend in game
 
@@ -152,7 +167,7 @@ library like any other game.
 
 In the code: one new platform, `src/platforms/emulators` (one `IPlatform`).
 
-**Customisation** if time allows (otherwise v1.3): themes chosen by the player, a more personal
+**Customisation** if time allows (otherwise v1.4): themes chosen by the player, a more personal
 profile.
 
 **Exit criterion**: join a friend in a joinable Steam game; launch a GameCube game and a PS1 game
@@ -160,9 +175,9 @@ from the library, with playtime and the save copied.
 
 ---
 
-## v1.3 — Consolidation (March 2027)
+## v1.4 — Consolidation (April 2027)
 
-Deliberately flexible: **the priorities come from the feedback of the beta, v1.1 and v1.2**.
+Deliberately flexible: **the priorities come from the feedback of the beta and of v1.1 to v1.3**.
 Nothing is invented just to fill the number. Leads, sorted at the start of the month:
 
 - **Library**: advanced filters (store, genre, game mode, never played), sort by date added and
@@ -188,9 +203,9 @@ documented.
 
 ---
 
-## v1.4 — Launcher manager (April 2027)
+## v1.5 — Launcher manager (May 2027)
 
-Hurbex already detects the games and already manages starting and closing the launchers. v1.4
+Hurbex already detects the games and already manages starting and closing the launchers. v1.5
 adds **a layer that manages the launchers themselves**, in **Settings › Launchers** (it extends
 the Platforms page, F-LA-08).
 
@@ -212,7 +227,7 @@ proprietary features; updates are delegated to the providers.
 
 ---
 
-## v1.5 — Acquisition engine (May → July 2027)
+## v1.6 — Acquisition engine (June → August 2027)
 
 Hurbex no longer only lists the installed games: it lets players **get and install** them from
 community-fed sources, on Hydra's model, simpler and more automatic. Hurbex hosts no game file.
@@ -300,9 +315,9 @@ Catalogue → source chosen → confirmation (source, destination, size)
 
 | Month | Steps | Delivered |
 |---|---|---|
-| May 2027 | Downloads (HTTP then BitTorrent), persistence, Downloads screen | internal |
-| June 2027 | Manifest format, built-in sources and server API, community sources, Catalogue, game matching | internal |
-| July 2027 | Archives, analysis, installation, full path, reporting, acceptance | **public v1.5** |
+| June 2027 | Downloads (HTTP then BitTorrent), persistence, Downloads screen | internal |
+| July 2027 | Manifest format, built-in sources and server API, community sources, Catalogue, game matching | internal |
+| August 2027 | Archives, analysis, installation, full path, reporting, acceptance | **public v1.6** |
 
 ### Code and libraries (to confirm at that time)
 
@@ -336,7 +351,7 @@ Library stays the installed games, the Catalogue shows the games that can be obt
 
 ---
 
-## v2.0 — Hurbex on Linux and macOS (August → October 2027)
+## v2.0 — Hurbex on Linux and macOS (September → November 2027)
 
 The same application, the same screens, the same account and the same friends on Windows, Linux
 and macOS. The Windows version loses nothing and keeps its budgets.
@@ -373,14 +388,14 @@ measured without injection.
 
 | Month | Steps |
 |---|---|
-| August 2027 | Build Hurbex with Clang and GCC, CI on the three systems, missing ports in `core`, RmlUi SDL3 backend |
-| September 2027 | **Linux**: adapters, platforms (Steam, Heroic, Lutris), AppImage or Flatpak package |
-| October 2027 | **macOS**: adapters, platforms, signed and notarised `.dmg` package |
+| September 2027 | Build Hurbex with Clang and GCC, CI on the three systems, missing ports in `core`, RmlUi SDL3 backend |
+| October 2027 | **Linux**: adapters, platforms (Steam, Heroic, Lutris), AppImage or Flatpak package |
+| November 2027 | **macOS**: adapters, platforms, signed and notarised `.dmg` package |
 
 Linux comes before macOS: more PC players, the Steam Deck, free distribution.
 
 **To decide at that time**: the Apple Developer account (about $99 a year, needed for macOS to
-open the app without a warning); acquisition (v1.5) on Linux and macOS, where most Windows games
+open the app without a warning); acquisition (v1.6) on Linux and macOS, where most Windows games
 run through Proton or Wine; a reference Linux PC and Mac for the budgets.
 
 **Exit criterion**: on Linux and on macOS, install Hurbex, see the installed games, launch them,
@@ -392,7 +407,7 @@ Linux" line of the "Never" table in [product.md](product.md), [architecture.md](
 
 ---
 
-## v2.x — Hurbex ecosystem (from November 2027)
+## v2.x — Hurbex ecosystem (from December 2027)
 
 Each block will become a version (v2.1, v2.2…), in the order chosen at that time.
 
@@ -434,10 +449,11 @@ the index (game, date, size, hash); behind a port, so it can move to Cloudflare 
 | v1.0 | Installation and launch · reliable detection · stable library · budgets on 3 modest PCs |
 | v1.0.x | Bug reports working · player guide · no blocking bug |
 | v1.1 | Secure authentication · sessions · friend requests · privacy · account deletion · everything local works with the server down |
-| v1.2 | Join tested on Steam · two emulators tested · no ROM provided |
-| v1.3 | Beta feedback handled · regressions fixed · performance checked · new features documented |
-| v1.4 | Launchers detected · integrations tested · paths handled · updates delegated |
-| v1.5 | Sources validated · resumable downloads · safe extraction · executable analysis · automatic adding · recovery after a crash · installer < 25 MB |
+| v1.2 | Only legal deals, GG.deals credited · alerts tested · wishlist hidden from friends when the player chooses |
+| v1.3 | Join tested on Steam · two emulators tested · no ROM provided |
+| v1.4 | Beta feedback handled · regressions fixed · performance checked · new features documented |
+| v1.5 | Launchers detected · integrations tested · paths handled · updates delegated |
+| v1.6 | Sources validated · resumable downloads · safe extraction · executable analysis · automatic adding · recovery after a crash · installer < 25 MB |
 | v2.0 | Acceptance passed on Linux and macOS · budgets measured on the three systems · no regression on Windows · installation without administrator rights |
 
 ## Principles behind every decision

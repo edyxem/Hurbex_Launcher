@@ -7,7 +7,7 @@
 </head>
 <!-- Header shown above every screen (its own document, always in front), as in
      mockup screen Main. Data and actions: NavViewModel (data model "nav").
-     Friends: only when there are friends to show (--demo for now). Wishlist comes later in v1.1. -->
+     Friends: only when there are friends to show (--demo for now). Wishlist comes in v1.2. -->
 <body id="header-doc" data-model="nav">
     <div id="header" class="rise">
         <div class="mark" data-class-spin="spin" data-event-click="logo()" data-event-animationend="logo_done()"><div class="word"></div></div>

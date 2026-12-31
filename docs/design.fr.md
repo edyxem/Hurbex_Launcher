@@ -92,4 +92,4 @@ le [README](../README.md).
 | Etats | Cas difficiles (exécutable introuvable, bibliothèque vide…) | dans les écrans concernés |
 | Plateformes | Boutiques détectées | `platforms.rml` |
 | Animations, Identite | Langage de mouvement, identité visuelle | `base.rcss`, ce document |
-| Amis, Wishlist, Systeme | Amis, wishlist, barre des tâches et notifications Windows | v1.1 / barre des tâches dans `src/adapters/windows` |
+| Amis, Wishlist, Systeme | Amis, wishlist, barre des tâches et notifications Windows | v1.1, wishlist v1.2 / barre des tâches dans `src/adapters/windows` |

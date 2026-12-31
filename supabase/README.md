@@ -7,7 +7,8 @@ the player's PC for everything personal, and Supabase (Postgres, free tier, EU r
   GG.deals). The app never has a secret key; it only knows the project's public address and
   "anon" key (`assets/online.json`).
 - **v1.1**: accounts (login with Discord, or with an e-mail and a password), profiles, friends, presence, chat, invitations,
-  planned games, wishlist.
+  planned games.
+- **v1.2**: wishlist and deals.
 
 ## Content
 
@@ -18,7 +19,7 @@ the player's PC for everything personal, and Supabase (Postgres, free tier, EU r
 | `migrations/` | SQL schema of the online tables, with Row Level Security on every table |
 | `tests/` | Plays the rules of `migrations/` with several test players, on this PC only (see below) |
 | `functions/metadata/` | Name, description, genres, solo or multiplayer, cover and banner of a game (Steam store API, IGDB, SteamGridDB "grids" and "heroes") |
-| `functions/deals/` | Best legal deal of a game (GG.deals, credited with a link) — v1.1 |
+| `functions/deals/` | Best legal deal of a game (GG.deals, credited with a link) — v1.2 |
 | `.env.example` | Names of the secrets to set (the real `.env` is never committed) |
 
 ## Commands

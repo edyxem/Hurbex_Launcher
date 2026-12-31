@@ -171,7 +171,7 @@ la clé « anon » (`assets/online.json`) ; un fichier vide garde Hurbex entièr
 | Jeux installés, dossiers, exécutables, mises à jour requises | Les fichiers locaux de chaque boutique |
 | Nom, description, genres, solo ou multijoueur | API de la boutique Steam (texte officiel, en français aussi, sans clé) ; IGDB en secours — par la fonction `metadata` |
 | Jaquettes et bannières | SteamGridDB (« grids » et « heroes »), par la fonction `metadata` |
-| Prix et promos (v1.1) | GG.deals, cité avec un lien, par la fonction `deals` |
+| Prix et promos (v1.2) | GG.deals, cité avec un lien, par la fonction `deals` |
 | Emplacement des sauvegardes | Le dossier indiqué par le joueur ; le manifeste communautaire de Ludusavi est prévu |
 | Compte (v1.1) | Supabase Auth : Discord OAuth2, ou e-mail et mot de passe |
 | Amis Discord (v1.1) | Discord, par la connexion Discord |
@@ -220,7 +220,7 @@ Les budgets sont vérifiés par le benchmark (`bench/`), voir [development.fr.md
 
 ## 7. Prêt pour la suite
 
-- **Émulateurs (v1.2)** : une nouvelle plateforme, `src/platforms/emulators`, avec un profil de
+- **Émulateurs (v1.3)** : une nouvelle plateforme, `src/platforms/emulators`, avec un profil de
   données par émulateur dans `assets/emulators/<nom>.json` : ajouter un émulateur = ajouter un
   profil, sans nouveau code.
 - **Sauvegardes cloud** : par-dessus `SaveService`, le stockage derrière un port (Supabase
