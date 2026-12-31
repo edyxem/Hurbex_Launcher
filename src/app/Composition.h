@@ -3,6 +3,7 @@
 // implémentations, et inscrit les plateformes. C'est ici, et seulement ici, qu'on
 // écrit les noms concrets (SqliteStorage, SteamPlatform…).
 
+#include "LibraryMode.h"
 #include "UiDispatcher.h"
 
 #include <functional>
@@ -27,14 +28,6 @@
 #include <thread>
 
 namespace hurbex {
-
-// Which games the app shows. Demo and Showcase each have their own database: the player's real
-// library (hurbex.db) is never touched.
-enum class LibraryMode {
-    Real,     // the games installed on this PC (hurbex.db)
-    Demo,     // hurbex.exe --demo: 50 invented games (demo.db)
-    Showcase, // hurbex.exe --showcase: ~30 well-known real games for the website screenshots (showcase.db)
-};
 
 struct App {
     // Throws when the library file cannot be opened (SqliteStorage): main.cpp asks the player.

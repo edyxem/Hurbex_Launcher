@@ -3,8 +3,15 @@
 # propriétés du fichier.
 set(HURBEX_ICON "${CMAKE_CURRENT_SOURCE_DIR}/hurbex.ico")
 configure_file(hurbex.rc.in "${CMAKE_CURRENT_BINARY_DIR}/hurbex.rc" @ONLY)
-add_executable(hurbex WIN32 main.cpp Composition.cpp UiDispatcher.cpp FrameScheduler.cpp Bench.cpp WindowSleep.cpp BackgroundQueue.cpp Alarm.cpp Splash.cpp hurbex.manifest
+# parts/: the window, one file per subject (covers, friends, settings…), put together by main.cpp.
+add_executable(hurbex WIN32 main.cpp Composition.cpp UiDispatcher.cpp FrameScheduler.cpp Bench.cpp WindowSleep.cpp BackgroundQueue.cpp Alarm.cpp Splash.cpp
+    StartOptions.cpp OpenLibrary.cpp Shortcuts.cpp Shell.cpp
+    parts/OnlineServices.cpp parts/PhotosPart.cpp parts/CoversPart.cpp parts/GamePart.cpp parts/FriendsPart.cpp
+    parts/ProfilePart.cpp parts/NewsPart.cpp parts/SettingsPart.cpp parts/WelcomePart.cpp parts/PalettePart.cpp
+    parts/WindowBarPart.cpp parts/UpdatesPart.cpp parts/ControllersPart.cpp parts/PlayPart.cpp
+    hurbex.manifest
     "${CMAKE_CURRENT_BINARY_DIR}/hurbex.rc")
+target_include_directories(hurbex PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(hurbex PRIVATE
     hurbex_core hurbex_notifications hurbex_startup hurbex_library hurbex_launch hurbex_sessions hurbex_saves hurbex_metadata
     hurbex_platforms hurbex_adapter_sqlite hurbex_adapter_windows hurbex_adapter_images hurbex_export hurbex_adapter_http

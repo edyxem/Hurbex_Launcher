@@ -138,7 +138,10 @@ All detect **installed** games only, from the store's own local files.
 | `src/ui/*ViewModel` | One view-model per screen: Home, Game, Session, Stats, Profile, Settings, Platforms, Welcome, Notifications, Palette (search), Nav (header) |
 | `src/ui/Translator`, `TranslatingSystemInterface` | Load `ui/i18n/<language>.json` and translate every text of the screens |
 | `src/ui/logic/` | Pure rules, unit-tested: colours, animation level, interface size, filters, card drag, menus, difficult cases… |
-| `src/app/main.cpp` | Opens the window, loads fonts and translations, runs the render-on-demand loop |
+| `src/app/main.cpp` | Opens the window, loads fonts and translations, creates the parts below in order, runs the render-on-demand loop |
+| `src/app/StartOptions`, `OpenLibrary`, `Shortcuts` | What the command line asks for, opening the library file, the keyboard shortcuts |
+| `src/app/Shell` | What every part needs (window, library, settings, sounds…), gathered in one structure |
+| `src/app/parts/` | One file per subject, each joining its view-models to the services: covers, game page, friends, photos, profile, settings, welcome, search, title bar, news, updates, controllers, launching |
 | `src/app/Composition.cpp` | Creates every module and registers the stores |
 | `src/app/UiDispatcher`, `BackgroundQueue`, `FrameScheduler`, `WindowSleep`, `Alarm`, `Bench` | Results back to the UI thread, background work, when to draw a frame, sleep during a game, reminders that also work while minimized, benchmark mode |
 
