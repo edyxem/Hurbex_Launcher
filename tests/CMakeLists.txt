@@ -18,6 +18,7 @@ add_executable(hurbex_tests
     test_game_color.cpp
     test_backdrop.cpp
     test_picture_memory.cpp
+    test_shelf.cpp
     test_soft_backdrop.cpp
     test_cover_reflection.cpp
     test_cover_retry.cpp

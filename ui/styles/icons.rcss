@@ -49,6 +49,8 @@
 .i-gamepad-dark { decorator: image(../../assets/icons/gamepad-dark.tga fill); }
 .i-globe { decorator: image(../../assets/icons/globe.tga fill); }
 .i-globe-dark { decorator: image(../../assets/icons/globe-dark.tga fill); }
+.i-shelf { decorator: image(../../assets/icons/shelf.tga fill); }
+.i-shelf-dark { decorator: image(../../assets/icons/shelf-dark.tga fill); }
 .i-grid { decorator: image(../../assets/icons/grid.tga fill); }
 .i-grid-dark { decorator: image(../../assets/icons/grid-dark.tga fill); }
 .i-heart { decorator: image(../../assets/icons/heart.tga fill); }

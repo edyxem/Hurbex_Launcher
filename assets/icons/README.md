@@ -6,7 +6,7 @@ Line icons in the style of the mockup: 24 x 24 view box, 2-unit round strokes, w
 - Most of them are the icons drawn in the Hurbex mockup itself (inline
   SVG), part of this project.
 - The ones the mockup does not draw (star, star-full, gamepad, save, restore, trophy, medal,
-  locked, sound-off, wrench, clock, note, mail, more, block, and the PlayStation symbols ps-cross, ps-circle, ps-square,
+  locked, sound-off, wrench, clock, note, mail, more, block, shelf, and the PlayStation symbols ps-cross, ps-circle, ps-square,
   ps-triangle) were drawn for Hurbex in the same style
   (scripts/svg_icons.py, EXTRA).
 

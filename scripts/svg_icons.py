@@ -46,6 +46,7 @@ EXTRA = {
     'clock': (STROKE_HEAD, '<path d="M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2"/>'),
     'note': (STROKE_HEAD, '<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>'),
     'heart-full': (FILL_HEAD, '<path d="M12 21s-8-5-8-11a4.5 4.5 0 018-3 4.5 4.5 0 018 3c0 6-8 11-8 11z"/>'),
+    'shelf': (STROKE_HEAD, '<path d="M4 4h4v16H4zM12 4v16M16 4v16M20 4v16"/>'),
     'chevron-down': (STROKE_HEAD, '<path d="M6 9l6 6 6-6"/>'),
     'moon': (STROKE_HEAD, '<path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/>'),
     'sun': (STROKE_HEAD, '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),

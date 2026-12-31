@@ -199,3 +199,9 @@ TEST_CASE("Menu music: off until the player turns it on") {
     CHECK(readSwitch(std::string("on"), kMusicOnByDefault));  // turned on in Settings
     CHECK_FALSE(readSwitch(std::string("off"), kMusicOnByDefault));
 }
+
+TEST_CASE("Spine of a book: its two colours, and the middle of its cover when it has one") {
+    const GameColors colours{.accent = {200, 40, 30}, .deep = {40, 10, 8}};
+    CHECK(spineDecorator("", colours) == "linear-gradient(180deg, #c8281e 0%, #280a08 55%, #c8281e 100%)");
+    CHECK(spineDecorator("C:\\covers\\a.jpg", colours).ends_with(", image(\"C:/covers/a.jpg\" cover)"));
+}

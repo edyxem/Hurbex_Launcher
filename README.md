@@ -32,7 +32,7 @@ across all of them. Hurbex brings them together:
 - **Stays out of the way**: no frame drawn when nothing moves, and Hurbex goes to sleep (almost
   no memory, GPU released) while you play.
 - **Makes your library beautiful**: covers, banners and descriptions from official sources,
-  the selected game's picture behind Home, a 3D carousel or a grid, collections, favorites.
+  the selected game's picture behind Home, a 3D carousel, a grid or a shelf, collections, favorites.
 - **Remembers your games**: playtime, sessions, "where I was" notes, statistics, a profile with
   levels and badges, and a picture of it to share.
 - **Protects your saves**: a copy after each session, and a safety copy before any restore.

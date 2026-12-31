@@ -53,6 +53,9 @@ public:
     // Told how many friends fit in the column on the right each time it changes.
     void setOnFriendsRoom(std::function<void(int)> told) { friendsRoomTold_ = std::move(told); }
 
+    // Told how many books fit on the shelf (Shelf.h) each time it changes.
+    void setOnShelfRoom(std::function<void(int)> told) { shelfRoomTold_ = std::move(told); }
+
     // Where the pictures of the games are (UTF-8): those no longer used leave the memory once Home
     // is still (PictureMemory.h). Not told: they all stay.
     void setPicturesFolder(std::string folderUtf8) { picturesFolder_ = std::move(folderUtf8); }
@@ -91,6 +94,10 @@ private:
     double lastMove_ = 0;      // RmlUi clock
     bool restPending_ = false;
     void fitCarousel();
+    void fitShelf(); // the same for the shelf
+    int shelfRoom_ = 0;
+    float shelfScale_ = 0; // scale last given to #books, 0 when the shelf is not shown
+    std::function<void(int)> shelfRoomTold_;
     void fitFriends(); // the friends' column: as many as the height allows, none in a narrow window
     int friendsRoom_ = -1;
     std::function<void(int)> friendsRoomTold_;

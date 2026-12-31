@@ -689,9 +689,6 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         return hurbex::suggestedPlayerName(local, translator.tr("account.name_fallback"),
                                            any ? 1000 + std::random_device{}() % 9000 : 0);
     };
-    if (!trialServer.empty()) {
-        accountActions.friendsFrom = {"Discord"}; // to see the text; not linked yet (F-AM-03)
-    }
 #endif
     // The Windows "Open" and "Save as" windows, owned by the Hurbex window (the active window
     // of this thread), with translated file filters.
@@ -806,6 +803,11 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     });
     bool coverRetryPending = false;
 
+    // The view the player chose last (V): carousel, grid or shelf.
+    // The benchmark: always the carousel, or the view asked with --view=.
+    home.setHomeView((bench ? argumentValue(arguments, "--view=") : settingOf(keys::kHomeView)).value_or(""));
+    home.setHomeViewSaver([&app](const std::string& key) { app.storage->setSetting(std::string(keys::kHomeView), key); });
+    homeView.setOnShelfRoom([&home](int room) { home.setShelfRoom(room); });
     // Covers from SteamGridDB, through the Supabase function that keeps the API key
     // (assets/online.json; empty = offline). Only for games without a cover, asked once each,
     // when "Get covers and information online" is on. The network has its own thread.

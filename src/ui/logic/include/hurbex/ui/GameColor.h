@@ -71,6 +71,12 @@ struct GameColors {
 // out), or nothing while it is being made; without a cover, the game's dark colour fading out.
 [[nodiscard]] std::string cardReflection(bool hasCover, const std::string& reflectionUtf8, const GameColors& colours);
 
+// RCSS decorator of a game seen by its spine (Shelf view): the middle of its cover, under the
+// game's dark colour where the name is written; without a cover, its two colours. The picture of
+// the cover is the one of the open book, so it is read once only. The relief comes above, in one
+// picture for every book (assets/images/game-spine.tga).
+[[nodiscard]] std::string spineDecorator(const std::string& coverUtf8, const GameColors& colours);
+
 // Perceived brightness 0-255 (used by the tests to check that "deep" is darker).
 [[nodiscard]] double luminance(Rgb colour);
 

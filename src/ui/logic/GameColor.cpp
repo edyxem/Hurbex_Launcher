@@ -133,6 +133,16 @@ std::string cardReflection(bool hasCover, const std::string& reflectionUtf8, con
     return std::format("vertical-gradient({}59 {}00)", deep, deep);
 }
 
+std::string spineDecorator(const std::string& coverUtf8, const GameColors& colours) {
+    const std::string accent = toHex(colours.accent), deep = toHex(colours.deep);
+    if (coverUtf8.empty()) {
+        return std::format("linear-gradient(180deg, {0} 0%, {1} 55%, {0} 100%)", accent, deep);
+    }
+    // Both ends melt into the game's light colour.
+    return std::format("linear-gradient(180deg, {0} 0%, {0}d8 12%, {1}b0 32%, {1}b0 68%, {0}d8 88%, {0} 100%), {2}",
+                       accent, deep, pictureDecorator(coverUtf8));
+}
+
 double luminance(Rgb colour) { return 0.2126 * colour.r + 0.7152 * colour.g + 0.0722 * colour.b; }
 
 } // namespace hurbex

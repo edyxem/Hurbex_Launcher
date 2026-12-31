@@ -32,7 +32,7 @@ entre tous. Hurbex les réunit :
 - **Se fait oublier** : aucune image dessinée quand rien ne bouge, et Hurbex se met en veille
   (presque plus de mémoire, GPU libéré) pendant que tu joues.
 - **Rend ta bibliothèque belle** : jaquettes, bannières et descriptions de sources officielles,
-  l'image du jeu sélectionné derrière l'accueil, carrousel 3D ou grille, collections, favoris.
+  l'image du jeu sélectionné derrière l'accueil, carrousel 3D, grille ou étagère, collections, favoris.
 - **Se souvient de tes jeux** : temps de jeu, sessions, notes « Où j'en étais », statistiques, un
   profil avec niveaux et badges, et une image à partager.
 - **Protège tes sauvegardes** : une copie après chaque session, et une copie de sécurité avant

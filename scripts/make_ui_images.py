@@ -19,6 +19,8 @@ almost nothing. The RmlUi DX11 backend reads uncompressed 32-bit TGA only.
   linear-gradient(90deg, #000000c7 0, #0000006b 26%, transparent 52%) and from the bottom (under
   the hints) linear-gradient(transparent 62%, #000000a6), then the vignette. Drawn as four layers,
   they cost a third of the frames on a full screen (bench/README.md).
+- game-spine.tga: what makes a flat strip look like the side of a new game case (Shelf view): the
+  reflection of its plastic and the light on its edges.
 Made by the Hurbex project: same licence as the code (MIT).
 """
 import math
@@ -161,6 +163,33 @@ def backdrop_shade(width=320, height=200):
     write_tga(os.path.join(HERE, 'backdrop-shade.tga'), width, height, alpha)
 
 
+def over(layers):
+    """Layers of (grey 0-1, alpha 0-1), the last one on top, in one straight-alpha pixel."""
+    grey, alpha = 0.0, 0.0
+    for g, a in layers:
+        out = a + alpha * (1 - a)
+        grey = (g * a + grey * alpha * (1 - a)) / out if out > 0 else 0.0
+        alpha = out
+    return grey, alpha
+
+
+def game_spine(width=92, height=672, radius=8):
+    def rgba(x, y):
+        u = (x + 0.5) / width
+        v = (y + 0.5) / height
+        layers = [(0.0, 0.30 * max(0.0, (u - 0.62) / 0.38) ** 1.5)]  # the side away from the light
+        if 0.09 < u < 0.40:
+            layers.append((1.0, 0.17 - 0.13 * v))  # the plastic: a reflection with a sharp edge
+        if x < 2:
+            layers.append((1.0, 0.42 - 0.24 * v))  # the light caught by the edge
+        if y < 2:
+            layers.append((1.0, 0.30))
+        grey, alpha = over(layers)
+        return 255 * grey, 255 * grey, 255 * grey, 255 * alpha * corner_cover(x, y, width, height, radius)
+
+    write_tga_rgba(os.path.join(HERE, 'game-spine.tga'), width, height, rgba)
+
+
 def scanlines(width=4, height=400):
     write_tga(os.path.join(HERE, 'scanlines.tga'), width, height, lambda x, y: 90 if y % 2 == 0 else 0)
 
@@ -172,4 +201,5 @@ if __name__ == '__main__':
     card_glass()
     card_gloss()
     backdrop_shade()
+    game_spine()
     print('ok')

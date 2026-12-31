@@ -655,6 +655,123 @@
     opacity: 0;
     animation: 1s cubic-out 2 glow;
 }
+/* ---------- Shelf (V) ---------- */
+/* Game cases side by side: 46 dp a spine, 6 dp between two, 240 x 336 dp for the open one. The
+   same numbers are in Shelf.h: change both together. */
+#shelf { position: relative; flex: 1; min-height: 260dp; }
+#books { position: absolute; left: 50%; top: 50%; height: 336dp; margin-top: -176dp; z-index: 1; }
+.bk {
+    position: absolute;
+    left: 0; top: 0;
+    width: 46dp;
+    height: 336dp;
+    cursor: pointer;
+    transform: translateX(0dp);
+    transition: transform 0.34s cubic-out;
+}
+.bk.selected { width: 240dp; z-index: 2; }
+.bk[at="0"] { transform: translateX(0dp); } .bk.after[at="0"] { transform: translateX(194dp); }
+.bk[at="1"] { transform: translateX(52dp); } .bk.after[at="1"] { transform: translateX(246dp); }
+.bk[at="2"] { transform: translateX(104dp); } .bk.after[at="2"] { transform: translateX(298dp); }
+.bk[at="3"] { transform: translateX(156dp); } .bk.after[at="3"] { transform: translateX(350dp); }
+.bk[at="4"] { transform: translateX(208dp); } .bk.after[at="4"] { transform: translateX(402dp); }
+.bk[at="5"] { transform: translateX(260dp); } .bk.after[at="5"] { transform: translateX(454dp); }
+.bk[at="6"] { transform: translateX(312dp); } .bk.after[at="6"] { transform: translateX(506dp); }
+.bk[at="7"] { transform: translateX(364dp); } .bk.after[at="7"] { transform: translateX(558dp); }
+.bk[at="8"] { transform: translateX(416dp); } .bk.after[at="8"] { transform: translateX(610dp); }
+.bk[at="9"] { transform: translateX(468dp); } .bk.after[at="9"] { transform: translateX(662dp); }
+.bk[at="10"] { transform: translateX(520dp); } .bk.after[at="10"] { transform: translateX(714dp); }
+.bk[at="11"] { transform: translateX(572dp); } .bk.after[at="11"] { transform: translateX(766dp); }
+.bk[at="12"] { transform: translateX(624dp); } .bk.after[at="12"] { transform: translateX(818dp); }
+.bk[at="13"] { transform: translateX(676dp); } .bk.after[at="13"] { transform: translateX(870dp); }
+.bk[at="14"] { transform: translateX(728dp); } .bk.after[at="14"] { transform: translateX(922dp); }
+.bk[at="15"] { transform: translateX(780dp); } .bk.after[at="15"] { transform: translateX(974dp); }
+.bk[at="16"] { transform: translateX(832dp); } .bk.after[at="16"] { transform: translateX(1026dp); }
+.bk[at="17"] { transform: translateX(884dp); } .bk.after[at="17"] { transform: translateX(1078dp); }
+.bk[at="18"] { transform: translateX(936dp); } .bk.after[at="18"] { transform: translateX(1130dp); }
+.bk[at="19"] { transform: translateX(988dp); } .bk.after[at="19"] { transform: translateX(1182dp); }
+.bk[at="20"] { transform: translateX(1040dp); } .bk.after[at="20"] { transform: translateX(1234dp); }
+.bk[at="21"] { transform: translateX(1092dp); } .bk.after[at="21"] { transform: translateX(1286dp); }
+.bk[at="22"] { transform: translateX(1144dp); } .bk.after[at="22"] { transform: translateX(1338dp); }
+.bk[at="23"] { transform: translateX(1196dp); } .bk.after[at="23"] { transform: translateX(1390dp); }
+/* Chosen, the spine stretches until it is the cover, while the one left shrinks back to a spine. The
+   spine lies above its cover, of the same size at each moment, and fades: the picture seems to change
+   by itself. Everything moves in the same time, so the books beside stay at the same distance. */
+.bk .spine {
+    position: absolute;
+    left: 0; top: 0;
+    width: 46dp; height: 336dp;
+    z-index: 1;
+    border-radius: 4dp;
+    transform-origin: 0% 50%;
+    transform: translateY(0dp) scaleX(1);
+    transition: transform 0.34s cubic-out, opacity 0.2s cubic-out;
+}
+/* The reflection of the plastic and the light on the edges: one picture for every game. */
+.bk .relief { position: absolute; top: 0; right: 0; bottom: 0; left: 0; decorator: image(../../assets/images/game-spine.tga fill); }
+.bk:hover .spine { transform: translateY(-12dp) scaleX(1); } /* pulled out a little */
+.bk:hover .face { transform: translateY(-12dp) scaleX(0.1917); }
+.bk.selected .spine { opacity: 0; transform: translateY(0dp) scaleX(5.2174); }
+/* The name along the spine, read from the bottom up as on a French book. */
+.bk .spine .t {
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 300dp; height: 44dp;
+    margin: -22dp 0 0 -150dp;
+    transform: rotate(-90deg);
+    line-height: 44dp;
+    text-align: center;
+    white-space: nowrap;
+    font-weight: 700;
+    font-size: 15dp;
+    letter-spacing: 0.4dp;
+    color: #ffffff;
+    font-effect: shadow(0dp 1dp #000000b0);
+}
+.bk .updot { position: absolute; left: 19dp; top: 11dp; width: 8dp; height: 8dp; border-radius: 4dp; background-color: #f2f2f2; }
+.bk .face {
+    position: absolute;
+    left: 0; top: 0;
+    width: 240dp; height: 336dp;
+    z-index: 0;
+    border-radius: 12dp;
+    border: 1dp #ffffff24;
+    transform-origin: 0% 50%;
+    transform: translateY(0dp) scaleX(0.1917); /* 46 / 240 */
+    transition: transform 0.34s cubic-out;
+}
+.bk.selected .face { transform: translateY(0dp) scaleX(1); }
+.bk .glass { position: absolute; top: 0; right: 0; bottom: 0; left: 0; decorator: image(../../assets/images/card-glass.tga fill); }
+.bk .face .t { position: absolute; left: 18dp; right: 18dp; bottom: 16dp; font-family: Anybody; font-weight: 800; font-size: 23dp; line-height: 1.05; color: #ffffff; word-break: break-word; }
+.bk .ptag, .bk .updt {
+    position: absolute;
+    top: 10dp; left: 10dp;
+    padding: 3dp 6dp;
+    border-radius: 5dp;
+    background-color: #0000008c;
+    font-family: Oxanium;
+    font-weight: 700;
+    font-size: 9dp;
+    letter-spacing: 1dp;
+    text-transform: uppercase;
+    color: #ffffff;
+}
+.bk .updt { background-color: #f2f2f2; color: #0a0a0a; }
+.bk .ring {
+    position: absolute;
+    top: -2dp; right: -2dp; bottom: -2dp; left: -2dp;
+    border-radius: 14dp;
+    border: 3dp #ffffff;
+    opacity: 0;
+    animation: 1s cubic-out 2 glow;
+}
+/* The board they stand on. */
+#books .ledge { position: absolute; left: -12dp; right: -12dp; top: 340dp; height: 8dp; border-radius: 4dp; background-color: #ffffff1a; }
+body.anim-reduced .bk { transition: transform 0.2s cubic-out; }
+body.anim-reduced .bk .face, body.anim-reduced .bk .spine { transition: none; }
+body.fast .bk { transition: transform 0.1s linear-in-out; }
+body.fast .bk .face, body.fast .bk .spine { transition: transform 0.12s cubic-out; }
+
 /* Index of letters (A to Z sort): a click goes to the first game of that letter. */
 #letters { display: flex; flex-direction: column; gap: 1dp; padding: 4dp 0; overflow: hidden auto; }
 #letters .letter {

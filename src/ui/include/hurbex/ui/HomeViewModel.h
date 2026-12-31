@@ -54,6 +54,8 @@ struct GameCardVM {
     bool hasCover = false; // a cover picture is shown: the name is not written on the card
     Rml::String art;       // card gradient in the game's colour (RCSS decorator)
     Rml::String reflection; // the card's reflection on the floor: its cover upside down, or its dark colour
+    Rml::String spine;      // the same on the shelf: its spine, in the colours of its cover
+    Rml::String shortName;  // written along the spine
     Rml::String sub;        // line under a grid tile: "78 H · 3 D", or "NEVER PLAYED"
 };
 
@@ -192,6 +194,11 @@ public:
     // Hides or shows it again (I, L3, the toolbar button): it slides out and the carousel takes
     // the whole width, or the other way round. The new state goes to the saver.
     void toggleSheet();
+    // The view shown first (Shelf.h: "carousel", "grid", "shelf"), and where a new choice is kept.
+    void setHomeView(std::string_view key);
+    void setHomeViewSaver(std::function<void(const std::string& key)> save) { saveView_ = std::move(save); }
+    // How many books fit side by side on the shelf (told by HomeView).
+    void setShelfRoom(int room);
     void setSheetSaver(std::function<void(bool shown)> save) { saveSheet_ = std::move(save); }
     // What Hurbex is busy with ("Scanning your games…"), shown in the toolbar; empty = nothing.
     void setActivity(const std::string& text);
@@ -250,6 +257,9 @@ private:
     void play(int index);
     void select(int index);
     void toggleView();
+    void changeView(const std::string& key);
+    [[nodiscard]] bool inGrid() const { return viewKey_ == "grid"; }
+    void placeBooks();
     void openSearch();
     void closeSearch();
     void rebuildList(const GameId& keepSelected);
@@ -280,7 +290,13 @@ private:
     GameStatsById stats_;       // playtime and last session of every game
     GameCardVM current_;        // copie du jeu choisi (affiché en grand)
     int selected_ = 0;
-    bool gridView_ = false;     // V : carrousel <-> grille
+    Rml::String viewKey_ = "carousel"; // V: carousel, grid, shelf (Shelf.h)
+    std::function<void(const std::string&)> saveView_;
+    // The shelf: the games standing on it, and where its left edge is (it is centred).
+    int shelfRoom_ = 0, shelfFirst_ = 0, shelfCount_ = 0;
+    int shelfOpenAt_ = -1, shelfClosing_ = -1; // the case that shows its cover, and the one left just before
+    std::string shelfOpen_;                     // the game of shelfOpenAt_
+    Rml::String shelfWidth_ = "0dp", shelfLeft_ = "0dp";
     Rml::String status_;        // message bref (« Lancement de… »)
     LibrarySort sort_ = LibrarySort::MyLayout;
     Rml::String sortLabel_;     // translated name of the current sort

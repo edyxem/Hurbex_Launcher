@@ -122,10 +122,12 @@
                     </div>
                 </div>
                 <div class="views">
-                    <span class="view" data-class-on="!grid_view" data-event-click="set_view('carousel')">
-                        <span class="icon alone i-carousel" data-if="grid_view"></span><span class="icon alone i-carousel-dark" data-if="!grid_view"></span></span>
-                    <span class="view" data-class-on="grid_view" data-event-click="set_view('grid')">
-                        <span class="icon alone i-grid" data-if="!grid_view"></span><span class="icon alone i-grid-dark" data-if="grid_view"></span></span>
+                    <span class="view" data-class-on="view_mode == 'carousel'" data-event-click="set_view('carousel')">
+                        <span class="icon alone i-carousel" data-if="view_mode != 'carousel'"></span><span class="icon alone i-carousel-dark" data-if="view_mode == 'carousel'"></span></span>
+                    <span class="view" data-class-on="view_mode == 'grid'" data-event-click="set_view('grid')">
+                        <span class="icon alone i-grid" data-if="view_mode != 'grid'"></span><span class="icon alone i-grid-dark" data-if="view_mode == 'grid'"></span></span>
+                    <span class="view" data-class-on="view_mode == 'shelf'" data-event-click="set_view('shelf')">
+                        <span class="icon alone i-shelf" data-if="view_mode != 'shelf'"></span><span class="icon alone i-shelf-dark" data-if="view_mode == 'shelf'"></span></span>
                 </div>
                 <div class="pill dice" data-class-rolling="rolling" data-event-click="roll()"><span class="icon i-dice"></span><span class="label">home.dice</span></div>
                 <span class="counter">{{ counter }}</span>
@@ -143,7 +145,7 @@
 
             <!-- Carousel: the cards around the chosen game, in 3D (pos = place from the centre,
                  from -4 to 4; home.rcss turns each place into a position and an angle). -->
-            <div id="stage" data-if="games.size > 0 && !grid_view">
+            <div id="stage" data-if="games.size > 0 && view_mode == 'carousel'">
                 <!-- HomeView scales this box down in windows narrower than the mockup. -->
                 <div id="cards">
                 <div class="cv" data-for="game, i : games" data-if="i >= selected - 4 && selected + 4 >= i"
@@ -175,7 +177,7 @@
 
             <!-- Grid (V): a tile per game, its name and playtime under the cover; with the A to Z
                  sort, an index of letters on the right. -->
-            <div id="grid-wrap" data-if="games.size > 0 && grid_view">
+            <div id="grid-wrap" data-if="games.size > 0 && view_mode == 'grid'">
                 <div id="grid">
                     <div class="tile rise" data-for="game, i : games" data-attr-game="game.id" data-class-selected="i == selected"
                          data-event-click="select(i)" data-event-dblclick="play(i)"
@@ -197,6 +199,34 @@
                 <div id="letters" data-if="show_letters">
                     <span data-for="l : letters" class="letter" data-class-has="l.has"
                           data-event-click="jump_letter(l.letter)">{{ l.shown }}</span>
+                </div>
+            </div>
+
+            <!-- Shelf (V): the games side by side like comic books, by their spines; the selected
+                 one shows its cover (at = its place from the left, "after" = right of the open one:
+                 home.rcss turns both into a position; Shelf.h says which games stand here). -->
+            <div id="shelf" data-if="games.size > 0 && view_mode == 'shelf'">
+                <!-- HomeView scales this box to the window. -->
+                <div id="books" data-style-width="shelf_width" data-style-margin-left="shelf_left">
+                    <div class="bk" data-for="game, i : games" data-if="i >= shelf_first && shelf_first + shelf_count > i"
+                         data-attr-at="i - shelf_first" data-attr-game="game.id" data-class-after="i > selected"
+                         data-class-selected="i == selected"
+                         data-event-click="select(i)" data-event-dblclick="play(i)"
+                         data-event-mousedown="card_mouse(i, ev.button, ev.mouse_x, ev.mouse_y)">
+                        <div class="spine" data-style-decorator="game.spine">
+                            <div class="relief"></div>
+                            <span class="t">{{ game.short_name }}</span>
+                            <div class="updot" data-if="game.needs_update"></div>
+                        </div>
+                        <div class="face" data-if="i == selected || i == shelf_closing" data-style-decorator="game.art">
+                            <div class="glass"></div>
+                            <span class="ptag">{{ game.tag }}</span>
+                            <span class="updt" data-if="game.needs_update">home.update_badge</span>
+                            <span class="t" data-if="!game.has_cover">{{ game.name }}</span>
+                            <div class="ring" data-if="picked"></div>
+                        </div>
+                    </div>
+                    <div class="ledge"></div>
                 </div>
             </div>
 

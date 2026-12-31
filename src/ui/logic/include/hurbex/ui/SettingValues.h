@@ -19,6 +19,7 @@ inline constexpr bool kMusicOnByDefault = false;
 // was saved. Its code, track and setting are kept to bring it back by turning this on.
 inline constexpr bool kMenuMusicOffered = false;
 inline constexpr std::string_view kHomeBackdrop = "ui.home_backdrop"; // on / off: the game's banner behind Home
+inline constexpr std::string_view kHomeView = "ui.home_view";         // carousel / grid / shelf (Shelf.h, V)
 inline constexpr std::string_view kHomeSheet = "ui.home_sheet";       // on / off: Home's info panel shown (I, L3)
 inline constexpr std::string_view kLanguage = "language";             // fr / en
 inline constexpr std::string_view kCloseLauncher = "launch.close_launcher"; // on / off

@@ -3,6 +3,7 @@
 #include "hurbex/ui/FriendsFormat.h"
 #include "hurbex/ui/Format.h"
 #include "hurbex/ui/HomeSheet.h"
+#include "hurbex/ui/Shelf.h"
 
 #include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/DataModelHandle.h>
@@ -55,6 +56,8 @@ bool HomeViewModel::bind(Rml::Context& context) {
         card.RegisterMember("has_cover", &GameCardVM::hasCover);
         card.RegisterMember("art", &GameCardVM::art);
         card.RegisterMember("reflection", &GameCardVM::reflection);
+        card.RegisterMember("spine", &GameCardVM::spine);
+        card.RegisterMember("short_name", &GameCardVM::shortName);
         card.RegisterMember("sub", &GameCardVM::sub);
     }
     if (auto genre = ctor.RegisterStruct<SheetGenreVM>()) {
@@ -171,7 +174,12 @@ bool HomeViewModel::bind(Rml::Context& context) {
     ctor.Bind("games", &games_);
     ctor.Bind("selected", &selected_);
     ctor.Bind("current", &current_);
-    ctor.Bind("grid_view", &gridView_);
+    ctor.Bind("view_mode", &viewKey_);
+    ctor.Bind("shelf_first", &shelfFirst_);
+    ctor.Bind("shelf_count", &shelfCount_);
+    ctor.Bind("shelf_width", &shelfWidth_);
+    ctor.Bind("shelf_left", &shelfLeft_);
+    ctor.Bind("shelf_closing", &shelfClosing_);
     ctor.Bind("status", &status_);
     ctor.Bind("sort_label", &sortLabel_);
     ctor.Bind("search_open", &searchOpen_);
@@ -188,10 +196,7 @@ bool HomeViewModel::bind(Rml::Context& context) {
     ctor.BindEventCallback("set_sort", &HomeViewModel::onSetSort, this);
     ctor.BindEventCallback("roll", &HomeViewModel::onRoll, this);
     ctor.BindEventCallback("set_view", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
-        const bool grid = !args.empty() && args[0].Get<Rml::String>() == "grid";
-        if (grid != gridView_) {
-            toggleView();
-        }
+        changeView(homeViewFrom(args.empty() ? Rml::String() : args[0].Get<Rml::String>()));
     });
     ctor.BindEventCallback("move", &HomeViewModel::onMove, this);
     ctor.BindEventCallback("all_shortcuts", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
@@ -263,6 +268,9 @@ void HomeViewModel::refresh() {
     rebuildList(current_.id);
 }
 
+// Letters that fit along a spine (home.rcss, .bk .t).
+constexpr std::size_t kSpineLetters = 27;
+
 void HomeViewModel::rebuildList(const GameId& keepSelected) {
     list_ = library_.games({.favoritesOnly = filter_.kind == HomeFilterKind::Favorites,
                             .showHidden = filter_.kind == HomeFilterKind::Hidden,
@@ -304,11 +312,13 @@ void HomeViewModel::rebuildList(const GameId& keepSelected) {
         // With a cover, the card shows only the picture (mockup screen Main): the name is written
         // on the card only while the game has no cover yet, to tell the games apart.
         const std::string cover = coverLookup_ ? coverLookup_(g.id) : std::string();
+        const GameColors colours = colorsFor(g.id, tintLookup_ ? tintLookup_(g.id) : std::nullopt);
         games_.push_back(GameCardVM{g.id, shown, tr_.tr("platform." + std::string(toKey(g.platform))), tag,
                                     std::to_string(hours) + " h", g.needsUpdate, g.favorite, !cover.empty(),
                                     cardDecorator(g.id, cover),
                                     cardReflection(!cover.empty(), reflectionLookup_ ? reflectionLookup_(g.id) : std::string(),
-                                                   colorsFor(g.id, tintLookup_ ? tintLookup_(g.id) : std::nullopt)),
+                                                   colours),
+                                    spineDecorator(cover, colours), shortText(shown, kSpineLetters),
                                     sub});
     }
     // The same game stays selected after a new sort or a new scan, when it is still in the list.
@@ -331,8 +341,9 @@ void HomeViewModel::rebuildList(const GameId& keepSelected) {
     // Cards can be moved only in "My layout", without a name filter, outside the hidden games.
     canDrag_ = sort_ == LibrarySort::MyLayout && query_.empty() && filter_.kind != HomeFilterKind::Hidden;
     updateCurrent();
+    placeBooks();
     showCurrentColour(ambientSeconds(animationLevel_));
-    if (gridView_ && view_ != nullptr) {
+    if (inGrid() && view_ != nullptr) {
         view_->revealSelected();
     }
     if (model_) {
@@ -541,7 +552,7 @@ void HomeViewModel::setFilter(const HomeFilter& filter) {
 }
 
 bool HomeViewModel::atTopRow() const {
-    return !gridView_ || view_ == nullptr || selected_ < view_->gridColumns();
+    return !inGrid() || view_ == nullptr || selected_ < view_->gridColumns();
 }
 
 void HomeViewModel::setActivity(const std::string& text) {
@@ -857,7 +868,8 @@ void HomeViewModel::setAnimationLevel(AnimationLevel level) {
 }
 
 void HomeViewModel::dirtySelection() {
-    if (gridView_ && view_ != nullptr) {
+    placeBooks();
+    if (inGrid() && view_ != nullptr) {
         view_->revealSelected();
     }
     if (model_) {
@@ -919,7 +931,7 @@ void HomeViewModel::onKeyDown(Rml::DataModelHandle, Rml::Event&, const Rml::Vari
     case Rml::Input::KI_RIGHT: repeatMove(+1); break;
     case Rml::Input::KI_UP:   // in the grid, one row up or down
     case Rml::Input::KI_DOWN:
-        if (gridView_ && !searchOpen_ && view_ != nullptr) {
+        if (inGrid() && !searchOpen_ && view_ != nullptr) {
             const int row = view_->gridColumns();
             repeatMove(key == Rml::Input::KI_UP ? -row : row);
         }
@@ -1203,12 +1215,73 @@ void HomeViewModel::onToggleView(Rml::DataModelHandle, Rml::Event&, const Rml::V
 }
 
 void HomeViewModel::toggleView() {
-    gridView_ = !gridView_;
+    changeView(nextHomeView(viewKey_));
+}
+
+void HomeViewModel::changeView(const std::string& key) {
+    if (key == viewKey_) {
+        return;
+    }
     playSound("ui/switch.wav");
-    if (gridView_ && view_ != nullptr) {
+    setHomeView(key);
+    if (saveView_) {
+        saveView_(key);
+    }
+}
+
+void HomeViewModel::setHomeView(std::string_view key) {
+    viewKey_ = homeViewFrom(key);
+    placeBooks();
+    if (inGrid() && view_ != nullptr) {
         view_->revealSelected();
     }
-    model_.DirtyVariable("grid_view");
+    if (model_) {
+        model_.DirtyVariable("view_mode");
+    }
+}
+
+void HomeViewModel::setShelfRoom(int room) {
+    if (room != shelfRoom_) {
+        shelfRoom_ = room;
+        placeBooks();
+    }
+}
+
+void HomeViewModel::placeBooks() {
+    // Out of the shelf nothing is kept standing: the elements of the other views are enough.
+    const ShelfRange books = viewKey_ == "shelf" ? shelfRange(selected_, static_cast<int>(games_.size()), shelfRoom_) : ShelfRange{};
+    // The case just left closes while the new one opens: only these two show their cover. After a
+    // new sort or a new scan the places changed, so nothing closes.
+    const std::string open = books.count > 0 ? std::string(games_[static_cast<std::size_t>(selected_)].id) : std::string();
+    const bool sameList = shelfOpenAt_ >= 0 && shelfOpenAt_ < static_cast<int>(games_.size()) &&
+                          games_[static_cast<std::size_t>(shelfOpenAt_)].id == shelfOpen_;
+    if (const int closing = !sameList || books.count == 0 ? -1 : open == shelfOpen_ ? shelfClosing_ : shelfOpenAt_; closing != shelfClosing_) {
+        shelfClosing_ = closing;
+        if (model_) {
+            model_.DirtyVariable("shelf_closing");
+        }
+    }
+    shelfOpen_ = open;
+    shelfOpenAt_ = books.count > 0 ? selected_ : -1;
+    const bool resized = books.count != shelfCount_;
+    if (!resized && books.first == shelfFirst_) {
+        return;
+    }
+    shelfFirst_ = books.first;
+    shelfCount_ = books.count;
+    if (model_) {
+        model_.DirtyVariable("shelf_first");
+    }
+    if (resized) {
+        const float width = shelfWidth(books.count);
+        shelfWidth_ = std::format("{:.0f}dp", width);
+        shelfLeft_ = std::format("{:.0f}dp", -width / 2);
+        if (model_) {
+            for (const char* name : {"shelf_count", "shelf_width", "shelf_left"}) {
+                model_.DirtyVariable(name);
+            }
+        }
+    }
 }
 
 } // namespace hurbex

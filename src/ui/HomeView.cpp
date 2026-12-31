@@ -4,6 +4,7 @@
 #include "hurbex/ui/HomeSheet.h"
 #include "hurbex/ui/MenuPlacement.h"
 #include "hurbex/ui/PictureMemory.h"
+#include "hurbex/ui/Shelf.h"
 
 #include <RmlUi/Core/Element.h>
 #include <RmlUi/Core/Context.h>
@@ -499,6 +500,26 @@ void HomeView::fitCarousel() {
     document_.GetContext()->Update();
 }
 
+void HomeView::fitShelf() {
+    Rml::Element* shelf = document_.GetElementById("shelf");
+    Rml::Element* books = document_.GetElementById("books");
+    if (shelf == nullptr || books == nullptr || !shelf->IsVisible() || shelf->GetClientWidth() <= 0) {
+        shelfScale_ = 0;
+        return;
+    }
+    const float ratio = document_.GetContext()->GetDensityIndependentPixelRatio();
+    const ShelfFit fit = shelfFit(shelf->GetClientWidth() / ratio, shelf->GetClientHeight() / ratio);
+    if (std::abs(fit.scale - shelfScale_) >= 0.005F) {
+        shelfScale_ = fit.scale;
+        books->SetProperty("transform", std::format("scale({:.3f})", fit.scale));
+    }
+    if (fit.room != shelfRoom_ && shelfRoomTold_) {
+        shelfRoom_ = fit.room;
+        shelfRoomTold_(fit.room);
+        document_.GetContext()->Update();
+    }
+}
+
 void HomeView::fitFriends() {
     Rml::Element* layout = document_.GetElementById("layout");
     Rml::Element* column = document_.GetElementById("friends-rail");
@@ -568,6 +589,7 @@ void HomeView::requestTimedFrame() {
 void HomeView::afterUpdate() {
     fitFriends(); // first: it takes room from the carousel and the toolbar
     fitCarousel();
+    fitShelf();
     // A change is laid out at once (this frame), then checked again: un-tightened but still
     // too long, it is tightened back before anything is drawn.
     for (int pass = 0; pass < 2 && fitToolbar(); ++pass) {
@@ -601,15 +623,22 @@ void HomeView::afterUpdate() {
         Rml::Element* menu = document_.GetElementById("card-menu");
         if (menu != nullptr) {
             if (menuAtSelected_) {
-                Rml::Element* card = document_.QuerySelector("#stage .cv.selected");
-                if (card == nullptr) {
-                    card = document_.QuerySelector("#grid .tile.selected");
-                }
-                if (card != nullptr) {
+                // The three views always exist, two of them hidden: only the one on the screen counts.
+                for (const char* selector : {"#stage .cv.selected", "#grid .tile.selected", "#shelf .bk.selected"}) {
+                    Rml::Element* card = document_.QuerySelector(selector);
+                    if (card == nullptr || !card->IsVisible(true)) {
+                        continue;
+                    }
                     const auto at = card->GetAbsoluteOffset(Rml::BoxArea::Border);
                     const auto cardSize = card->GetBox().GetSize(Rml::BoxArea::Border);
                     menuX_ = at.x + cardSize.x * 0.5F;
                     menuY_ = at.y + cardSize.y * 0.3F;
+                    if (card->IsClassSet("bk")) { // moved along the shelf by a transform, which the offset ignores
+                        const float place = card->GetAttribute<int>("at", 0) * kBookStep;
+                        const float half = card->GetParentNode()->GetBox().GetSize().x * 0.5F;
+                        const float ratio = document_.GetContext()->GetDensityIndependentPixelRatio();
+                        menuX_ = at.x + half + (place * ratio + cardSize.x * 0.5F - half) * shelfScale_;
+                    }
                 }
             }
             const auto size = menu->GetBox().GetSize(Rml::BoxArea::Border);
