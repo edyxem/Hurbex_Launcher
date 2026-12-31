@@ -9,8 +9,10 @@
 #include <condition_variable>
 #include <deque>
 #include <functional>
+#include <memory>
 #include <mutex>
 #include <thread>
+#include <utility>
 
 namespace hurbex {
 
@@ -23,6 +25,15 @@ public:
 
     // `work` runs on the worker thread; `done` (optional) runs afterwards on the UI thread.
     void run(std::function<void()> work, std::function<void()> done = {});
+
+    // The same for a job that gives an answer: `done(answer)` runs on the UI thread. A job that
+    // fails (a disk or database error) answers `otherwise`.
+    template <typename Answer>
+    void ask(std::function<Answer()> work, std::function<void(Answer)> done, Answer otherwise = {}) {
+        auto answer = std::make_shared<Answer>(std::move(otherwise));
+        run([work = std::move(work), answer] { *answer = work(); },
+            [done = std::move(done), answer] { done(std::move(*answer)); });
+    }
 
     // Hurbex closes: waits for the job in progress, drops the others. Called before anything the
     // jobs use goes away (the destructor does it too, but it may come after them).

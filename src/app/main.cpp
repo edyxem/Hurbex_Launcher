@@ -313,6 +313,19 @@ void makeDailyCopy(const std::filesystem::path& database, hurbex::Journal& journ
     journal.write(hurbex::SqliteStorage::safetyCopy(database, copy) ? "library.copied" : "library.copy_failed");
 }
 
+// A picture file as the screens want it: its path in UTF-8, empty when there is none.
+std::string pathText(const std::optional<std::filesystem::path>& file) {
+    return file ? hurbex::pathToUtf8(*file) : std::string();
+}
+
+// The player's own picture for a game: its cover, its banner or the background of Home.
+bool importPicture(hurbex::CoverService& covers, const hurbex::GameId& id, hurbex::VisualKind kind,
+                   const std::filesystem::path& picture) {
+    return kind == hurbex::VisualKind::Cover    ? covers.importCover(id, picture)
+           : kind == hurbex::VisualKind::Banner ? covers.importChosenBanner(id, picture)
+                                                : covers.importBackdrop(id, picture);
+}
+
 constexpr std::string_view kStopped = "hurbex.stopped"; // last line of the journal after a clean stop
 
 // The modules, with the library file. When SQLite cannot open it (in use by another program,
@@ -359,6 +372,15 @@ std::unique_ptr<hurbex::App> openApp(hurbex::UiDispatcher& dispatcher, hurbex::L
 }
 
 #ifdef HURBEX_WITH_SOCIAL
+// How a request about the account ended goes in the journal, then to who asked. Never what was
+// typed or received (an e-mail, a name, a code): only what was asked and the key of the error.
+hurbex::AccountActions::Done noted(hurbex::Journal& journal, const char* what, hurbex::AccountActions::Done done) {
+    return [&journal, what, done = std::move(done)](const std::string& error) {
+        journal.write(std::string("account.") + what, "result=" + (error.empty() ? std::string("ok") : error));
+        done(error);
+    };
+}
+
 // The account as Settings > Account sees it: the answers come from the network thread, the
 // dispatcher brings them back to the UI thread.
 // `friends` (may be null) is told each time the player signs in or out.
@@ -417,18 +439,12 @@ hurbex::AccountActions makeAccountActions(hurbex::AccountService& accounts, hurb
         actions.setShown = [friends](hurbex::ShownToFriends shown, Done done) { friends->setShown(shown, std::move(done)); };
         actions.page = [friends] { return friends->state().page; };
         actions.setPage = [friends, &journal](bool on, Done done) {
-            friends->setPage(on, [&journal, on, done = std::move(done)](const std::string& error) {
-                journal.write(on ? "account.page_on" : "account.page_off", "result=" + (error.empty() ? std::string("ok") : error)); // never its code
-                done(error);
-            });
+            friends->setPage(on, noted(journal, on ? "page_on" : "page_off", std::move(done)));
         };
         actions.blocked = [friends] { return friends->state().blocked; };
         actions.unblock = [friends](const hurbex::FriendId& who, Done done) { friends->unblock(who, std::move(done)); };
         actions.deleteAccount = [friends, &journal](Done done) {
-            friends->deleteAccount([&journal, done = std::move(done)](const std::string& error) {
-                journal.write("account.delete", "result=" + (error.empty() ? std::string("ok") : error));
-                done(error);
-            });
+            friends->deleteAccount(noted(journal, "delete", std::move(done)));
         };
         actions.identity = [friends, &accounts] {
             using State = hurbex::AccountIdentity::State;
@@ -441,10 +457,7 @@ hurbex::AccountActions makeAccountActions(hurbex::AccountService& accounts, hurb
                                            s.me, accounts.account().value_or(hurbex::Account{}).discord};
         };
         actions.chooseName = [friends, &journal](Text name, bool sharing, Done done) {
-            friends->chooseName(name, sharing, [&journal, done = std::move(done)](const std::string& error) {
-                journal.write("account.choose_name", "result=" + (error.empty() ? std::string("ok") : error)); // never the name
-                done(error);
-            });
+            friends->chooseName(name, sharing, noted(journal, "choose_name", std::move(done)));
         };
     }
     return actions;
@@ -786,10 +799,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         return file ? coverRetry.pathFor(hurbex::pathToUtf8(*file)) : std::string();
     };
     home.setCoverLookup(coverOf);
-    home.setReflectionLookup([&covers](const hurbex::GameId& id) {
-        const auto file = covers.reflection(id);
-        return file ? hurbex::pathToUtf8(*file) : std::string();
-    });
+    home.setReflectionLookup([&covers](const hurbex::GameId& id) { return pathText(covers.reflection(id)); });
     // The tint of each cover (CoverTint.h): the colour of the backgrounds for that game.
     const auto tintOf = [&covers](const hurbex::GameId& id) -> std::optional<hurbex::Rgb> {
         const auto tint = covers.tint(id);
@@ -798,10 +808,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     home.setTintLookup(tintOf);
     // The picture behind Home, as chosen for each game in "Edit the visuals" (the banner by
     // default), unless the player turned it off for every game (Settings > Look).
-    home.setBannerLookup([&covers](const hurbex::GameId& id) {
-        const auto file = covers.backdrop(id);
-        return file ? hurbex::pathToUtf8(*file) : std::string();
-    });
+    home.setBannerLookup([&covers](const hurbex::GameId& id) { return pathText(covers.backdrop(id)); });
     home.setBackdropEnabled(keys::readSwitch(settingOf(keys::kHomeBackdrop), true));
     // The view the player chose last (V): carousel, grid or shelf.
     // The benchmark: always the carousel, or the view asked with --view=.
@@ -855,9 +862,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
                 },
             .saveChoice =
                 [&covers](const hurbex::GameId& id, hurbex::VisualKind kind, const std::filesystem::path& picture) {
-                    return kind == hurbex::VisualKind::Cover    ? covers.importCover(id, picture)
-                           : kind == hurbex::VisualKind::Banner ? covers.importChosenBanner(id, picture)
-                                                                : covers.importBackdrop(id, picture);
+                    return importPicture(covers, id, kind, picture);
                 }},
         hurbex::paths::dataDir() / "covers" / "gallery");
     // What was found online, kept in memory (the database is read once per game); emptied when
@@ -965,53 +970,53 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
                 }
             });
     }
-    home.refresh(); // the cards were built before the covers and the storage were known
-    home.refresh(); // with the collections
+    home.refresh(); // the cards were built before the covers, the storage and the collections were known
+    // A new scan of the library, then Home shows it; `done` comes after.
+    const auto rescan = [&app, &home](std::function<void()> done) {
+        app.refreshLibraryInBackground([&home, done = std::move(done)] {
+            home.refresh();
+            if (done) {
+                done();
+            }
+        });
+    };
     hurbex::GameActions gameActions;
     hurbex::VisualsViewModel* visualsWindow = nullptr; // made after the game page (below)
     gameActions.openFolder = [&app](const std::filesystem::path& folder) { app.system.openFolder(folder); };
     gameActions.folderSize = [&background](const std::filesystem::path& folder,
                                            std::function<void(std::uint64_t)> done) {
-        auto bytes = std::make_shared<std::uint64_t>(0);
-        background.run([folder, bytes] { *bytes = folderSize(folder); }, [bytes, done] { done(*bytes); });
+        background.ask<std::uint64_t>([folder] { return folderSize(folder); }, done);
     };
     gameActions.backup = [&app, &background](const hurbex::GameId& id, const std::filesystem::path& folder,
                                              std::function<void(bool)> done) {
-        auto ok = std::make_shared<bool>(false);
-        background.run([&app, id, folder, ok] { *ok = app.saves->backup(id, folder, false).has_value(); },
-                       [ok, done] { done(*ok); });
+        background.ask<bool>([&app, id, folder] { return app.saves->backup(id, folder, false).has_value(); }, done);
     };
     gameActions.restore = [&app, &background, &journal](const hurbex::SaveCopy& copy, const std::filesystem::path& folder,
                                               std::function<void(bool)> done) {
         // The game's own folder is never a saves folder (a restore would replace the game).
         const auto game = app.library->find(copy.game);
         const auto gameFolder = game ? game->installDir : std::filesystem::path();
-        auto ok = std::make_shared<bool>(false);
-        background.run([&app, copy, folder, gameFolder, ok, &journal] {
-            *ok = app.saves->restore(copy, folder, gameFolder);
-            journal.write(*ok ? "saves.restored" : "saves.restore_failed");
-        },
-                       [ok, done] { done(*ok); });
+        background.ask<bool>(
+            [&app, copy, folder, gameFolder, &journal] {
+                const bool ok = app.saves->restore(copy, folder, gameFolder);
+                journal.write(ok ? "saves.restored" : "saves.restore_failed");
+                return ok;
+            },
+            done);
     };
     gameActions.saveFolderAllowed = [&app](const std::filesystem::path& folder, const std::filesystem::path& gameFolder) {
         return app.saves->check(folder, gameFolder) == hurbex::SaveFolderProblem::None;
     };
     gameActions.pathExists = [&background](const std::filesystem::path& path, std::function<void(bool)> done) {
-        auto exists = std::make_shared<bool>(true);
-        background.run(
-            [path, exists] {
+        background.ask<bool>(
+            [path] {
                 std::error_code error;
                 // An access error is not "missing": no false alarm.
-                *exists = std::filesystem::exists(path, error) || static_cast<bool>(error);
+                return std::filesystem::exists(path, error) || static_cast<bool>(error);
             },
-            [exists, done] { done(*exists); });
+            done, true);
     };
-    gameActions.rescan = [&app, &home](std::function<void()> done) {
-        app.refreshLibraryInBackground([&home, done] {
-            home.refresh();
-            done();
-        });
-    };
+    gameActions.rescan = rescan;
     gameActions.cover = coverOf;
     gameActions.info = infoOf;
     // The Windows "Open" / "Save as" windows run their own message loop: never open one inside
@@ -1033,10 +1038,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
             visualsWindow->open(id);
         }
     };
-    gameActions.banner = [&covers](const hurbex::GameId& id) {
-        const auto file = covers.banner(id);
-        return file ? hurbex::pathToUtf8(*file) : std::string();
-    };
+    gameActions.banner = [&covers](const hurbex::GameId& id) { return pathText(covers.banner(id)); };
     gameActions.tint = tintOf;
     hurbex::GameViewModel gamePage(*app.library, *app.launch, *app.sessions, *app.storage, gameSettings, screens,
                                    translator, gameActions);
@@ -1089,17 +1091,14 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
 
     // "Edit the visuals" window (VisualsViewModel.h): name, cover, banner and Home background of a game, above the
     // game page. Every change refreshes the cards and the page.
-    const auto pathOf = [](const std::optional<std::filesystem::path>& file) {
-        return file ? hurbex::pathToUtf8(*file) : std::string();
-    };
     hurbex::VisualsViewModel visualsPage(
         *app.library, gallery, translator,
         hurbex::VisualsActions{
             .post = [&dispatcher](std::function<void()> work) { dispatcher.post(std::move(work)); },
             .background = [&background](std::function<void()> work,
                                         std::function<void()> done) { background.run(std::move(work), std::move(done)); },
-            .cover = [&covers, pathOf](const hurbex::GameId& id) { return pathOf(covers.cover(id)); },
-            .banner = [&covers, pathOf](const hurbex::GameId& id) { return pathOf(covers.banner(id)); },
+            .cover = [&covers](const hurbex::GameId& id) { return pathText(covers.cover(id)); },
+            .banner = [&covers](const hurbex::GameId& id) { return pathText(covers.banner(id)); },
             .hasChosen =
                 [&covers](const hurbex::GameId& id, hurbex::VisualKind kind) {
                     return kind == hurbex::VisualKind::Cover    ? covers.hasChosenCover(id)
@@ -1113,9 +1112,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
                 },
             .importPicture =
                 [&covers](const hurbex::GameId& id, hurbex::VisualKind kind, const std::filesystem::path& picture) {
-                    return kind == hurbex::VisualKind::Cover    ? covers.importCover(id, picture)
-                           : kind == hurbex::VisualKind::Banner ? covers.importChosenBanner(id, picture)
-                                                                : covers.importBackdrop(id, picture);
+                    return importPicture(covers, id, kind, picture);
                 },
             .reset =
                 [&covers](const hurbex::GameId& id, hurbex::VisualKind kind) {
@@ -1125,7 +1122,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
                         covers.resetBanner(id);
                     }
                 },
-            .backdrop = [&covers, pathOf](const hurbex::GameId& id) { return pathOf(covers.backdrop(id)); },
+            .backdrop = [&covers](const hurbex::GameId& id) { return pathText(covers.backdrop(id)); },
             .backdropSource =
                 [&covers](const hurbex::GameId& id) { return hurbex::backdropSourceText(covers.backdropSource(id)); },
             .setBackdropSource =
@@ -1138,24 +1135,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
                     gamePage.refresh();
                 }});
     visualsPage.bind(*context);
-    Rml::ElementDocument* visualsDoc = context->LoadDocument(screenFile("visuals.rml"));
-    if (visualsDoc != nullptr) {
-        visualsDoc->Hide();
-    }
-    visualsPage.setVisibility([&screens, &motion, visualsDoc](bool visible) {
-        if (visualsDoc == nullptr) {
-            return;
-        }
-        if (visible) {
-            visualsDoc->Show(Rml::ModalFlag::Modal, Rml::FocusFlag::Document);
-            motion.enter(*visualsDoc, hurbex::Motion::Entrance::Pop);
-        } else {
-            visualsDoc->Hide();
-            if (Rml::ElementDocument* current = screens.document(screens.current())) {
-                current->Focus();
-            }
-        }
-    });
+    visualsPage.setVisibility(screens.dialog(context->LoadDocument(screenFile("visuals.rml")), hurbex::Motion::Entrance::Pop));
     visualsWindow = &visualsPage;
     // Small pictures left by a Hurbex closed with the window open: deleted at start.
     background.run([&gallery] { gallery.clearThumbnails(); }, [] {});
@@ -1224,27 +1204,12 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         friendDoc = context->LoadDocument(screenFile("friend.rml"));
         groupDoc = context->LoadDocument(screenFile("group.rml"));
         if (page != nullptr && friendDoc != nullptr && groupDoc != nullptr) {
-            friendDoc->Hide();
-            groupDoc->Hide();
             screens.add(hurbex::Screen::Friends, page);
             friendsView = std::make_unique<hurbex::FriendsView>(*page, *friendDoc, *groupDoc, *friendsPage, later);
             friendsPage->setView(friendsView.get());
             groupsPanel->setView(friendsView.get());
-            const auto panelVisibility = [&screens, &motion](Rml::ElementDocument* panel) {
-                return [&screens, &motion, panel](bool visible) {
-                    if (visible) {
-                        panel->Show(Rml::ModalFlag::Modal, Rml::FocusFlag::Document);
-                        motion.enter(*panel, hurbex::Motion::Entrance::Panel);
-                    } else {
-                        panel->Hide();
-                        if (Rml::ElementDocument* current = screens.document(screens.current())) {
-                            current->Focus();
-                        }
-                    }
-                };
-            };
-            friendsPage->setPanelVisibility(panelVisibility(friendDoc));
-            groupsPanel->setPanelVisibility(panelVisibility(groupDoc));
+            friendsPage->setPanelVisibility(screens.dialog(friendDoc, hurbex::Motion::Entrance::Panel));
+            groupsPanel->setPanelVisibility(screens.dialog(groupDoc, hurbex::Motion::Entrance::Panel));
             // The friends' column of Home. A click opens that friend's panel on the Friends screen.
             home.setFriendActions({
                 .open =
@@ -1314,10 +1279,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     profilePage.setOnInitials(showInitials);
     profilePage.setCoverLookup(coverOf);
     profilePage.setTintLookup(tintOf);
-    profilePage.setBannerLookup([&covers](const hurbex::GameId& id) {
-        const auto file = covers.banner(id);
-        return file ? hurbex::pathToUtf8(*file) : std::string();
-    });
+    profilePage.setBannerLookup([&covers](const hurbex::GameId& id) { return pathText(covers.banner(id)); });
     profilePage.setCoverFileLookup([&covers](const hurbex::GameId& id) {
         return covers.cover(id).value_or(std::filesystem::path());
     });
@@ -1332,8 +1294,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
                 done(false, false);
                 return;
             }
-            auto ok = std::make_shared<bool>(false);
-            background.run([card, file, ok] { *ok = shareCards.savePng(card, *file); }, [ok, done] { done(true, *ok); });
+            background.ask<bool>([card, file] { return shareCards.savePng(card, *file); }, [done](bool ok) { done(true, ok); });
             });
         },
         [](const hurbex::ShareCard& card) { return shareCards.copyToClipboard(card); });
@@ -1365,24 +1326,8 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         });
     }
     notesPanel.bind(*context);
-    Rml::ElementDocument* notesDoc = context->LoadDocument(screenFile("notifications.rml"));
-    if (notesDoc != nullptr) {
-        notesDoc->Hide();
-    }
-    notesPanel.setVisibility([&screens, &motion, notesDoc](bool visible) {
-        if (notesDoc == nullptr) {
-            return;
-        }
-        if (visible) {
-            notesDoc->Show(Rml::ModalFlag::None, Rml::FocusFlag::Document);
-            motion.enter(*notesDoc, hurbex::Motion::Entrance::Panel);
-        } else {
-            notesDoc->Hide();
-            if (Rml::ElementDocument* current = screens.document(screens.current())) {
-                current->Focus();
-            }
-        }
-    });
+    notesPanel.setVisibility(screens.dialog(context->LoadDocument(screenFile("notifications.rml")),
+                                            hurbex::Motion::Entrance::Panel, hurbex::ScreenHost::Over::Beside));
     int lastUnread = app.notifications->unreadCount();
     notesPanel.setOnUnread([&nav, &sounds, &app, &lastUnread](int unread) {
         if (unread > lastUnread && app.launch->runningGames().empty()) { // nothing rings over a game
@@ -1415,10 +1360,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         closeAfterErase = true;
         return true;
     };
-    settingsActions.applyAnimations = [&applyAnimations, &homeView](hurbex::AnimationLevel level) {
-        applyAnimations(level);
-        (void)homeView;
-    };
+    settingsActions.applyAnimations = applyAnimations;
     settingsActions.applyInterfaceSize = applyInterfaceSize;
     settingsActions.applySounds = [&sounds](bool on, int volume) {
         sounds.setEnabled(on);
@@ -1442,7 +1384,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         }
         app.setLocalFolders(paths);
     };
-    settingsActions.rescan = [&app, &home] { app.refreshLibraryInBackground([&home] { home.refresh(); }); };
+    settingsActions.rescan = [rescan] { rescan({}); };
     // "Add a folder" (Settings, welcome screen): the Windows "Choose a folder" window, right after
     // the click (see pickProgram above).
     settingsActions.pickFolders = [makePicker, &dispatcher](bool several,
@@ -1456,9 +1398,9 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         });
     };
     settingsActions.detectPlatforms = [&app, &background](std::function<void(std::vector<std::string>, int)> done) {
-        auto names = std::make_shared<std::vector<std::string>>();
-        background.run([&app, names] { *names = app.installedPlatforms(); },
-                       [&app, names, done] { done(*names, static_cast<int>(app.library->games({}).size())); });
+        background.ask<std::vector<std::string>>(
+            [&app] { return app.installedPlatforms(); },
+            [&app, done](const std::vector<std::string>& names) { done(names, static_cast<int>(app.library->games({}).size())); });
     };
     settingsActions.gamesInFolder = [&app](const std::string& folder) {
         const auto root = hurbex::pathFromUtf8(folder);
@@ -1482,13 +1424,12 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
             return;
         }
         const char separator = hurbex::isFrench(translator.tr("app.locale")) ? ';' : ',';
-        auto ok = std::make_shared<bool>(false);
-        background.run(
-            [&app, file, separator, ok] {
+        background.ask<bool>(
+            [&app, file, separator] {
                 hurbex::DataExport exporter(*app.storage);
-                *ok = hurbex::DataExport::write(exporter.collect(), *file, separator);
+                return hurbex::DataExport::write(exporter.collect(), *file, separator);
             },
-            [ok, file, done] { done(true, *ok, hurbex::pathToUtf8(*file)); });
+            [file, done](bool ok) { done(true, ok, hurbex::pathToUtf8(*file)); });
         });
     };
     settingsActions.hiddenGames = [&app] { return static_cast<int>(app.library->games({.showHidden = true}).size()); };
@@ -1533,23 +1474,19 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     // Platforms screen (Settings > Platforms, or the empty library).
     hurbex::PlatformsActions platformsActions;
     platformsActions.installed = [&app, &background](std::function<void(std::vector<hurbex::PlatformId>)> done) {
-        auto ids = std::make_shared<std::vector<hurbex::PlatformId>>();
-        background.run(
-            [&app, ids] {
+        background.ask<std::vector<hurbex::PlatformId>>(
+            [&app] {
+                std::vector<hurbex::PlatformId> ids;
                 for (const auto& p : app.platforms.all()) {
                     if (p->isInstalled()) {
-                        ids->push_back(p->id());
+                        ids.push_back(p->id());
                     }
                 }
+                return ids;
             },
-            [ids, done] { done(*ids); });
+            done);
     };
-    platformsActions.rescan = [&app, &home](std::function<void()> done) {
-        app.refreshLibraryInBackground([&home, done] {
-            home.refresh();
-            done();
-        });
-    };
+    platformsActions.rescan = rescan;
     platformsActions.libraryChanged = [&home] { home.refresh(); };
     hurbex::PlatformsViewModel platformsPage(*app.library, *app.storage, screens, translator, platformsActions);
     platformsPage.bind(*context);
@@ -1572,11 +1509,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     welcomeAccount.bind(*context, "welcome");
     myPhoto.bind(*context, "welcome");
     // The keyboard leaves the box just used, now hidden: Enter continues, Esc goes back.
-    const auto leaveBox = [&screens] {
-        if (Rml::ElementDocument* page = screens.document(screens.current())) {
-            page->Focus();
-        }
-    };
+    const auto leaveBox = [&screens] { screens.focusCurrent(); };
     welcomeAccount.setOnSignedIn(leaveBox);
     accountPage.setOnNamed(leaveBox);
     // The keyboard goes to the box of the Hurbex name, only when it is on screen: Enter in a box
@@ -1640,9 +1573,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
         } else {
             sounds.play("ui/close.ogg");
             paletteDoc->Hide();
-            if (Rml::ElementDocument* current = screens.document(screens.current())) {
-                current->Focus(); // keyboard back to the screen below
-            }
+            screens.focusCurrent();
         }
     });
     if (paletteDoc != nullptr) {
@@ -1711,7 +1642,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
 
     // Analyse des plateformes en arrière-plan : l'écran ne l'attend pas.
     if (keys::readSwitch(settingOf(keys::kScanOnStart), true)) {
-        app.refreshLibraryInBackground([&home] { home.refresh(); });
+        rescan({});
     }
     app.watchLocalFolders([&home, &settingsPage] {
         home.refresh();
@@ -1834,17 +1765,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     if (!notes.empty() || offerAccount) { // the window is loaded only when it has something to show
         whatsNew.bind(*context);
         if (Rml::ElementDocument* whatsNewDoc = context->LoadDocument(screenFile("whatsnew.rml"))) {
-            whatsNew.setVisibility([&screens, &motion, whatsNewDoc](bool visible) {
-                if (visible) {
-                    whatsNewDoc->Show(Rml::ModalFlag::Modal, Rml::FocusFlag::Document);
-                    motion.enter(*whatsNewDoc, hurbex::Motion::Entrance::Pop);
-                } else {
-                    whatsNewDoc->Hide();
-                    if (Rml::ElementDocument* current = screens.document(screens.current())) {
-                        current->Focus();
-                    }
-                }
-            });
+            whatsNew.setVisibility(screens.dialog(whatsNewDoc, hurbex::Motion::Entrance::Pop));
             whatsNew.open(hurbex::toString(updates.current()), notes);
         }
     }
@@ -2164,24 +2085,8 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     sessionScreen.setCoverLookup(coverOf);
     sessionScreen.setTintLookup(tintOf);
     sessionScreen.bind(*context);
-    Rml::ElementDocument* sessionDoc = context->LoadDocument(screenFile("session.rml"));
-    if (sessionDoc != nullptr) {
-        sessionDoc->Hide();
-    }
-    sessionScreen.setVisibility([&screens, &motion, sessionDoc](bool visible) {
-        if (sessionDoc == nullptr) {
-            return;
-        }
-        if (visible) {
-            sessionDoc->Show(Rml::ModalFlag::None, Rml::FocusFlag::Document);
-            motion.enter(*sessionDoc, hurbex::Motion::Entrance::Page);
-        } else {
-            sessionDoc->Hide();
-            if (Rml::ElementDocument* current = screens.document(screens.current())) {
-                current->Focus();
-            }
-        }
-    });
+    sessionScreen.setVisibility(screens.dialog(context->LoadDocument(screenFile("session.rml")),
+                                               hurbex::Motion::Entrance::Page, hurbex::ScreenHost::Over::Beside));
     sessionScreen.setTroubleActions({
         .runAsAdministrator =
             [&gameSettings, &gamePage](const hurbex::GameId& id) {

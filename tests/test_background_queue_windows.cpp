@@ -8,7 +8,9 @@
 
 #include <atomic>
 #include <chrono>
+#include <stdexcept>
 #include <thread>
+#include <vector>
 
 using namespace hurbex;
 
@@ -24,6 +26,19 @@ TEST_CASE("Background queue: a job runs, and its end comes back through the disp
     }
     CHECK(worked);
     CHECK(done);
+}
+
+TEST_CASE("Background queue: a job gives its answer, or the one planned when it fails") {
+    UiDispatcher dispatcher;
+    BackgroundQueue queue(dispatcher);
+    std::vector<int> answers;
+    queue.ask<int>([] { return 42; }, [&answers](int n) { answers.push_back(n); });
+    queue.ask<int>([]() -> int { throw std::runtime_error("disk"); }, [&answers](int n) { answers.push_back(n); }, -1);
+    for (int i = 0; i < 500 && answers.size() < 2; ++i) {
+        dispatcher.drain();
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    CHECK(answers == std::vector<int>{42, -1});
 }
 
 TEST_CASE("Background queue: stop waits for the job in progress and drops the others") {

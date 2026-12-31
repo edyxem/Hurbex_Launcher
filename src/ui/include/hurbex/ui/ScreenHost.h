@@ -36,6 +36,14 @@ public:
     void onScreenChanged(std::function<void(Screen)> listener) override;
 
     [[nodiscard]] Rml::ElementDocument* document(Screen screen) const;
+    // The keyboard goes back to the screen on display (a dialog or a panel over it was closed).
+    void focusCurrent() const;
+
+    enum class Over { Modal, Beside }; // Modal: nothing below can be used while it is open
+    // Shows (true) or hides (false) a dialog or a panel above the screens. Hidden until then; a
+    // document that could not be loaded (null) is never shown.
+    [[nodiscard]] std::function<void(bool)> dialog(Rml::ElementDocument* document, Motion::Entrance entrance,
+                                                   Over over = Over::Modal);
 
 private:
     Rml::ElementDocument* header_;
