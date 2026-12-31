@@ -1,16 +1,11 @@
 #include "hurbex/adapters/WinHttpNetwork.h"
 
-#include "hurbex/core/Utf8Path.h"
-
-#include <windows.h>
-#include <winhttp.h>
+#include "WebAddress.h"
 
 #include <string>
 
 namespace hurbex {
 namespace {
-
-std::wstring wide(const std::string& utf8) { return pathFromUtf8(utf8).wstring(); }
 
 // Closes a WinHTTP handle at the end of a scope.
 class Handle {
@@ -104,44 +99,21 @@ HttpResponse WinHttpNetwork::send(const Request& request) const {
     if (session_ == nullptr) {
         return {};
     }
-    const std::wstring url = wide(request.url);
-    URL_COMPONENTS parts{};
-    parts.dwStructSize = sizeof(parts);
-    parts.dwHostNameLength = static_cast<DWORD>(-1);
-    parts.dwUrlPathLength = static_cast<DWORD>(-1);
-    parts.dwExtraInfoLength = static_cast<DWORD>(-1);
-    if (WinHttpCrackUrl(url.c_str(), 0, 0, &parts) == FALSE) {
-        return {};
-    }
-    const std::wstring host(parts.lpszHostName, parts.dwHostNameLength);
-    const std::wstring path = std::wstring(parts.lpszUrlPath, parts.dwUrlPathLength) +
-                              std::wstring(parts.lpszExtraInfo, parts.dwExtraInfoLength);
-    // HTTPS only, whoever asks: an http:// address would travel in clear and could be changed
-    // on the way (a cover, an update). WinHTTP never follows a redirection from https to http.
-    const bool secure = parts.nScheme == INTERNET_SCHEME_HTTPS;
-#ifndef NDEBUG
-    // Debug builds only: the trial server of supabase/tests, on this very PC.
-    const bool trial = parts.nScheme == INTERNET_SCHEME_HTTP && host == L"127.0.0.1";
-#else
-    constexpr bool trial = false;
-#endif
-    if (!secure && !trial) {
+    const auto address = webAddress(request.url);
+    if (!address) {
         return {};
     }
 
-    const Handle connection(WinHttpConnect(static_cast<HINTERNET>(session_), host.c_str(), parts.nPort, 0));
+    const Handle connection(WinHttpConnect(static_cast<HINTERNET>(session_), address->host.c_str(), address->port, 0));
     if (!connection) {
         return {};
     }
-    const Handle req(WinHttpOpenRequest(connection.get(), request.verb.c_str(), path.c_str(), nullptr, WINHTTP_NO_REFERER,
-                                        WINHTTP_DEFAULT_ACCEPT_TYPES, secure ? WINHTTP_FLAG_SECURE : 0));
+    const Handle req(WinHttpOpenRequest(connection.get(), request.verb.c_str(), address->path.c_str(), nullptr, WINHTTP_NO_REFERER,
+                                        WINHTTP_DEFAULT_ACCEPT_TYPES, address->secure ? WINHTTP_FLAG_SECURE : 0));
     if (!req) {
         return {};
     }
-    std::wstring headers;
-    for (const auto& [name, value] : request.headers) {
-        headers += wide(name) + L": " + wide(value) + L"\r\n";
-    }
+    const std::wstring headers = headerLines(request.headers);
     void* body = request.body.empty() ? WINHTTP_NO_REQUEST_DATA : const_cast<char*>(request.body.data());
     const auto size = static_cast<DWORD>(request.body.size());
     if (WinHttpSendRequest(req.get(), headers.empty() ? WINHTTP_NO_ADDITIONAL_HEADERS : headers.c_str(),

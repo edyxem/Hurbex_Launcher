@@ -64,6 +64,7 @@ ce qui touche Windows, le disque, le réseau ou une boutique s'y branche par une
 | `assets/` | Livré avec l'appli : `fonts/`, `icons/`, `images/`, `sfx/` (chacun avec ses licences), `online.json` (adresse publique et clé anon de Supabase) |
 | `tests/` | Tests Catch2, un fichier par sujet, et `fakes/` |
 | `supabase/` | Partie en ligne : migrations SQL (avec Row Level Security) et Edge Functions |
+| `server/` | Le serveur de Hurbex (v1.1, pas encore en ligne) : des modules avec une API, et la connexion en direct ([son README](../server/README.fr.md)) |
 | `third_party/rmlui_backends/` | Le backend officiel RmlUi 6.3 Win32 + DX11, copié (MIT), avec quelques changements Hurbex listés dans son README |
 | `cmake/` | `HurbexModule.cmake` (`hurbex_module()` crée un module), `HurbexWarnings.cmake` (/W4 /WX, ASan) |
 | `scripts/` | `setup.ps1` (outils), `dev.bat` (console de compilation), `make_installer.ps1`, générateurs Python de l'icône, des sons, des icônes et des images pré-dessinées |
@@ -98,7 +99,7 @@ ce qui touche Windows, le disque, le réseau ou une boutique s'y branche par une
 | `export/` | `DataExport` : les données du joueur en JSON et CSV |
 | `update/` | `UpdateService` : demande à GitHub la dernière version, compare les versions, télécharge l'installateur et vérifie sa signature avant de le lancer ; `WhatsNew` : les notes à montrer une fois après une mise à jour, lues dans le journal des changements livré avec l'application |
 | `gamepad/` | `GamepadService` : les boutons des manettes deviennent des actions (répétition quand on maintient, disposition Nintendo), copies de DS4Windows cachées, batterie faible, seulement le bouton PS / Guide quand Hurbex est derrière |
-| `social/` | Module optionnel (v1.1). `AccountService` : compte avec Discord, ou un e-mail et un mot de passe (Supabase Auth), session renouvelée toute seule ; `OnlineFriends` : les amis du serveur, demandés toutes les 3 à 60 s selon ce qui est à l'écran (quelques octets si rien n'a changé), messages gardés hors connexion ; `DemoFriends` : les faux  |
+| `social/` | Module optionnel (v1.1). `AccountService` : compte avec Discord, ou un e-mail et un mot de passe (Supabase Auth), session renouvelée toute seule ; `OnlineFriends` : les amis du serveur, demandés toutes les 3 à 60 s selon ce qui est à l'écran (quelques octets si rien n'a changé), messages gardés hors connexion ; `LiveNews` : tient la connexion en direct avec `server/`, qui dit quand demander tout de suite ; `DemoFriends` : les faux  |
 | `photos/` | `ProfilePhotos` (F-PL-10) : la photo du joueur (choisie, ou prise sur Discord) et celles de ses amis, gardées en fichiers sur le PC ; décide laquelle gagne entre le PC, le serveur et Discord. Marche sans le module social |
 
 ### `src/platforms` — une boutique par dossier
@@ -127,7 +128,7 @@ Toutes ne détectent que les jeux **installés**, à partir des fichiers locaux 
 |---|---|
 | `sqlite/` | `SqliteStorage` (`IStorage`) : schéma versionné avec migrations, mode WAL |
 | `windows/` | `WindowsSystem` (`ISystem` : processus, registre, liens, lancement en administrateur quand Windows l'exige), `AppPaths`, `SingleInstance`, `ProcessWatcher`, `FolderWatcher`, `ForegroundWatcher`, `StartupEntries`, `TrayIcon`, `FilePicker`, `ProcessStats`, `EcdsaSignatureCheck` (`ISignatureCheck` : signatures des mises à jour, ECDSA P-256 avec CNG), `DpapiSecretStore` (`ISecretStore` : la session de connexion, chiffrée par Windows) |
-| `http/` | `WinHttpNetwork` (`INetwork`) : HTTPS sur un fil dédié, avec le TLS de Windows |
+| `http/` | `WinHttpNetwork` (`INetwork`) : HTTPS sur un fil dédié, avec le TLS de Windows ; `WinHttpLive` (`ILiveConnection`) : la connexion en direct (WebSocket), sans fil qui attend |
 | `images/` | `WicImageDecoder` et `WicCoverImages` (jaquettes, WIC), `WicPhotoImages` (photos de profil : petit JPEG, image ronde), `ShareCardRenderer` (image de partage, Direct2D + DirectWrite) |
 | `audio/` | `SoundPlayer` (miniaudio, sons préchargés) |
 | `gamepad_sdl/` | `SdlGamepads` (`IGamepads`) : la partie manettes de SDL3 sur son propre fil, le seul module qui inclut SDL |

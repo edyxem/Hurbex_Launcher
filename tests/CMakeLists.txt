@@ -72,7 +72,7 @@ add_executable(hurbex_tests
 )
 target_include_directories(hurbex_tests PRIVATE fakes)
 if(HURBEX_WITH_SOCIAL)
-    target_sources(hurbex_tests PRIVATE test_account.cpp test_demo_friends.cpp test_friends_notifier.cpp test_online_friends.cpp)
+    target_sources(hurbex_tests PRIVATE test_account.cpp test_demo_friends.cpp test_friends_notifier.cpp test_live_news.cpp test_online_friends.cpp)
     target_link_libraries(hurbex_tests PRIVATE hurbex_social)
 endif()
 # The version and the changelogs of the project, for this file only: a new version number then
@@ -89,13 +89,13 @@ target_link_libraries(hurbex_tests PRIVATE
     yyjson::yyjson) # test_export.cpp reads the exported JSON back
 if(WIN32)
     # Windows adapters tested for real (folder watcher on a temporary folder).
-    target_sources(hurbex_tests PRIVATE test_folder_watcher.cpp test_startup_windows.cpp test_sounds_windows.cpp test_elevation_fallback.cpp test_offline_windows.cpp test_update_windows.cpp test_secret_store_windows.cpp test_single_instance_windows.cpp)
+    target_sources(hurbex_tests PRIVATE test_live_connection_windows.cpp test_folder_watcher.cpp test_startup_windows.cpp test_sounds_windows.cpp test_elevation_fallback.cpp test_offline_windows.cpp test_update_windows.cpp test_secret_store_windows.cpp test_single_instance_windows.cpp)
     # Two pieces of the application itself, small enough to be tested alone.
     target_sources(hurbex_tests PRIVATE test_background_queue_windows.cpp
         ${PROJECT_SOURCE_DIR}/src/app/BackgroundQueue.cpp ${PROJECT_SOURCE_DIR}/src/app/UiDispatcher.cpp
         test_start_options_windows.cpp ${PROJECT_SOURCE_DIR}/src/app/StartOptions.cpp)
     target_include_directories(hurbex_tests PRIVATE ${PROJECT_SOURCE_DIR}/src/app)
-    target_link_libraries(hurbex_tests PRIVATE hurbex_adapter_windows hurbex_adapter_audio)
+    target_link_libraries(hurbex_tests PRIVATE hurbex_adapter_windows hurbex_adapter_audio ws2_32 bcrypt crypt32)
     target_compile_definitions(hurbex_tests PRIVATE HURBEX_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 endif()
 hurbex_set_warnings(hurbex_tests)

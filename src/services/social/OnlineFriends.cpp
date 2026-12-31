@@ -197,7 +197,8 @@ OnlineFriends::OnlineFriends(INetwork& network, AccountService& accounts, Online
 
 // ---------- Talking to the server ----------
 
-void OnlineFriends::call(const std::string& function, std::string body, Then then, bool quietly) {
+void OnlineFriends::withAnswer(Then then, bool quietly,
+                               std::function<void(const std::string&, std::function<void(HttpResponse)>)> ask) {
     // On the network thread `this` is only carried, never used: it may be gone. `back` returns to
     // the UI thread, and looks there if it still lives.
     auto back = [this, alive = std::weak_ptr<int>(alive_), onUi = config_.onUi, then = std::move(then), quietly](HttpResponse r) {
@@ -207,13 +208,28 @@ void OnlineFriends::call(const std::string& function, std::string body, Then the
             }
         }, quietly);
     };
-    accounts_.withToken([&network = network_, url = config_.baseUrl + "/rest/v1/rpc/" + function, key = config_.anonKey,
-                         body = std::move(body), back = std::move(back)](const std::string& token, AccountError error) {
+    accounts_.withToken([ask = std::move(ask), back = std::move(back)](const std::string& token, AccountError error) {
         if (token.empty()) {
             back({error == AccountError::WrongCredentials ? 401 : 0, {}});
             return;
         }
-        network.post(url, {{"apikey", key}, {"Authorization", "Bearer " + token}, {"Content-Type", "application/json"}}, body, back);
+        ask(token, back);
+    });
+}
+
+void OnlineFriends::call(const std::string& function, std::string body, Then then, bool quietly) {
+    withAnswer(std::move(then), quietly,
+               [&network = network_, url = config_.baseUrl + "/rest/v1/rpc/" + function, key = config_.anonKey,
+                body = std::move(body)](const std::string& token, std::function<void(HttpResponse)> back) {
+        network.post(url, {{"apikey", key}, {"Authorization", "Bearer " + token}, {"Content-Type", "application/json"}}, body, std::move(back));
+    });
+}
+
+void OnlineFriends::put(const std::string& module, std::string body, Then then) {
+    withAnswer(std::move(then), false,
+               [&network = network_, url = config_.serverUrl + "/v1/" + module, body = std::move(body)](
+                   const std::string& token, std::function<void(HttpResponse)> back) {
+        network.put(url, {{"Authorization", "Bearer " + token}, {"Content-Type", "application/json"}}, body, std::move(back));
     });
 }
 
@@ -660,7 +676,24 @@ void OnlineFriends::tellPlaying() {
         return;
     }
     serverPlaying_ = wanted;
-    call("set_playing", Json().text("game", wanted).number("since_ms", millis(playingSince_)).str(), [this](const HttpResponse& r) {
+    if (config_.serverUrl.empty()) {
+        writePlaying(wanted);
+        return;
+    }
+    put("presence", Json().textOrNull("game", wanted).number("since", millis(playingSince_)).str(), [this, wanted](const HttpResponse& r) {
+        if (good(r)) {
+            return;
+        }
+        if (tooFast(r)) {
+            serverPlaying_.reset(); // told again after the next answer
+        } else if (serverPlaying_ == wanted) {
+            writePlaying(wanted); // the server is down: the friends see it at their next question
+        }
+    });
+}
+
+void OnlineFriends::writePlaying(const std::string& game) {
+    call("set_playing", Json().text("game", game).number("since_ms", millis(playingSince_)).str(), [this](const HttpResponse& r) {
         if (!good(r)) {
             serverPlaying_.reset(); // told again after the next answer
         }

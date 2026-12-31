@@ -62,6 +62,7 @@ touches Windows, the disk, the network or a store plugs into it through an inter
 | `assets/` | Shipped with the app: `fonts/`, `icons/`, `images/`, `sfx/` (each with its licences), `online.json` (public Supabase address and anon key) |
 | `tests/` | Catch2 tests, one file per subject, and `fakes/` |
 | `supabase/` | Online part: SQL migrations (with Row Level Security) and Edge Functions |
+| `server/` | The server of Hurbex (v1.1, not online yet): modules with an API, and the live connection ([its README](../server/README.md)) |
 | `third_party/rmlui_backends/` | The official RmlUi 6.3 Win32 + DX11 backend, copied (MIT), with a few Hurbex changes listed in its README |
 | `cmake/` | `HurbexModule.cmake` (`hurbex_module()` creates a module), `HurbexWarnings.cmake` (/W4 /WX, ASan) |
 | `scripts/` | `setup.ps1` (tools), `dev.bat` (build console), `make_installer.ps1`, Python generators for the icon, sounds, icons and pre-drawn images |
@@ -96,7 +97,7 @@ touches Windows, the disk, the network or a store plugs into it through an inter
 | `export/` | `DataExport`: the player's data as JSON and CSV |
 | `update/` | `UpdateService`: asks GitHub for the latest release, compares versions, downloads the installer and checks its signature before it is run; `WhatsNew`: the notes to show once after an update, read from the changelog shipped with the app |
 | `gamepad/` | `GamepadService`: the controllers' buttons become actions (repeat while held, Nintendo layout), copies made by DS4Windows hidden, low battery, only the PS / Guide button when Hurbex is behind |
-| `social/` | Optional module (v1.1). `AccountService`: account with Discord, or an e-mail and a password (Supabase Auth), session renewed by itself; `OnlineFriends`: the friends of the server, asked every 3 to 60 s depending on what is on screen (a few bytes when nothing changed), messages kept while offline; `DemoFriends`: the fake ones |
+| `social/` | Optional module (v1.1). `AccountService`: account with Discord, or an e-mail and a password (Supabase Auth), session renewed by itself; `OnlineFriends`: the friends of the server, asked every 3 to 60 s depending on what is on screen (a few bytes when nothing changed), messages kept while offline; `LiveNews`: keeps the live connection with `server/`, which says when to ask at once; `DemoFriends`: the fake ones |
 | `photos/` | `ProfilePhotos` (F-PL-10): the photo of the player (chosen, or taken from Discord) and the ones of their friends, kept as files on the PC; decides which one wins between the PC, the server and Discord. Works without the social module |
 
 ### `src/platforms` — one store per folder
@@ -125,7 +126,7 @@ All detect **installed** games only, from the store's own local files.
 |---|---|
 | `sqlite/` | `SqliteStorage` (`IStorage`): versioned schema with migrations, WAL mode |
 | `windows/` | `WindowsSystem` (`ISystem`: processes, registry, URIs, start as administrator when Windows requires it), `AppPaths`, `SingleInstance`, `ProcessWatcher`, `FolderWatcher`, `ForegroundWatcher`, `StartupEntries`, `TrayIcon`, `FilePicker`, `ProcessStats`, `EcdsaSignatureCheck` (`ISignatureCheck`: update signatures, ECDSA P-256 with CNG), `DpapiSecretStore` (`ISecretStore`: the login session, encrypted by Windows) |
-| `http/` | `WinHttpNetwork` (`INetwork`): HTTPS on a dedicated thread, with Windows' own TLS |
+| `http/` | `WinHttpNetwork` (`INetwork`): HTTPS on a dedicated thread, with Windows' own TLS; `WinHttpLive` (`ILiveConnection`): the live connection (WebSocket), without a thread that waits |
 | `images/` | `WicImageDecoder` and `WicCoverImages` (covers, WIC), `WicPhotoImages` (profile photos: small JPEG, round picture), `ShareCardRenderer` (share card, Direct2D + DirectWrite) |
 | `audio/` | `SoundPlayer` (miniaudio, preloaded sounds) |
 | `gamepad_sdl/` | `SdlGamepads` (`IGamepads`): SDL3's controller part on its own thread, the only module that includes SDL |

@@ -12,7 +12,9 @@
 #include "hurbex/ui/AccountViewModel.h"
 #ifdef HURBEX_WITH_SOCIAL
 #include "hurbex/adapters/DpapiSecretStore.h"
+#include "hurbex/adapters/WinHttpLive.h"
 #include "hurbex/social/AccountService.h"
+#include "hurbex/social/LiveNews.h"
 #include "hurbex/social/OnlineFriends.h"
 #endif
 
@@ -50,10 +52,18 @@ class OnlineServices {
     // friends to show, no Friends tab.
     std::unique_ptr<IFriends> friends;
     std::function<void()> fakeNews; // --demo: something a friend does, a moment after the start
+#ifdef HURBEX_WITH_SOCIAL
+    // The live connection: the server says when something changed (config.serverUrl empty: never).
+    // After `friends`, which it wakes: gone before them.
+    WinHttpLive liveConnection;
+    std::unique_ptr<LiveNews> liveNews;
+    std::unique_ptr<Alarm> liveAlarm;
+#endif
 
   private:
 #ifdef HURBEX_WITH_SOCIAL
     void makeFriends(UiDispatcher& dispatcher, const Translator& translator, const StartOptions& options);
+    void listenToServer(UiDispatcher& dispatcher);
 #endif
 };
 

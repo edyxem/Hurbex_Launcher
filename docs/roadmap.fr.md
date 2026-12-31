@@ -128,6 +128,10 @@ tout de suite, avec moins de trafic. Demander toutes les quelques secondes reste
 connexion tombe. Le budget au repos tient (0 % de processeur, aucune image dessinée), et les règles
 de sécurité des tables valent aussi pour ce que la connexion envoie.
 
+*Fait le 2026-12-31, sur le PC seulement* : la base du serveur (`server/`), la connexion d'un joueur,
+la connexion en direct et la présence. Ensuite : messages et groupes, amis et profils, puis la mise en
+ligne.
+
 **Critère de sortie** : deux joueurs créent un compte, s'ajoutent, se voient jouer, s'invitent et
 consultent ce que l'autre partage ; tout le local marche serveur coupé.
 

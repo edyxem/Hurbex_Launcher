@@ -30,6 +30,7 @@ OnlineConfig configOf(const StartOptions& options, const std::filesystem::path& 
     OnlineConfig trial;
     trial.baseUrl = options.trialServer;
     trial.anonKey = "trial";
+    trial.serverUrl = options.trialLive;
     trial.discord = true;
     return trial;
 }
@@ -188,6 +189,7 @@ void OnlineServices::makeFriends(UiDispatcher& dispatcher, const Translator& tra
             OnlineFriendsConfig{
                 .baseUrl = config.baseUrl,
                 .anonKey = config.anonKey,
+                .serverUrl = config.serverUrl,
                 .onUi =
                     [&dispatcher](std::function<void()> work, bool quietly) {
                         quietly ? dispatcher.postQuiet(std::move(work)) : dispatcher.post(std::move(work));
@@ -198,6 +200,7 @@ void OnlineServices::makeFriends(UiDispatcher& dispatcher, const Translator& tra
         Rml::LoadFontFace(paths::symbolFont().string(), true);
         syncAlarm = std::make_unique<Alarm>(dispatcher, [this] { onlineFriends->sync(); }, true);
         friends = std::move(service);
+        listenToServer(dispatcher);
     } else if (options.mode == LibraryMode::Demo) {
         std::vector<std::string> names;
         for (const auto& game : DemoPlatform{}.detect()) {
@@ -215,6 +218,27 @@ void OnlineServices::makeFriends(UiDispatcher& dispatcher, const Translator& tra
         }
         friends = std::move(demo);
     }
+}
+
+void OnlineServices::listenToServer(UiDispatcher& dispatcher) {
+    if (config.serverUrl.empty()) {
+        return;
+    }
+    liveNews = std::make_unique<LiveNews>(
+        liveConnection, accounts,
+        LiveNewsConfig{.serverUrl = config.serverUrl,
+                       .onUi = [&dispatcher](std::function<void()> work) { dispatcher.postQuiet(std::move(work)); },
+                       .wakeAfter = [this](std::chrono::seconds s) { liveAlarm->set(Clock::now() + s); },
+                       .changed = [this] { onlineFriends->sync(); }});
+    liveAlarm = std::make_unique<Alarm>(dispatcher, [this] { liveNews->retry(); }, true);
+    onlineFriends->onChanged([this] {
+        const auto link = onlineFriends->state().link;
+        if (link == FriendsLink::Ready) {
+            liveNews->follow(true);
+        } else if (link == FriendsLink::SignedOut || link == FriendsLink::NameNeeded || link == FriendsLink::Unavailable) {
+            liveNews->follow(false);
+        } // Connecting, Offline: it goes on as it is
+    });
 }
 
 #else

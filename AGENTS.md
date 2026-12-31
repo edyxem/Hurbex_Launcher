@@ -20,6 +20,7 @@ the roadmap: keep the architecture ready for them, but do not build them before 
 - Data: two databases
   - SQLite (WAL) on the player's PC: library, playtime, sessions, saves, settings, cache (src/adapters/sqlite)
   - Supabase (free tier, EU region) online: server functions that keep the API keys (v1); accounts and social features (v1.1)
+- Server (v1.1, `server/`): TypeScript + Hono on Cloudflare Workers, WebSocket through a Durable Object, free plan only; one module per subject under `/v1/<name>`; accounts and data stay in Supabase
 - Login (v1.1), both through Supabase Auth: with Discord (OAuth2 in the system browser, the simplest) or with an e-mail and a password. Hurbex never stores a password; it never asks for a store password
 - WinHTTP + yyjson, WIC, Direct2D/DirectWrite, miniaudio, CNG (update signatures), SDL3 (controllers only, src/adapters/gamepad_sdl); planned: PresentMon
 - Updates of Hurbex: home-made (src/services/update), GitHub Releases + installer signed in CI (.github/workflows/release.yml)
@@ -52,6 +53,7 @@ Measured with the benchmark (bench/README.md).
 | an emulator (v1.3)                              | assets/emulators/<name>.json (profile)  |
 | talk to Windows, SQLite, network, audio         | src/adapters/<tech>                     |
 | an online table, policy or server function      | supabase/migrations, supabase/functions |
+| a route of the server, something live           | server/src/modules                      |
 | a screen                                        | ui/screens + ui/styles + src/ui         |
 | a displayed text                                | ui/i18n/en.json and fr.json             |
 | a sound                                         | assets/sfx/<ui/launch/notify> + assets/sfx/LICENCES.md |
@@ -80,6 +82,7 @@ Measured with the benchmark (bench/README.md).
 - Build: cmake --preset debug && cmake --build --preset debug
 - Run: build/debug/src/app/hurbex.exe (add --demo for fake games)
 - Tests: ctest --preset debug
+- Server: in server/, npm install, then npm run check and npm test
 - Optimized build: cmake --preset release && cmake --build --preset release
 - Installer: powershell -ExecutionPolicy Bypass -File scripts/make_installer.ps1 (Inno Setup 6.3+)
 - Benchmark: powershell -ExecutionPolicy Bypass -File bench/run.ps1 -Preset release (about 55 s, hands off)

@@ -51,6 +51,7 @@ StartOptions readStartOptions(std::string_view arguments) {
 #ifndef NDEBUG
     options.trialFolder = argumentValue(arguments, "--try-folder=").value_or("");
     options.trialServer = argumentValue(arguments, "--try-online=").value_or("");
+    options.trialLive = argumentValue(arguments, "--try-live=").value_or("");
 #endif
     options.bench = hasArgument(arguments, "--bench");
     options.mode =

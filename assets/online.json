@@ -1,6 +1,7 @@
 {
-  "_comment": "Public address and anon key of Hurbex's Supabase project (both may ship in the app; secrets stay in the Edge Function). Empty = Hurbex stays offline: no covers from the Internet. discord: true once the login with Discord is turned on in that project (supabase/README.md).",
+  "_comment": "Public address and anon key of Hurbex's Supabase project (both may ship in the app; secrets stay in the Edge Function). Empty = Hurbex stays offline: no covers from the Internet. serverUrl: the server of Hurbex (server/), once it is online; empty = no live connection, Hurbex asks every few seconds. discord: true once the login with Discord is turned on in that project (supabase/README.md).",
   "supabaseUrl": "https://fcunhvejpyoxtichjvnl.supabase.co",
   "anonKey": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZjdW5odmVqcHlveHRpY2hqdm5sIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUyMDg0NTcsImV4cCI6MjExMDc4NDQ1N30.jVrpbJ_Yit1rTilFz7OuSg_J9W7L9vegXg2vKVlXMm8",
+  "serverUrl": "",
   "discord": false
 }

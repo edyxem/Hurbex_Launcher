@@ -151,6 +151,11 @@ TEST_CASE("Metadata: the online config gives the function's address, empty means
     CHECK(config.metadataEndpoint == "https://abc.supabase.co/functions/v1/metadata");
     CHECK(config.visualsEndpoint == "https://abc.supabase.co/functions/v1/visuals");
     CHECK(config.anonKey == "public");
+    CHECK(config.serverUrl.empty());
+    dir.write("server.json", R"({"supabaseUrl":"https://abc.supabase.co","anonKey":"public","serverUrl":"https://live.example/"})");
+    CHECK(readOnlineConfig(dir.path() / "server.json").serverUrl == "https://live.example");
+    dir.write("clear.json", R"({"supabaseUrl":"https://abc.supabase.co","anonKey":"public","serverUrl":"http://live.example"})");
+    CHECK(readOnlineConfig(dir.path() / "clear.json").serverUrl.empty()); // HTTPS only
     dir.write("empty.json", R"({"supabaseUrl":"","anonKey":""})");
     CHECK(readOnlineConfig(dir.path() / "empty.json").metadataEndpoint.empty());
     CHECK(readOnlineConfig(dir.path() / "missing.json").metadataEndpoint.empty());

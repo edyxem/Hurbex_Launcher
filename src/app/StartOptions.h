@@ -16,8 +16,9 @@ struct StartOptions {
     std::string openedLink;
     // Trials of the online part, in debug builds only (docs/development.md): several Hurbex on one
     // PC, each with its own data (--try-folder=aya), talking through a server of this PC
-    // (--try-online=http://127.0.0.1:54400).
-    std::string trialFolder, trialServer;
+    // (--try-online=http://127.0.0.1:54400), with the live connection of another (server/, "npm run
+    // trial": --try-live=http://127.0.0.1:54401).
+    std::string trialFolder, trialServer, trialLive;
     // --demo: invented games. --showcase: well-known real games for the website screenshots
     // (docs/website-screenshots.md). --bench never touches the real library: the demo games, or with
     // --showcase the ones of the showcase (they have real pictures: the background is measured too).

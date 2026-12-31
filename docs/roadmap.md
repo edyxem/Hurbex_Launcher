@@ -120,6 +120,9 @@ open instead: messages, presence and invitations arrive at once, with less traff
 seconds stays as the fallback when the connection drops. The idle budget holds (0 % CPU, no frame
 drawn), and the security rules of the tables apply to what the connection sends too.
 
+*Done on 2026-12-31, on the PC only*: the base of the server (`server/`), sign-in, live connection and
+presence. Next: messages and groups, friends and profiles, then putting it online.
+
 **Exit criterion**: two players create an account, add each other, see each other play, invite
 each other and see what the other shares; everything local works with the server down.
 

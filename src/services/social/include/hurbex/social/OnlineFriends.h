@@ -30,6 +30,7 @@ namespace hurbex {
 struct OnlineFriendsConfig {
     std::string baseUrl; // https://<project>.supabase.co
     std::string anonKey; // public key of the project
+    std::string serverUrl = {}; // the server of Hurbex (server/), which warns the friends at once; empty = none
     // Quietly: for the regular questions, which draw nothing when nothing changed.
     std::function<void(std::function<void()> work, bool quietly)> onUi; // runs this on the UI thread, soon (never at once)
     std::function<void(std::chrono::seconds)> wakeAfter; // calls sync() after this time (replaces the last one)
@@ -135,6 +136,10 @@ private:
 
     using Then = std::function<void(HttpResponse)>;
     void call(const std::string& function, std::string body, Then then, bool quietly = false);
+    // The same to the server of Hurbex: PUT /v1/<module>.
+    void put(const std::string& module, std::string body, Then then);
+    // With a valid token, or status 0 or 401; the answer comes back on the UI thread.
+    void withAnswer(Then then, bool quietly, std::function<void(const std::string& token, std::function<void(HttpResponse)> back)> ask);
     // An action: then a sync; or why it was not done, told to the player.
     void act(const std::string& function, std::string body);
     void answered(const HttpResponse& response, const std::string& account);
@@ -146,6 +151,7 @@ private:
     void write(std::string with, bool group, const std::string& text);
     void rebuild(); // state_ = what the server said + the echoes; then the listeners
     void tellPlaying();
+    void writePlaying(const std::string& game); // straight in the database, without warning anybody
     void tellMine();
     void lookInvitation();
     void acceptInvitation();

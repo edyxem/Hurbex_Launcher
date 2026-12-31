@@ -237,8 +237,12 @@ build\debug\src\app\hurbex.exe --demo --try-online=http://127.0.0.1:54400 --try-
 build\debug\src\app\hurbex.exe --demo --try-online=http://127.0.0.1:54400 --try-folder=bob
 ```
 
+Avec la connexion en direct aussi (un ami qui arrive, joue ou part est vu tout de suite), lance le
+serveur de Hurbex dans une autre console (`cd server`, `npm install` une fois, `npm run trial`), et
+ajoute `--try-live=http://127.0.0.1:54401` à chaque Hurbex.
+
 Crée un compte dans chacun (n'importe quelle adresse, un mot de passe de 8 caractères), choisis un
-pseudo, ajoute l'autre. Rien ne sort du PC. Ces deux options n'existent pas dans la version publiée.
+pseudo, ajoute l'autre. Rien ne sort du PC. Ces trois options n'existent pas dans la version publiée.
 
 Un lien d'invitation, comme un clic l'ouvrirait (l'installateur déclare `hurbex://` à Windows ; ta
 propre compilation n'est pas déclarée) : `build\debug\src\app\hurbex.exe --try-folder=bob --link

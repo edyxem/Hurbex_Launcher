@@ -237,6 +237,40 @@ TEST_CASE("Online friends: the game played is told, never when the player does n
     CHECK(quiet.lastBodyOf("set_playing").empty());
 }
 
+TEST_CASE("Online friends: with the server of Hurbex, the game played goes through it; server down, straight to the database") {
+    Setup s;
+    s.friends = std::make_unique<OnlineFriends>(
+        s.network, s.accounts,
+        OnlineFriendsConfig{.baseUrl = kBase, .anonKey = "anon", .serverUrl = "https://server.example",
+                            .onUi = [&s](std::function<void()> work, bool) { s.ui.push_back(std::move(work)); }});
+    const std::string address = "https://server.example/v1/presence";
+    const auto times = [&s](const std::string& url) { return std::ranges::count(s.network.asked, url); };
+    s.answer("set_playing", 204);
+    s.network.answers[address] = {204, ""};
+    s.syncWith(world("m1", ""));
+    s.friends->setPlaying("Iron Vale", Clock::time_point(4000s));
+    s.run();
+    const std::string expected = R"({"game":"Iron Vale","since":4000000})";
+    CHECK(s.network.bodies.back() == expected);
+    CHECK(s.network.headersSent.back().at(0) == std::pair<std::string, std::string>("Authorization", "Bearer A"));
+    CHECK(times(address) == 1);
+    CHECK(times(kRpc + "set_playing") == 0);
+
+    s.network.answers[address] = {503, ""};
+    s.friends->setPlaying("", {});
+    s.run();
+    CHECK(times(kRpc + "set_playing") == 1);
+    CHECK(s.lastBodyOf("set_playing").starts_with(R"({"game":"")"));
+
+    s.network.answers[address] = {429, ""}; // too fast: later, and not by another way
+    s.friends->setPlaying("Kassia", Clock::time_point(5000s));
+    s.run();
+    CHECK(times(kRpc + "set_playing") == 1);
+    s.network.answers[address] = {204, ""};
+    s.syncWith(R"({"same":true})");
+    CHECK(times(address) == 4);
+}
+
 TEST_CASE("Online friends: asking somebody tells what became of it") {
     Setup s;
     s.syncWith(world("m1", ""));

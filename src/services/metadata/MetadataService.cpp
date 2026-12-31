@@ -37,15 +37,22 @@ OnlineConfig readOnlineConfig(const std::filesystem::path& file) {
     yyjson_val* root = yyjson_doc_get_root(doc);
     const char* url = yyjson_get_str(yyjson_obj_get(root, "supabaseUrl"));
     const char* key = yyjson_get_str(yyjson_obj_get(root, "anonKey"));
-    std::string base = url != nullptr ? url : "";
-    while (!base.empty() && base.back() == '/') {
-        base.pop_back();
-    }
+    const auto address = [](const char* text) {
+        std::string out = text != nullptr ? text : "";
+        while (!out.empty() && out.back() == '/') {
+            out.pop_back();
+        }
+        return out;
+    };
+    const std::string base = address(url);
     if (base.starts_with("https://") && key != nullptr && *key != '\0') {
         config.metadataEndpoint = base + "/functions/v1/metadata";
         config.visualsEndpoint = base + "/functions/v1/visuals";
         config.anonKey = key;
         config.baseUrl = base;
+        if (const std::string server = address(yyjson_get_str(yyjson_obj_get(root, "serverUrl"))); server.starts_with("https://")) {
+            config.serverUrl = server;
+        }
         config.discord = yyjson_get_bool(yyjson_obj_get(root, "discord"));
     }
     yyjson_doc_free(doc);
