@@ -106,9 +106,12 @@
 
         <div id="chat" data-if="!creating && tab == 'messages'">
             <div class="note centre" data-if="lines.size == 0">friends.no_message</div>
-            <div class="ln col" data-for="m : lines" data-class-mine="m.mine" data-class-mid="m.kind == 'time'">
-                <div class="time" data-if="m.kind == 'time'">{{ m.text }}</div>
+            <!-- The author above, then the same line as in the panel of a friend. Not one flex column for
+                 all: RmlUi gave a message of two lines the height of one. -->
+            <div data-for="m : lines">
                 <div class="author" data-if="m.who != ''"><div class="av tiny" data-style-background-color="m.tone" data-style-decorator="m.photo">{{ m.ini }}</div><span>{{ m.who }}</span></div>
+                <div class="ln" data-class-mine="m.mine" data-class-mid="m.kind == 'time'">
+                <div class="time" data-if="m.kind == 'time'">{{ m.text }}</div>
                 <div class="msg" data-if="m.kind == 'text'">{{ m.text }}</div>
                 <div class="inv" data-if="m.kind == 'invite'">
                     <div class="cv big" data-style-decorator="m.art"></div>
@@ -122,6 +125,7 @@
                         </div>
                         <div class="sub" data-if="!m.waiting">{{ m.result }}</div>
                     </div>
+                </div>
                 </div>
             </div>
         </div>

@@ -377,9 +377,6 @@ body#friend-doc, body#group-doc { background-color: transparent; z-index: 18; }
 .ln { display: flex; margin-bottom: 6dp; }
 .ln.mine { justify-content: flex-end; }
 .ln.mid { justify-content: center; }
-.ln.col { flex-direction: column; align-items: flex-start; }
-.ln.col.mine { align-items: flex-end; }
-.ln.col.mid { align-items: center; }
 .author { display: flex; align-items: center; gap: 8dp; font-weight: 600; font-size: 12dp; color: #a3a3a3; margin: 6dp 0 6dp 2dp; }
 .time { font-family: Oxanium; font-size: 11dp; letter-spacing: 0.9dp; color: #a3a3a3; margin: 10dp 0 2dp 0; }
 /* 330 dp with its padding: 82 % of the panel. In dp and never shrunk: with a percentage, RmlUi

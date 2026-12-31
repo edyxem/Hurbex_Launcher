@@ -509,14 +509,18 @@ void HomeView::fitShelf() {
     }
     const float ratio = document_.GetContext()->GetDensityIndependentPixelRatio();
     const ShelfFit fit = shelfFit(shelf->GetClientWidth() / ratio, shelf->GetClientHeight() / ratio);
-    if (std::abs(fit.scale - shelfScale_) >= 0.005F) {
+    const bool resized = std::abs(fit.scale - shelfScale_) >= 0.005F;
+    const bool refilled = fit.room != shelfRoom_ && shelfRoomTold_;
+    if (resized) {
         shelfScale_ = fit.scale;
         books->SetProperty("transform", std::format("scale({:.3f})", fit.scale));
     }
-    if (fit.room != shelfRoom_ && shelfRoomTold_) {
+    if (refilled) {
         shelfRoom_ = fit.room;
         shelfRoomTold_(fit.room);
-        document_.GetContext()->Update();
+    }
+    if (resized || refilled) {
+        document_.GetContext()->Update(); // in this very frame: no other one may come after it
     }
 }
 
