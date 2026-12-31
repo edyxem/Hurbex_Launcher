@@ -71,7 +71,7 @@ management of the other launchers' memory, and friends built in.
   with consent, player guide (section 6.13).
 - **Later** — see [roadmap.md](roadmap.md): join a friend and emulators (v1.3), consolidation
   (v1.4), launcher manager (v1.5), acquisition engine (v1.6), Linux and macOS (v2.0), community
-  ecosystem and cloud saves (v2.x).
+  ecosystem, mobile app and cloud saves (v2.x).
 
 ### Never (deliberate choices, not omissions)
 
@@ -255,7 +255,7 @@ the game cannot keep.
 | F-CD-05 | Easter eggs: Konami code (arcade mode), logo clicked 5 times | v1 |
 
 Join (F-AM-06 to 08, section 6.8.1) comes in v1.3. The requirements for emulators (F-EM-01 to 09)
-and cloud saves (F-SC-01 to 05), and those of v1.5, v1.6 and v2.0, are in
+cloud saves (F-SC-01 to 05) and the mobile app (F-MO-01 to 07), and those of v1.5, v1.6 and v2.0, are in
 [roadmap.md](roadmap.md).
 
 ### 6.13 Reports and help

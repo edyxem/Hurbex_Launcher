@@ -32,7 +32,7 @@ friends, manages their launchers and gets their games from community-fed sources
 | May 2027 | **v1.5** | Launcher manager | Medium |
 | June → August 2027 | **v1.6** | Acquisition engine (sources, downloads, installation) | High |
 | September → November 2027 | **v2.0** | Hurbex on Linux and macOS | High |
-| December 2027 → | **v2.x** | Community ecosystem | Progressive |
+| December 2027 → | **v2.x** | Community ecosystem, mobile app | Progressive |
 
 **Prepared from now on**: no Windows code outside `src/adapters/windows`, the other adapters and
 the platforms; `src/core`, `src/services` and `src/ui/logic` include no Windows header. Every new
@@ -419,10 +419,40 @@ Each block will become a version (v2.1, v2.2…), in the order chosen at that ti
   friends (shared data only).
 - **Wishlist and recommendations**: games to watch, availability (a link arrives in the
   Catalogue), recommendations by genre, notifications on conditions.
+- **Mobile app** (below): the library, the statistics, the friends and the downloads of the PC, from the
+  phone.
 - **Cloud saves** (below).
 - **Others**: TV mode (controllers came in 1.0.1), library import, F12 screenshots, full artwork (logo; the banner behind Home came in 1.0.1),
   donations.
 - **Beyond PC games** (leads, not priorities): software library, media.
+
+### Mobile app
+
+Hurbex on the phone (Android and iPhone), with the same account: the library in the pocket, and the PC
+at a distance. PC games do not run on the phone: a download started from the phone happens on the PC.
+
+| ID | Requirement |
+|---|---|
+| F-MO-01 | The whole library on the phone: covers, game pages, search, collections, favourites; changes made on the phone reach the PC |
+| F-MO-02 | Statistics: playtime, sessions, recaps, badges and level |
+| F-MO-03 | Pick a game in the Catalogue (v1.6) and start its download on the PC; follow it, pause it, resume it |
+| F-MO-04 | PC off or asleep: the request waits and starts when Hurbex is back on the PC |
+| F-MO-05 | Friends: presence, chat, invitations, planned games, with notifications on the phone |
+| F-MO-06 | Wishlist and its release and sale alerts |
+| F-MO-07 | Linking a phone to a PC is optional, off by default and confirmed on the PC; a lost phone is unlinked from the PC or from the account |
+
+**To decide at that time**:
+
+- **How the phone sees the library.** Today the library and the sessions stay on the PC, with no sync
+  (F-PL-08). Either a private copy on the server (readable with the PC off, but personal data goes
+  online), or a direct link to the PC (nothing stored online, but the PC must be on).
+- **The technology**: the Windows interface (RmlUi) is not made for phones; either the C++ `core` shared
+  under a mobile interface, or a separate app that talks to the same server.
+- **Distribution**: Google Play (about $25 once) and the App Store (Apple Developer account, about $99 a
+  year, shared with macOS). Their rules may refuse the downloads part (F-MO-03): to check before coding it.
+
+**To update at that time**: F-PL-08 in [product.md](product.md), [privacy.md](privacy.md),
+[legal.md](legal.md), [architecture.md](architecture.md), `AGENTS.md`.
 
 ### Cloud saves
 

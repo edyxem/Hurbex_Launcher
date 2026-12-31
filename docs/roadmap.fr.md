@@ -34,7 +34,7 @@ amis, gère ses launchers et obtient ses jeux depuis des sources alimentées par
 | Mai 2027 | **v1.5** | Gestionnaire de launchers | Moyenne |
 | Juin → août 2027 | **v1.6** | Moteur d'acquisition (sources, téléchargement, installation) | Haute |
 | Septembre → novembre 2027 | **v2.0** | Hurbex sur Linux et macOS | Haute |
-| Décembre 2027 → | **v2.x** | Écosystème communautaire | Progressive |
+| Décembre 2027 → | **v2.x** | Écosystème communautaire, application mobile | Progressive |
 
 **Préparé dès maintenant** : aucun code Windows hors de `src/adapters/windows`, des autres
 adaptateurs et des plateformes ; `src/core`, `src/services` et `src/ui/logic` n'incluent aucun
@@ -438,10 +438,44 @@ Chaque bloc deviendra une version (v2.1, v2.2…), dans l'ordre choisi à ce mom
   comparaison avec les amis (données partagées seulement).
 - **Wishlist et recommandations** : jeux à surveiller, disponibilité (un lien arrive dans le
   Catalogue), recommandations selon les genres, notifications sous conditions.
+- **Application mobile** (ci-dessous) : la bibliothèque, les statistiques, les amis et les téléchargements
+  du PC, depuis le téléphone.
 - **Sauvegardes cloud** (ci-dessous).
 - **Autres** : mode TV (les manettes sont arrivées en 1.0.1), import de la bibliothèque, captures F12, images complètes
   (logo ; la bannière derrière l'accueil est arrivée en 1.0.1), dons.
 - **Au-delà des jeux PC** (des pistes, pas des priorités) : bibliothèque de logiciels, médias.
+
+### Application mobile
+
+Hurbex sur le téléphone (Android et iPhone), avec le même compte : sa bibliothèque dans la poche, et son
+PC à distance. Les jeux PC ne tournent pas sur le téléphone : un téléchargement lancé depuis le
+téléphone se fait sur le PC.
+
+| ID | Exigence |
+|---|---|
+| F-MO-01 | Toute la bibliothèque sur le téléphone : jaquettes, fiches, recherche, collections, favoris ; ce qu'on change sur le téléphone arrive sur le PC |
+| F-MO-02 | Statistiques : temps de jeu, sessions, récaps, badges et niveau |
+| F-MO-03 | Choisir un jeu dans le Catalogue (v1.6) et lancer son téléchargement sur le PC ; le suivre, le mettre en pause, le reprendre |
+| F-MO-04 | PC éteint ou en veille : la demande attend et démarre quand Hurbex est de retour sur le PC |
+| F-MO-05 | Amis : présence, chat, invitations, parties prévues, avec des notifications sur le téléphone |
+| F-MO-06 | Wishlist et ses alertes de sortie et de promo |
+| F-MO-07 | Lier un téléphone à un PC est facultatif, désactivé par défaut et confirmé sur le PC ; un téléphone perdu se délie depuis le PC ou depuis le compte |
+
+**À décider à ce moment-là** :
+
+- **Comment le téléphone voit la bibliothèque.** Aujourd'hui, la bibliothèque et les sessions restent sur
+  le PC, sans synchronisation (F-PL-08). Soit une copie privée sur le serveur (lisible PC éteint, mais des
+  données personnelles partent en ligne), soit une liaison directe avec le PC (rien de gardé en ligne,
+  mais le PC doit être allumé).
+- **La technique** : l'interface Windows (RmlUi) n'est pas faite pour les téléphones ; soit le `core` en
+  C++ partagé sous une interface mobile, soit une application à part qui parle au même serveur.
+- **La distribution** : Google Play (environ 25 $ une fois) et l'App Store (compte Apple Developer, environ
+  99 $ par an, commun avec macOS). Leurs règles peuvent refuser la partie téléchargements (F-MO-03) : à
+  vérifier avant de la coder.
+
+**À mettre à jour à ce moment-là** : F-PL-08 dans [product.fr.md](product.fr.md),
+[privacy.fr.md](privacy.fr.md), [legal.fr.md](legal.fr.md), [architecture.fr.md](architecture.fr.md),
+`AGENTS.md`.
 
 ### Sauvegardes cloud
 
