@@ -51,6 +51,28 @@ static void Dx11CleanupResourceIfCreated(T*& resource)
 
 #define RMLUI_SHADER_HEADER "#define MAX_NUM_STOPS " RMLUI_STRINGIFY(MAX_NUM_STOPS) "\n#line " RMLUI_STRINGIFY(__LINE__) "\n"
 
+// Hurbex: reads a small picture (a cover in a list, an icon, a letter). Drawn smaller than it is, one
+// reading per pixel is either grainy or soft (the smaller copies go by halves): four readings, each for
+// a quarter of the pixel, keep it sharp and smooth. Never for a big one: on the cards and the background
+// of Home it left 13 frames per second out of 54.
+#define HURBEX_SHADER_READ_PICTURE R"(
+float4 ReadPicture(float2 uv)
+{
+    float4 one = g_InputTexture.Sample(g_SamplerLinear, uv);
+    float2 size;
+    g_InputTexture.GetDimensions(size.x, size.y);
+    float2 dx = ddx(uv), dy = ddy(uv);
+    float2 stepx = dx * size, stepy = dy * size;
+    [branch] if (max(dot(stepx, stepx), dot(stepy, stepy)) < 1.2)
+        return one;
+    float2 a = 0.125 * dx + 0.375 * dy, b = 0.375 * dx - 0.125 * dy;
+    dx *= 0.5;
+    dy *= 0.5;
+    return 0.25 * (g_InputTexture.SampleGrad(g_SamplerLinear, uv + a, dx, dy) + g_InputTexture.SampleGrad(g_SamplerLinear, uv - a, dx, dy) +
+        g_InputTexture.SampleGrad(g_SamplerLinear, uv + b, dx, dy) + g_InputTexture.SampleGrad(g_SamplerLinear, uv - b, dx, dy));
+}
+)"
+
 constexpr const char shader_vert_main[] = RMLUI_SHADER_HEADER R"(
 struct VS_Input
 {
@@ -101,6 +123,45 @@ SamplerState g_SamplerLinear : register(s0);
 float4 PSMain(const PS_Input IN) : SV_TARGET
 {
     return IN.color * g_InputTexture.Sample(g_SamplerLinear, IN.uv);
+};
+)";
+
+constexpr const char shader_frag_small_picture[] = RMLUI_SHADER_HEADER R"(
+struct PS_Input
+{
+    float4 position : SV_Position;
+    float4 color : COLOR;
+    float2 uv : TEXCOORD;
+};
+
+Texture2D g_InputTexture : register(t0);
+SamplerState g_SamplerLinear : register(s0);
+)" HURBEX_SHADER_READ_PICTURE R"(
+float4 PSMain(const PS_Input IN) : SV_TARGET
+{
+    return IN.color * ReadPicture(IN.uv);
+};
+)";
+
+// Hurbex: letters and icons, white shapes on nothing. Light strokes half on a pixel look thinner than
+// they are on a dark background: these pixels are made a little stronger, the more so the lighter the
+// colour. Dark letters on a light button stay as they are.
+constexpr const char shader_frag_text[] = RMLUI_SHADER_HEADER R"(
+struct PS_Input
+{
+    float4 position : SV_Position;
+    float4 color : COLOR;
+    float2 uv : TEXCOORD;
+};
+
+Texture2D g_InputTexture : register(t0);
+SamplerState g_SamplerLinear : register(s0);
+)" HURBEX_SHADER_READ_PICTURE R"(
+float4 PSMain(const PS_Input IN) : SV_TARGET
+{
+    float cover = ReadPicture(IN.uv).a;
+    float light = dot(IN.color.rgb, float3(0.299, 0.587, 0.114)) / max(IN.color.a, 0.001);
+    return IN.color * pow(cover, lerp(1.0, 0.8, light));
 };
 )";
 
@@ -441,6 +502,8 @@ enum class ProgramId {
 	None,
 	Color,
 	Texture,
+	SmallPicture, // Hurbex
+	Text,         // Hurbex
 	Gradient,
 	Creation,
 	Passthrough,
@@ -459,6 +522,8 @@ enum class VertShaderId {
 enum class FragShaderId {
 	Color,
 	Texture,
+	SmallPicture, // Hurbex
+	Text,         // Hurbex
 	Gradient,
 	Creation,
 	Passthrough,
@@ -503,6 +568,8 @@ static const VertShaderDefinition vert_shader_definitions[] = {
 static const FragShaderDefinition frag_shader_definitions[] = {
     {FragShaderId::Color,       "color",        shader_frag_color,          sizeof(shader_frag_color)},
     {FragShaderId::Texture,     "texture",      shader_frag_texture,        sizeof(shader_frag_texture)},
+    {FragShaderId::SmallPicture, "small_picture", shader_frag_small_picture, sizeof(shader_frag_small_picture)},
+    {FragShaderId::Text,        "text",         shader_frag_text,           sizeof(shader_frag_text)},
     {FragShaderId::Gradient,    "gradient",     shader_frag_gradient,       sizeof(shader_frag_gradient)},
     {FragShaderId::Creation,    "creation",     shader_frag_creation,       sizeof(shader_frag_creation)},
     {FragShaderId::Passthrough, "passthrough",  shader_frag_passthrough,    sizeof(shader_frag_passthrough)},
@@ -514,6 +581,8 @@ static const FragShaderDefinition frag_shader_definitions[] = {
 static const ProgramDefinition program_definitions[] = {
     {ProgramId::Color,       "color",        VertShaderId::Main,        FragShaderId::Color},
     {ProgramId::Texture,     "texture",      VertShaderId::Main,        FragShaderId::Texture},
+    {ProgramId::SmallPicture, "small_picture", VertShaderId::Main,       FragShaderId::SmallPicture},
+    {ProgramId::Text,        "text",         VertShaderId::Main,        FragShaderId::Text},
     {ProgramId::Gradient,    "gradient",     VertShaderId::Main,        FragShaderId::Gradient},
     {ProgramId::Creation,    "creation",     VertShaderId::Main,        FragShaderId::Creation},
     {ProgramId::Passthrough, "passthrough",  VertShaderId::Passthrough, FragShaderId::Passthrough},
@@ -813,7 +882,7 @@ static bool CreateShaders(ID3D11Device* p_device, ProgramData& data)
 	};
 
 	// Hurbex: only what draws every screen; the others come with their first use (EnsureProgram).
-	for (const ProgramId id : {ProgramId::Color, ProgramId::Texture})
+	for (const ProgramId id : {ProgramId::Color, ProgramId::Texture, ProgramId::Text})
 	{
 		if (!EnsureProgram(p_device, data, id))
 			return ReportError("program", "color or texture");
@@ -1376,6 +1445,17 @@ Rml::CompiledGeometryHandle RenderInterface_DX11::CompileGeometry(Rml::Span<cons
 		indices = {smooth.indices.data(), smooth.indices.size()};
 	}
 
+	// Hurbex: not wider than a cover in a list. Its picture, if it has one, is drawn with more care.
+	bool narrow = true;
+	for (const Rml::Vertex& vertex : vertices)
+	{
+		if (Rml::Math::Absolute(vertex.position.x - vertices[0].position.x) > 100.f)
+		{
+			narrow = false;
+			break;
+		}
+	}
+
 	const UINT vertex_bytes = static_cast<UINT>(sizeof(Rml::Vertex) * vertices.size());
 	const UINT index_bytes = static_cast<UINT>(sizeof(int) * indices.size());
 	const size_t index_hash = std::hash<std::string_view>{}({reinterpret_cast<const char*>(indices.data()), index_bytes});
@@ -1391,6 +1471,7 @@ Rml::CompiledGeometryHandle RenderInterface_DX11::CompileGeometry(Rml::Span<cons
 		m_spare_geometry.erase(m_spare_geometry.begin() + static_cast<std::ptrdiff_t>(i));
 		Dx11CleanupResourceIfCreated(spare->vertex_buffer);
 		spare->changing.assign(vertices.begin(), vertices.end());
+		spare->narrow = narrow;
 		return (Rml::CompiledGeometryHandle)spare;
 	}
 
@@ -1449,6 +1530,7 @@ Rml::CompiledGeometryHandle RenderInterface_DX11::CompileGeometry(Rml::Span<cons
 	geometryData->vertex_bytes = vertex_bytes;
 	geometryData->index_bytes = index_bytes;
 	geometryData->index_hash = index_hash;
+	geometryData->narrow = narrow;
 
 	return (Rml::CompiledGeometryHandle)geometryData;
 }
@@ -1553,8 +1635,10 @@ void RenderInterface_DX11::RenderGeometry(Rml::CompiledGeometryHandle handle, Rm
 	else if (texture)
 	{
 		// Texture available
-		UseProgram(ProgramId::Texture);
 		ID3D11ShaderResourceView* texture_view = (ID3D11ShaderResourceView*)texture;
+		UseProgram(m_white_shapes.count(texture_view) ? ProgramId::Text // Hurbex
+				: geometry->narrow                    ? ProgramId::SmallPicture
+													  : ProgramId::Texture);
 		if (texture != TextureEnableWithoutBinding && texture_view != m_bound_texture)
 		{
 			m_d3d_context->PSSetShaderResources(0, 1, &texture_view);
@@ -1695,7 +1779,30 @@ Rml::TextureHandle RenderInterface_DX11::LoadTexture(Rml::Vector2i& texture_dime
 	texture_dimensions.x = header.width;
 	texture_dimensions.y = header.height;
 
-	return GenerateTexture({image_dest, image_size}, texture_dimensions);
+	return GeneratePicture({image_dest, image_size}, texture_dimensions);
+}
+
+// Hurbex
+Rml::TextureHandle RenderInterface_DX11::GeneratePicture(Rml::Span<const Rml::byte> source, Rml::Vector2i source_dimensions)
+{
+	m_from_file = true;
+	const Rml::TextureHandle picture = GenerateTexture(source, source_dimensions);
+	m_from_file = false;
+	return picture;
+}
+
+// Hurbex: letters (the pictures RmlUi makes itself) and icons (small files): only white, more or less
+// see-through. A bigger file is a picture, even all white (the reflection on a card).
+static bool IsWhiteShapes(Rml::Span<const Rml::byte> source, Rml::Vector2i dimensions, bool from_file)
+{
+	if (source.empty() || (from_file && Rml::Math::Max(dimensions.x, dimensions.y) > 64))
+		return false;
+	for (size_t i = 0; i + 3 < source.size(); i += 4)
+	{
+		if (source[i] != source[i + 3] || source[i + 1] != source[i + 3] || source[i + 2] != source[i + 3])
+			return false;
+	}
+	return true;
 }
 
 Rml::TextureHandle RenderInterface_DX11::GenerateTexture(Rml::Span<const Rml::byte> source, Rml::Vector2i source_dimensions)
@@ -1762,6 +1869,8 @@ Rml::TextureHandle RenderInterface_DX11::GenerateTexture(Rml::Span<const Rml::by
 		m_d3d_context->GenerateMips(gpu_texture_view);
 	}
 
+	if (IsWhiteShapes(source, source_dimensions, m_from_file))
+		m_white_shapes.insert(gpu_texture_view); // Hurbex
 	return Rml::TextureHandle(gpu_texture_view);
 }
 
@@ -1771,6 +1880,7 @@ void RenderInterface_DX11::ReleaseTexture(Rml::TextureHandle texture_handle)
 		return; // Hurbex
 
 	ID3D11ShaderResourceView* texture_view = (ID3D11ShaderResourceView*)texture_handle;
+	m_white_shapes.erase(texture_view); // Hurbex
 	Dx11CleanupResourceIfCreated(texture_view);
 }
 

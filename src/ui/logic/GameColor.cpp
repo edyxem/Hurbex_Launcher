@@ -103,7 +103,7 @@ std::string rcssPicturePath(std::string fileUtf8) {
 }
 
 std::string pictureDecorator(const std::string& fileUtf8) {
-    return std::format("image(\"{}\" cover)", rcssPicturePath(fileUtf8));
+    return std::format("rounded-picture(\"{}\")", rcssPicturePath(fileUtf8));
 }
 
 bool backdropFillsWidth(const std::string& fileUtf8) {

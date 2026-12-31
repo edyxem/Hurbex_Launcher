@@ -119,7 +119,7 @@ TEST_CASE("Screens: names round-trip, Back goes to the right parent") {
 TEST_CASE("Card decorator: gradient without cover, the cover file with forward slashes") {
     CHECK(cardDecorator("steam:620", "").starts_with("linear-gradient(160deg, #"));
     CHECK(cardDecorator("steam:620", "C:\\Users\\Jean Dupont\\covers\\a.tga") ==
-          "image(\"C:/Users/Jean Dupont/covers/a.tga\" cover)");
+          "rounded-picture(\"C:/Users/Jean Dupont/covers/a.tga\")");
 }
 
 TEST_CASE("Card reflection: the cover's reflection file, else the game's dark colour fading out") {
@@ -203,5 +203,5 @@ TEST_CASE("Menu music: off until the player turns it on") {
 TEST_CASE("Spine of a book: its two colours, and the middle of its cover when it has one") {
     const GameColors colours{.accent = {200, 40, 30}, .deep = {40, 10, 8}};
     CHECK(spineDecorator("", colours) == "linear-gradient(180deg, #c8281e 0%, #280a08 55%, #c8281e 100%)");
-    CHECK(spineDecorator("C:\\covers\\a.jpg", colours).ends_with(", image(\"C:/covers/a.jpg\" cover)"));
+    CHECK(spineDecorator("C:\\covers\\a.jpg", colours).ends_with(", rounded-picture(\"C:/covers/a.jpg\")"));
 }

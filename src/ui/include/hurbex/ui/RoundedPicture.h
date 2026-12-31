@@ -2,11 +2,11 @@
 // A picture as the background of an element, cut to the round corners of that element:
 //     decorator: rounded-picture("C:/.../soft.tga");
 //
-// RmlUi's own `image(...)` always draws a plain rectangle: the covers get round corners because
-// their files already have them (WicCoverImages). That is not possible for a picture stretched
-// behind a wide row, whose corners must stay round whatever its width. Here the shape is the one of
-// the element's background (border-radius included); the picture covers it, centred, the way
-// `background-size: cover` does on a web page.
+// RmlUi's own `image(...)` always draws a plain rectangle: its edges look like stairs as soon as the
+// card leans (the carousel), and its corners are square. Here the shape is the one of the element's
+// background (border-radius included), so its edges are smoothed like those of any other shape
+// (SmoothEdges.h); the picture covers it, centred, the way `background-size: cover` does on a web page.
+// Used for every cover, photo and blurred background of a row (GameColor.h, FriendsFormat.h).
 
 namespace hurbex {
 

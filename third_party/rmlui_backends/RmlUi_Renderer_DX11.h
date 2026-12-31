@@ -11,6 +11,7 @@
 #include <d3d11_1.h>
 #include <dxgi1_3.h>
 
+#include <unordered_set>
 #include <vector>
 
 #ifdef RMLUI_DEBUG
@@ -72,6 +73,8 @@ public:
 
 	Rml::TextureHandle LoadTexture(Rml::Vector2i& texture_dimensions, const Rml::String& source) override;
 	Rml::TextureHandle GenerateTexture(Rml::Span<const Rml::byte> source, Rml::Vector2i source_dimensions) override;
+	// Hurbex: the same, for a picture read from a file.
+	Rml::TextureHandle GeneratePicture(Rml::Span<const Rml::byte> source, Rml::Vector2i source_dimensions);
 	void ReleaseTexture(Rml::TextureHandle texture_handle) override;
 
 	void EnableScissorRegion(bool enable) override;
@@ -117,6 +120,7 @@ private:
 		ID3D11Buffer* vertex_buffer = nullptr;
 		ID3D11Buffer* index_buffer = nullptr;
 		size_t index_count = 0;
+		bool narrow = false; // Hurbex: see CompileGeometry
 	};
 
 	// Changes blend state if necessary
@@ -188,6 +192,8 @@ private:
 	// time than drawing it (bench/README.md).
 	bool m_shape_state_set = false;
 	ID3D11ShaderResourceView* m_bound_texture = nullptr;
+	std::unordered_set<ID3D11ShaderResourceView*> m_white_shapes; // letters and icons: their own program
+	bool m_from_file = false;                                     // GeneratePicture is at work
 	ID3D11Buffer* m_bound_vertices = nullptr;
 
 	// D3D11 state for RmlUi rendering

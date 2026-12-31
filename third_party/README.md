@@ -8,6 +8,7 @@ Hurbex changes in this copy, each marked with a "Hurbex" comment:
 - the interface size setting (`SetInterfaceScale` in `RmlUi_Backend.h`);
 - no MSAA (`NUM_MSAA_SAMPLES` = 1 in `RmlUi_Renderer_DX11.h`); round edges are smoothed by `SmoothEdges.h`
   (`CompileGeometry` in `RmlUi_Renderer_DX11.cpp`);
+- small pictures, letters and icons have their own drawing programs (`shader_frag_small_picture`, `shader_frag_text`);
 - everything is drawn straight onto the window, without two full-screen copies (`RenderLayerStack::DrawOnto`);
 - a drawing program is compiled at its first use (`EnsureProgram`);
 - a picture never continues with its opposite side at its borders (sampler `CLAMP`), so RCSS `repeat` does not work;

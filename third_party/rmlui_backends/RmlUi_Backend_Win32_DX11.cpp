@@ -76,7 +76,7 @@ public:
 			texture_dimensions.x = texture_width;
 			texture_dimensions.y = texture_height;
 
-			Rml::TextureHandle handle = GenerateTexture({texture_data, image_size_bytes}, texture_dimensions);
+			Rml::TextureHandle handle = GeneratePicture({texture_data, image_size_bytes}, texture_dimensions);
 
 			stbi_image_free(texture_data);
 			return handle;
