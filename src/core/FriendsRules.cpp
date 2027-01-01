@@ -29,6 +29,11 @@ std::string plainName(std::string_view name) {
     return plain;
 }
 
+using Answer = FriendMessage::Answer;
+bool open(const std::string& game, Answer answer, Clock::time_point at, Clock::time_point now) {
+    return !game.empty() && (answer == Answer::Waiting || answer == Answer::Later) && !inviteOver(at, now);
+}
+
 constexpr std::string_view kInvitePage = "hurbex.games/invitation#";
 constexpr std::string_view kInviteApp = "hurbex://invite/";
 constexpr std::size_t kInviteCode = 16; // letters (supabase: invite_links.code)
@@ -165,6 +170,13 @@ void hideGame(FriendsState& state, const FriendId& who, std::string_view game) {
     std::erase_if(state.plans, [&](const PlannedGame& p) { return p.with == who && sameGame(p.game, game); });
     std::erase_if(state.activity, [&](const FriendActivity& a) { return a.who == who && sameGame(a.game, game); });
 }
+
+bool inviteOver(Clock::time_point sent, Clock::time_point now) { return now - sent >= kInviteLasts; }
+
+bool canAccept(const FriendMessage& m, Clock::time_point now) { return !m.mine && open(m.inviteGame, m.answer, m.at, now); }
+bool canAccept(const GroupMessage& m, Clock::time_point now) { return !m.from.empty() && open(m.inviteGame, m.answer, m.at, now); }
+bool waitsForAnswer(const FriendMessage& m, Clock::time_point now) { return canAccept(m, now) && m.answer == Answer::Waiting; }
+bool waitsForAnswer(const GroupMessage& m, Clock::time_point now) { return canAccept(m, now) && m.answer == Answer::Waiting; }
 
 bool validPlayerName(std::string_view name) {
     return name.size() >= 3 && name.size() <= 20 && std::ranges::all_of(name, [](char c) {

@@ -119,26 +119,23 @@ connaît jamais, les amis voient seulement « en ligne ».
 **Fait, sur le PC seulement (rien n'est encore en ligne)** : connexion par e-mail et avec Discord,
 profil et photo, demandes d'ami, lien d'invitation, retirer et bloquer, présence avec les jeux
 masqués aux amis, page Amis et colonne de l'accueil, chat, groupes, invitations, parties prévues, page
-de joueur publique, suppression du compte ; côté serveur (`server/`), la connexion en direct, la
-présence, les messages et les groupes.
+de joueur publique, suppression du compte, messages gardés jusqu'à leur envoi et supprimables,
+invitations qui expirent ; côté serveur (`server/`), la connexion en direct, la présence, les messages
+et les groupes.
 
 **Reste à faire, dans cet ordre (une étape à la fois)** :
 
-1. **Messages et invitations sûrs** : supprimer son propre message ; un message écrit hors ligne n'est
-   jamais perdu, un nouveau message est toujours signalé ; « Plus tard » n'est plus un refus, une
-   invitation expire ; un joueur ne se retrouve pas dans un groupe avec quelqu'un qu'il a bloqué ;
-   une taille maximale pour tout ce qu'un compte peut écrire.
-2. **Serveur : amis et profils**, et moins de questions au serveur quand la connexion en direct marche.
-3. **Suivi des parties fiable** : la mise en veille du PC ne compte plus comme du jeu, un jeu démarré
+1. **Serveur : amis et profils**, et moins de questions au serveur quand la connexion en direct marche.
+2. **Suivi des parties fiable** : la mise en veille du PC ne compte plus comme du jeu, un jeu démarré
    par un petit programme est bien suivi, un jeu installé apparaît sans relancer Hurbex, une erreur de
    la base ne ferme plus Hurbex, une mise à jour n'arrive jamais pendant une partie.
-4. **Fenêtre et accueil** : la croix réduit Hurbex près de l'horloge (F-NO-02, F-NO-03), l'accueil
+3. **Fenêtre et accueil** : la croix réduit Hurbex près de l'horloge (F-NO-02, F-NO-03), l'accueil
    propose d'abord de reprendre le dernier jeu, aucun bloc vide ou trompeur (activité des amis, temps
    comparé, « Rejoindre »).
-5. **Textes et aide** : « Signaler un problème » (F-RA-02), une politique de confidentialité exacte,
+4. **Textes et aide** : « Signaler un problème » (F-RA-02), une politique de confidentialité exacte,
    un site qui ne promet que ce qui existe.
-6. **Mise en ligne** du serveur et de la base, puis recette avec deux vrais comptes.
-7. **Sortie de la 1.1**.
+5. **Mise en ligne** du serveur et de la base, puis recette avec deux vrais comptes.
+6. **Sortie de la 1.1**.
 
 **Connexion en direct (avant la sortie de la 1.1)** : les essais entre joueurs utilisent un petit
 serveur sur le PC du développeur, et Hurbex lui demande des nouvelles toutes les quelques secondes.

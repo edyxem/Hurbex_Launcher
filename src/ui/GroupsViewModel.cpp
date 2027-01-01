@@ -33,16 +33,17 @@ std::string firstNames(const std::vector<std::string>& names) {
     return all;
 }
 
-bool waitingInvite(const GroupMessage& m) {
-    return !m.from.empty() && !m.inviteGame.empty() && m.answer == GroupMessage::Answer::Waiting;
-}
-
 Rml::String argument(const Rml::VariantList& args) { return args.empty() ? Rml::String() : args[0].Get<Rml::String>(); }
 int number(const Rml::VariantList& args) { return args.empty() ? -1 : args[0].Get<int>(-1); }
 
 } // namespace
 
 GroupsViewModel::GroupsViewModel(IFriends& friends, FriendsKit& kit) : friends_(friends), kit_(kit) {}
+
+void GroupsViewModel::setView(IGroupsView* view) {
+    view_ = view;
+    chat_.setView([view] { return view->atLastGroupMessage(); }, [view](bool focusBox) { view->showLastGroupMessage(focusBox); });
+}
 
 bool GroupsViewModel::bind(Rml::Context& context) {
     Rml::DataModelConstructor ctor = context.CreateDataModel("groups");
@@ -73,7 +74,10 @@ bool GroupsViewModel::bind(Rml::Context& context) {
         s.RegisterMember("art", &GroupLineVM::art);
         s.RegisterMember("result", &GroupLineVM::result);
         s.RegisterMember("mine", &GroupLineVM::mine);
+        s.RegisterMember("note", &GroupLineVM::note);
         s.RegisterMember("waiting", &GroupLineVM::waiting);
+        s.RegisterMember("later", &GroupLineVM::later);
+        s.RegisterMember("picked", &GroupLineVM::picked);
         s.RegisterMember("missing", &GroupLineVM::missing);
         s.RegisterMember("id", &GroupLineVM::id);
     }
@@ -83,6 +87,7 @@ bool GroupsViewModel::bind(Rml::Context& context) {
     namePlaceholder_ = kit_.text("group_name_placeholder");
     ctor.Bind("creating", &creating_);
     ctor.Bind("leaving", &leaving_);
+    ctor.Bind("making", &making_);
     ctor.Bind("can_add", &canAdd_);
     ctor.Bind("unread", &unread_);
     ctor.Bind("tab", &tab_);
@@ -95,6 +100,7 @@ bool GroupsViewModel::bind(Rml::Context& context) {
     toast_.bind(ctor);
     inviteList_.bind(ctor);
     planPicker_.bind(ctor);
+    chat_.bind(ctor, [this](std::int64_t message) { friends_.eraseInGroup(std::string(openId_), message); }, [this] { refresh(); });
     ctor.Bind("members_label", &membersLabel_);
     ctor.Bind("games_label", &gamesLabel_);
     ctor.Bind("no_common", &noCommon_);
@@ -214,8 +220,7 @@ void GroupsViewModel::addMember(const FriendId& id) {
     if (const Friend* f = friendOf(id); f != nullptr && current() != nullptr) {
         const std::string done = kit_.text("group_added", {{"name", firstName(f->name)}});
         search_.clear();
-        friends_.addToGroup(openId_, id);
-        toast(done);
+        friends_.addToGroup(openId_, id, [this, done](const std::string& problem) { toast(problem.empty() ? done : kit_.text(problem.c_str())); });
     }
 }
 
@@ -234,7 +239,7 @@ void GroupsViewModel::open(const std::string& id) {
         openId_.clear();
         return;
     }
-    const bool toRead = g->unread > 0 || std::ranges::any_of(g->messages, waitingInvite);
+    const bool toRead = g->unread > 0 || std::ranges::any_of(g->messages, [](const GroupMessage& m) { return waitsForAnswer(m, Clock::now()); });
     if (showPanel_) {
         showPanel_(true);
     }
@@ -244,6 +249,8 @@ void GroupsViewModel::open(const std::string& id) {
 void GroupsViewModel::startNew() {
     openId_.clear();
     creating_ = true;
+    making_ = false;
+    made_.clear();
     newName_.clear();
     newGame_.clear();
     chosen_.clear();
@@ -263,9 +270,12 @@ void GroupsViewModel::answerNewest(const std::string& group, bool accept) {
     if (g == nullptr) {
         return;
     }
-    const auto newest = std::find_if(g->messages.rbegin(), g->messages.rend(), [](const GroupMessage& m) { return waitingInvite(m); });
+    const auto now = Clock::now();
+    const auto newest = std::find_if(g->messages.rbegin(), g->messages.rend(), [now](const GroupMessage& m) { return waitsForAnswer(m, now); });
     if (newest != g->messages.rend()) {
         answer(group, newest->id, accept);
+    } else if (accept && say_) {
+        say_(kit_.text("invite_over")); // since the notification came
     }
 }
 
@@ -275,6 +285,8 @@ void GroupsViewModel::close() {
     }
     openId_.clear();
     creating_ = false;
+    making_ = false;
+    made_.clear();
     leaving_ = false;
     draft_.clear();
     if (showPanel_) {
@@ -286,10 +298,10 @@ void GroupsViewModel::openTab(const Rml::String& tab) {
     tab_ = tab == "messages" ? "messages" : "group";
     leaving_ = false;
     blocking_.clear();
-    refresh(); // also marks the messages as read
-    if (tab_ == "messages" && view_ != nullptr) {
-        view_->showLastGroupMessage(true);
+    if (tab_ == "messages") {
+        chat_.open();
     }
+    refresh(); // also marks the messages as read
 }
 
 // ---------- What the panel shows ----------
@@ -298,7 +310,9 @@ void GroupsViewModel::refresh() {
     if (!openId_.empty() && current() == nullptr) {
         close(); // the group is gone
     }
-    if (const FriendGroup* g = current(); g != nullptr && tab_ == "messages" && g->unread > 0 && (!looking_ || looking_())) {
+    showMade();
+    const bool follows = chat_.follows(); // before the new lines are there
+    if (const FriendGroup* g = current(); g != nullptr && tab_ == "messages" && g->unread > 0 && follows && (!looking_ || looking_())) {
         friends_.markGroupRead(openId_); // the player is reading them
     }
     if (creating_) {
@@ -310,6 +324,9 @@ void GroupsViewModel::refresh() {
         const auto now = Clock::now();
         refreshGroup(*g, now);
         refreshLines(*g, now);
+        if (tab_ == "messages") {
+            chat_.refreshed(follows, g->unread);
+        }
     }
     if (model_) {
         model_.DirtyAllVariables();
@@ -519,17 +536,19 @@ void GroupsViewModel::refreshLines(const FriendGroup& g, TimePoint now) {
         line.mine = m.from.empty();
         line.id = static_cast<int>(m.id);
         line.text = m.text;
+        line.note = m.late ? kit_.text("waiting_to_send") : std::string();
+        line.picked = line.mine && chat_.picked(m.id);
         if (!m.inviteGame.empty()) {
-            using Answer = GroupMessage::Answer;
             line.text = line.mine ? kit_.text("group_you_invited") : kit_.text("group_invites", {{"name", firstName(m.fromName)}});
             line.game = m.inviteGame;
             line.art = kit_.artOf(m.inviteGame);
-            line.waiting = waitingInvite(m);
+            line.waiting = canAccept(m, now);
+            line.later = waitsForAnswer(m, now);
             line.missing = line.waiting && !kit_.myGame(m.inviteGame);
-            line.result = line.mine ? (m.accepted == 0 ? kit_.text("invite_waiting")
-                                                       : kit_.text("group_accepted", {{"n", std::to_string(m.accepted)}, {"all", std::to_string(g.members.size())}}))
-                                    : kit_.text(m.answer == Answer::Accepted ? "you_joined" : "invite_declined",
-                                                {{"name", firstName(m.fromName)}});
+            const char* result = line.mine && m.accepted > 0 ? "group_accepted" : inviteResultKey(line.mine, m.answer, inviteOver(m.at, now));
+            line.result = *result == '\0' ? std::string()
+                                          : kit_.text(result, {{"name", firstName(m.fromName)}, {"n", std::to_string(m.accepted)},
+                                                               {"all", std::to_string(g.members.size())}});
         } else if (!line.mine && (time || before->from != m.from || !before->inviteGame.empty())) {
             line.who = firstName(m.fromName);
             setRound(line, kit_.roundOf(m.from, m.fromName, true));
@@ -542,7 +561,7 @@ void GroupsViewModel::refreshLines(const FriendGroup& g, TimePoint now) {
 // ---------- What the player does ----------
 
 void GroupsViewModel::create() {
-    if (!creating_) {
+    if (!creating_ || making_) {
         return;
     }
     const std::string name = trimmed(newName_);
@@ -550,20 +569,52 @@ void GroupsViewModel::create() {
         toast(kit_.text(problem.c_str()));
         return;
     }
-    std::vector<std::string> before;
+    before_.clear();
     for (const auto& g : friends_.state().groups) {
-        before.push_back(g.id);
+        before_.push_back(g.id);
     }
-    friends_.createGroup(name, chosen_, newGame_);
-    // Made at once: its panel opens. Made later by the server: its card will appear.
+    making_ = true; // what was typed stays there until the server says yes
+    model_.DirtyVariable("making");
+    friends_.createGroup(name, chosen_, newGame_, [this, name, ticket = ++makingTicket_](const std::string& problem) {
+        const std::string said = problem.empty() ? kit_.text("group_created", {{"name", name}}) : kit_.text(problem.c_str());
+        if (!making_ || ticket != makingTicket_) {
+            if (say_) {
+                say_(said); // the form was closed meanwhile
+            }
+            return;
+        }
+        if (!problem.empty()) {
+            making_ = false;
+            model_.DirtyVariable("making");
+            toast(said);
+            return;
+        }
+        made_ = name;
+        showMade();
+        if (!made_.empty() && later_) { // it comes with the next answer of the server; no longer than that
+            later_(6.0F, [this, ticket, said] {
+                if (!made_.empty() && ticket == makingTicket_) {
+                    close();
+                    say_(said);
+                }
+            });
+        }
+    });
+}
+
+void GroupsViewModel::showMade() {
+    if (made_.empty()) {
+        return;
+    }
     for (const auto& g : friends_.state().groups) {
-        if (std::ranges::find(before, g.id) == before.end()) {
+        if (g.name == made_ && std::ranges::find(before_, g.id) == before_.end()) {
+            making_ = false;
+            const std::string done = kit_.text("group_created", {{"name", std::exchange(made_, {})}});
             open(std::string(g.id));
-            toast(kit_.text("group_created", {{"name", name}}));
+            toast(done);
             return;
         }
     }
-    close();
 }
 
 void GroupsViewModel::sendDraft() {
@@ -577,9 +628,7 @@ void GroupsViewModel::sendDraft() {
     }
     draft_.clear();
     friends_.sendToGroup(openId_, message);
-    if (view_ != nullptr) {
-        view_->showLastGroupMessage(true);
-    }
+    chat_.showLast(true);
 }
 
 void GroupsViewModel::invite(const PlayGameVM& game) {
@@ -592,7 +641,8 @@ void GroupsViewModel::invite(const PlayGameVM& game) {
         return;
     }
     // One invitation at a time for the same game: the last word of the chat is not a new one.
-    if (!g->messages.empty() && g->messages.back().from.empty() && sameGame(g->messages.back().inviteGame, game.name)) {
+    if (!g->messages.empty() && g->messages.back().from.empty() && sameGame(g->messages.back().inviteGame, game.name) &&
+        !inviteOver(g->messages.back().at, Clock::now())) {
         toast(kit_.text("group_already_invited", {{"game", game.name}}));
         return;
     }
@@ -606,7 +656,8 @@ void GroupsViewModel::answer(const std::string& group, std::int64_t message, boo
         return;
     }
     const auto it = std::ranges::find(g->messages, message, &GroupMessage::id);
-    if (it == g->messages.end() || !waitingInvite(*it)) {
+    if (it == g->messages.end() || !canAccept(*it, Clock::now())) {
+        refresh(); // over since the last minute
         return;
     }
     const std::string game = it->inviteGame;
@@ -614,7 +665,7 @@ void GroupsViewModel::answer(const std::string& group, std::int64_t message, boo
         toast(kit_.text("not_installed", {{"game", game}})); // the invitation keeps waiting
         return;
     }
-    friends_.answerGroupInvite(group, message, accept);
+    friends_.answerGroupInvite(group, message, accept ? GroupMessage::Answer::Accepted : GroupMessage::Answer::Later);
     if (accept && play_) {
         play_(game);
     }
@@ -623,7 +674,7 @@ void GroupsViewModel::answer(const std::string& group, std::int64_t message, boo
 void GroupsViewModel::planWith(int slot) {
     const FriendGroup* g = current();
     const auto chosen = planPicker_.timeOf(slot);
-    if (g == nullptr || !chosen) {
+    if (g == nullptr || !chosen || planning_) {
         return;
     }
     const TimePoint at = *chosen, now = Clock::now();
@@ -643,9 +694,16 @@ void GroupsViewModel::planWith(int slot) {
     }
     const std::string when = planPicker_.when(at, now);
     const std::string id = openId_, name = g->name;
-    friends_.planWithGroup(id, game, at);
-    friends_.sendToGroup(id, kit_.text("plan_message", {{"when", when}, {"game", game}}));
-    toast(kit_.text("plan_sent", {{"name", name}, {"when", when}}));
+    planning_ = true;
+    friends_.planWithGroup(id, game, at, [this, id, game, when, name](const std::string& problem) {
+        planning_ = false;
+        if (!problem.empty()) {
+            toast(kit_.text(problem.c_str()));
+            return;
+        }
+        friends_.sendToGroup(id, kit_.text("plan_message", {{"when", when}, {"game", game}})); // only once it is really planned
+        toast(kit_.text("plan_sent", {{"name", name}, {"when", when}}));
+    });
 }
 
 void GroupsViewModel::leave() {

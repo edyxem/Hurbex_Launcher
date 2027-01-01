@@ -5,6 +5,7 @@
 
 #include "hurbex/core/ports/IFriends.h"
 #include "hurbex/core/ports/IStorage.h"
+#include "hurbex/ui/ChatPane.h"
 #include "hurbex/ui/FriendsKit.h"
 #include "hurbex/ui/GroupsViewModel.h"
 #include "hurbex/ui/PlayTogether.h"
@@ -56,7 +57,11 @@ struct FriendStoreVM {
 struct FriendLineVM {
     Rml::String kind; // "time", "text", "invite"
     Rml::String text, game, art, result;
-    bool mine = false, waiting = false;
+    Rml::String note;         // under a message of the player: "Waiting to be sent"
+    bool mine = false;
+    bool waiting = false;     // an invitation that can be accepted…
+    bool later = false;       // …and was not put off yet
+    bool picked = false;      // one of the player's messages, clicked: "Delete" under it
     bool missing = false; // an invitation to a game that is not on this PC: no "Join"
     int id = 0;
 };
@@ -67,6 +72,7 @@ public:
     virtual ~IFriendsView() = default;
     virtual void focusNewName() = 0; // the text box of "Add a friend"
     virtual void showLastMessage(bool focusBox) = 0;
+    [[nodiscard]] virtual bool atLastMessage() const = 0; // the chat shows it
 };
 
 class FriendsViewModel {
@@ -75,7 +81,7 @@ public:
     FriendsViewModel(IFriends& friends, FriendsKit& kit, IStorage& storage, GroupsViewModel& groups);
 
     bool bind(Rml::Context& context);
-    void setView(IFriendsView* view) { view_ = view; }
+    void setView(IFriendsView* view);
     void setPanelVisibility(std::function<void(bool)> show) { showPanel_ = std::move(show); }
     void setTintLookup(std::function<std::optional<Rgb>(const GameId&)> lookup) { tintOf_ = std::move(lookup); }
     // Starts a game; returns what to tell the player (empty: nothing).
@@ -97,7 +103,8 @@ public:
     [[nodiscard]] bool closeMenu(); // Esc: the "…" menu first, if it is open (true), then the panel
     // From a notification; `source` = a friend or a group. The Friends screen is already shown.
     void openFrom(const std::string& source, bool chat);
-    void answerInviteOf(const std::string& source, bool accept); // the newest invitation waiting
+    void answerInviteOf(const std::string& source, bool accept); // the newest invitation waiting; false = later
+    void chatReachedEnd(bool group) { group ? groups_.chatReachedEnd() : chat_.reachedEnd(); } // told by the view
     // Is Hurbex on screen? A message arriving in an open chat is not read while it is minimised.
     void setLooking(std::function<bool()> looking);
     [[nodiscard]] bool panelOpen() const { return !openId_.empty(); }
@@ -115,7 +122,7 @@ private:
     void refreshLink();
     void sendDraft();
     void join(const FriendId& id);
-    void answer(const FriendId& id, std::int64_t message, bool accept);
+    void answer(const FriendId& id, std::int64_t message, bool accept); // false = later
     void invite(const PlayGameVM& game);
     void planWith(int slot);
     void showMenu(const Rml::String& step);
@@ -129,6 +136,7 @@ private:
     void setAdding(bool on);
     void refreshPanel(TimePoint now);
     void refreshLibrary(const Friend& f);
+    void refreshLines(const Friend& f, TimePoint now);
     [[nodiscard]] FriendVM row(const Friend& f, TimePoint now) const;
     [[nodiscard]] const Friend* find(const FriendId& id) const;
     [[nodiscard]] std::string mainGame(const Friend& f) const; // the one to plan and to compare
@@ -188,7 +196,9 @@ private:
     Rml::String level_, hours_, badges_;
     InviteList inviteList_{kit_}; // the player's other multiplayer games
     PlanPicker planPicker_{kit_};
+    ChatPane chat_;
     std::vector<FriendLineVM> lines_;
+    bool planning_ = false; // a game was suggested, the server did not answer yet
     bool hasCompare_ = false;
 
     // "…" of the panel: "" (closed), "menu", then "remove" or "block", which ask to be confirmed.

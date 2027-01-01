@@ -3,6 +3,7 @@
 // "il y a 4 j", the time slots offered to plan a game, the order of the cards the player moved.
 // Pure logic, no RmlUi: tested in tests/test_friends_format.cpp. Times are shown in local time.
 
+#include "hurbex/core/Friends.h"
 #include "hurbex/ui/GameColor.h"
 
 #include <array>
@@ -51,6 +52,13 @@ using TimePoint = std::chrono::system_clock::time_point;
 [[nodiscard]] std::string chatTimeText(TimePoint at, TimePoint now, const FriendWords& words);
 // Is a time written between two messages? Another day, or 2 minutes later.
 [[nodiscard]] bool chatTimeShown(TimePoint before, TimePoint at);
+
+// Is the last message in sight? All sizes in pixels: how far the chat is scrolled, its visible
+// height, the height of everything in it. A few pixels above the bottom still count.
+[[nodiscard]] bool chatAtEnd(float top, float visible, float whole);
+// What became of an invitation to play: a text ("friends.<key>"), or "" when the buttons say enough.
+// `mine`: sent by the player; `over`: too old to be accepted (FriendsRules.h).
+[[nodiscard]] const char* inviteResultKey(bool mine, FriendMessage::Answer answer, bool over);
 
 // The day and the hour of a planned game: {"samedi", "15 h"}, {"ce soir", "21 h"}.
 [[nodiscard]] std::pair<std::string, std::string> planText(TimePoint at, TimePoint now, const FriendWords& words);

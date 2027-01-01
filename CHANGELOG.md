@@ -12,7 +12,8 @@ What changes in each version of Hurbex, for players. Format inspired by
   works as before. Everything is in Settings > Account, even deleting the account.
 - Friends: add them by name or send them an invitation link. See who is playing, and what, right
   from Home.
-- Messages with your friends, and groups (up to 20 players) to talk or play together.
+- Messages with your friends, and groups (up to 20 players) to talk or play together. A message
+  written without a connection leaves by itself later, and you can delete yours for everyone.
 - Invitations to play, for multiplayer games, and games planned at a set time.
 - A profile photo, if you want one: the one from Discord or a picture from your PC.
 - Your library and your figures (level, playtime, badges) can be shown to your friends, with the

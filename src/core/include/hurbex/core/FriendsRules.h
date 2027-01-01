@@ -4,6 +4,7 @@
 
 #include "hurbex/core/Friends.h"
 
+#include <chrono>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -48,6 +49,16 @@ inline constexpr std::size_t kMessageMax = 2000;  // letters (supabase: messages
 // Empty: nothing. The same friend twice counts once; someone who is not a friend does not count.
 [[nodiscard]] std::string groupProblem(const FriendsState& state, std::string_view name,
                                        const std::vector<FriendId>& members, std::string_view game);
+
+// "Come and play now": nobody answers that the next day. After this time an invitation is over.
+inline constexpr std::chrono::hours kInviteLasts{4};
+[[nodiscard]] bool inviteOver(Clock::time_point sent, Clock::time_point now);
+// An invitation somebody sent to the player, that they can still accept ("Later" leaves it open)…
+[[nodiscard]] bool canAccept(const FriendMessage& message, Clock::time_point now);
+[[nodiscard]] bool canAccept(const GroupMessage& message, Clock::time_point now);
+// …and that they have not answered at all yet.
+[[nodiscard]] bool waitsForAnswer(const FriendMessage& message, Clock::time_point now);
+[[nodiscard]] bool waitsForAnswer(const GroupMessage& message, Clock::time_point now);
 
 // A Hurbex name (supabase: profiles.username): 3 to 20 small letters, digits, "." and "_".
 [[nodiscard]] bool validPlayerName(std::string_view name);

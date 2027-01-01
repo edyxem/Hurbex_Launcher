@@ -109,24 +109,33 @@
 
         <div id="chat" data-if="tab == 'messages'">
             <div class="note centre" data-if="lines.size == 0">friends.no_message</div>
-            <div class="ln" data-for="m : lines" data-class-mine="m.mine" data-class-mid="m.kind == 'time'">
+            <!-- A box per message: the message itself, then what goes under it. -->
+            <div data-for="m : lines">
+                <div class="ln" data-class-mine="m.mine" data-class-mid="m.kind == 'time'">
                 <div class="time" data-if="m.kind == 'time'">{{ m.text }}</div>
-                <div class="msg" data-if="m.kind == 'text'">{{ m.text }}</div>
+                <div class="msg" data-if="m.kind == 'text' && !m.mine">{{ m.text }}</div>
+                <div class="msg own" data-if="m.kind == 'text' && m.mine" data-event-click="pick_message(m.id)">{{ m.text }}</div>
                 <div class="inv" data-if="m.kind == 'invite'">
                     <div class="cv big" data-style-decorator="m.art"></div>
                     <div class="tx">
                         <div class="sub">{{ m.text }}</div>
                         <div class="game">{{ m.game }}</div>
                         <div class="sub lacking" data-if="m.missing">friends.missing_game</div>
+                        <div class="sub" data-if="m.result != ''">{{ m.result }}</div>
                         <div class="row" data-if="m.waiting">
                             <div class="sb p" data-if="!m.missing" data-event-click="answer(m.id, true)"><span>friends.join</span></div>
-                            <div class="sb" data-event-click="answer(m.id, false)"><span>friends.later</span></div>
+                            <div class="sb" data-if="m.later" data-event-click="answer(m.id, false)"><span>friends.later</span></div>
                         </div>
-                        <div class="sub" data-if="!m.waiting">{{ m.result }}</div>
                     </div>
                 </div>
             </div>
+                <div class="ln mine under" data-if="m.note != '' || m.picked">
+                    <span class="sub" data-if="m.note != ''">{{ m.note }}</span>
+                    <div class="sb" data-if="m.picked" data-event-click="erase_message(m.id)"><span>friends.erase</span></div>
+                </div>
+            </div>
         </div>
+        <div id="below" data-if="tab == 'messages' && below" data-event-click="show_newest()"><span>friends.new_message</span><span class="icon i-chevron-down-dark"></span></div>
         <div id="write" data-if="tab == 'messages'">
             <input id="message" type="text" class="box" maxlength="2000" data-attr-placeholder="placeholder"
                    data-value="draft" data-event-change="message_typed(ev.linebreak)"/>

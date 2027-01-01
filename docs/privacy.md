@@ -116,6 +116,9 @@ unless you make them public yourself (Settings → Account): both are private at
 - **Messages** travel encrypted, but they are not end-to-end encrypted: the server keeps them
   readable, so the publisher could technically reach them. They are used for nothing else than
   showing them to the players concerned. Do not send a password or a bank card number in them.
+- **Deleting a message**: click one of yours, then "Delete for everyone". Its text is erased from the
+  server at once, and from the screen of the others as soon as their Hurbex hears about it. For 30
+  days the server keeps its number, without the text, to tell the PCs that were off.
 - **How long**: until you delete them or your account. Deleting an account deletes at once its
   profile, photo, friendships, messages (also for those who received them), invitations, planned
   games, blocks and these numbers.
@@ -123,7 +126,8 @@ unless you make them public yourself (Settings → Account): both are private at
   change. The permission you gave Hurbex at Discord is removed in Discord's own settings. If you
   cannot open Hurbex, write to **contact.hurbex@protonmail.com** from the e-mail address of the account.
 - **On your PC**: the sign-in is kept in `account.dat`, encrypted by Windows for your session only.
-  Signing out deletes it.
+  Signing out deletes it. A message written without a connection waits in Hurbex's database, on
+  your PC, until it is sent, even if you sign out meanwhile.
 
 **Why**: to give you the account and the friends you ask for by signing up. **To stop it**: sign
 out, or delete the account.

@@ -137,3 +137,25 @@ TEST_CASE("Friends: a library that is too big is cut, never in the middle of a l
     CHECK(text.back() == 'x'); // whole names only
     CHECK(libraryNames(std::string(20000, '\n') + "A").size() == 1);
 }
+
+TEST_CASE("Friends: an invitation can be accepted for four hours, also after \"later\"") {
+    using Answer = FriendMessage::Answer;
+    const Clock::time_point now{std::chrono::hours(1000)};
+    FriendMessage m{.id = 1, .inviteGame = "G", .at = now - std::chrono::minutes(239)};
+    CHECK(waitsForAnswer(m, now));
+    m.answer = Answer::Later;
+    CHECK(canAccept(m, now));
+    CHECK_FALSE(waitsForAnswer(m, now)); // not asked a second time
+    m.at = now - std::chrono::hours(4);
+    CHECK_FALSE(canAccept(m, now));
+    m.at = now;
+    for (const Answer given : {Answer::Accepted, Answer::Declined}) {
+        m.answer = given;
+        CHECK_FALSE(canAccept(m, now));
+    }
+    CHECK_FALSE(canAccept(FriendMessage{.id = 1, .mine = true, .inviteGame = "G", .at = now}, now));
+    CHECK_FALSE(canAccept(FriendMessage{.id = 1, .text = "hello", .at = now}, now));
+    CHECK(canAccept(GroupMessage{.id = 1, .from = "a", .inviteGame = "G", .at = now}, now));
+    CHECK_FALSE(canAccept(GroupMessage{.id = 1, .inviteGame = "G", .at = now}, now)); // the player's own
+    CHECK_FALSE(inviteOver(now + std::chrono::minutes(5), now)); // the clock of the PC is a little late
+}

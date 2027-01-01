@@ -1,6 +1,7 @@
 #include "hurbex/ui/FriendsView.h"
 
 #include "hurbex/ui/CardDrag.h"
+#include "hurbex/ui/FriendsFormat.h"
 #include "hurbex/ui/HomeSheet.h"
 
 #include <RmlUi/Core/Context.h>
@@ -63,6 +64,11 @@ void FriendsView::Chat::ask(bool focusBox) {
     focus = focus || focusBox;
 }
 
+bool FriendsView::Chat::atEnd() const {
+    Rml::Element* chat = scroll || !panel.IsVisible() ? nullptr : panel.GetElementById("chat");
+    return chat == nullptr || chatAtEnd(chat->GetScrollTop(), chat->GetClientHeight(), chat->GetScrollHeight());
+}
+
 void FriendsView::Chat::afterUpdate() {
     if (!scroll || !panel.IsVisible()) {
         return;
@@ -100,8 +106,12 @@ void FriendsView::afterUpdate() {
             box->Focus();
         }
     }
-    chat_.afterUpdate();
-    groupChat_.afterUpdate();
+    for (Chat* chat : {&chat_, &groupChat_}) {
+        chat->afterUpdate();
+        if (chat->panel.IsVisible() && chat->atEnd()) {
+            model_.chatReachedEnd(chat == &groupChat_);
+        }
+    }
     if (!landedId_.empty()) {
         Rml::ElementList cards;
         page_.QuerySelectorAll(cards, ".card");

@@ -246,6 +246,13 @@ void DemoFriends::send(const FriendId& to, const std::string& text) {
     }
 }
 
+void DemoFriends::erase(const FriendId& with, std::int64_t message) {
+    if (Friend* f = find(with)) {
+        std::erase_if(f->messages, [message](const FriendMessage& m) { return m.mine && m.id == message; });
+        notify();
+    }
+}
+
 void DemoFriends::receive(const FriendId& from, const std::string& text) {
     if (Friend* f = find(from)) {
         add(*f, {.text = text, .at = now_()});
@@ -268,24 +275,31 @@ void DemoFriends::invite(const FriendId& to, const std::string& game) {
     }
 }
 
-void DemoFriends::answerInvite(const FriendId& from, std::int64_t message, bool accept) {
+void DemoFriends::answerInvite(const FriendId& from, std::int64_t message, FriendMessage::Answer answer) {
     Friend* f = find(from);
     if (f == nullptr) {
         return;
     }
     const auto it = std::ranges::find(f->messages, message, &FriendMessage::id);
     if (it != f->messages.end() && !it->mine && !it->inviteGame.empty()) {
-        it->answer = accept ? FriendMessage::Answer::Accepted : FriendMessage::Answer::Declined;
+        it->answer = answer;
         notify();
     }
 }
 
-void DemoFriends::plan(const FriendId& with, const std::string& game, Clock::time_point at) {
+void DemoFriends::plan(const FriendId& with, const std::string& game, Clock::time_point at, Done done) {
     const Friend* f = find(with);
-    if (f == nullptr || !canPlayTogether(*f, game)) {
-        return;
+    const bool fine = f != nullptr && canPlayTogether(*f, game);
+    if (fine) {
+        setPlan({with, f->name, game, at});
     }
-    setPlan({with, f->name, game, at});
+    tell(done, fine ? "" : "action_failed");
+}
+
+void DemoFriends::tell(const Done& done, const std::string& problem) {
+    if (done) {
+        done(problem);
+    }
 }
 
 void DemoFriends::setPlan(PlannedGame plan) {
@@ -307,8 +321,9 @@ void DemoFriends::add(FriendGroup& to, GroupMessage message) {
     to.messages.push_back(std::move(message));
 }
 
-void DemoFriends::createGroup(const std::string& name, const std::vector<FriendId>& members, const std::string& game) {
-    if (!groupProblem(state_, name, members, game).empty()) {
+void DemoFriends::createGroup(const std::string& name, const std::vector<FriendId>& members, const std::string& game, Done done) {
+    if (const std::string problem = groupProblem(state_, name, members, game); !problem.empty()) {
+        tell(done, problem);
         return;
     }
     FriendGroup group{.id = "group-" + std::to_string(nextRequest_++), .name = name, .game = game};
@@ -319,17 +334,20 @@ void DemoFriends::createGroup(const std::string& name, const std::vector<FriendI
     }
     state_.groups.push_back(std::move(group));
     notify();
+    tell(done, "");
 }
 
-void DemoFriends::addToGroup(const std::string& group, const FriendId& who) {
+void DemoFriends::addToGroup(const std::string& group, const FriendId& who, Done done) {
     FriendGroup* g = findGroup(group);
     const Friend* f = find(who);
     if (g == nullptr || f == nullptr || g->members.size() >= kGroupMax ||
         std::ranges::find(g->members, who, &GroupMember::id) != g->members.end()) {
+        tell(done, "action_failed");
         return;
     }
     g->members.push_back({f->id, f->name});
     notify();
+    tell(done, "");
 }
 
 void DemoFriends::leaveGroup(const std::string& group) {
@@ -341,6 +359,13 @@ void DemoFriends::leaveGroup(const std::string& group) {
 void DemoFriends::sendToGroup(const std::string& group, const std::string& text) {
     if (FriendGroup* g = findGroup(group)) {
         add(*g, {.text = text, .at = now_()});
+        notify();
+    }
+}
+
+void DemoFriends::eraseInGroup(const std::string& group, std::int64_t message) {
+    if (FriendGroup* g = findGroup(group)) {
+        std::erase_if(g->messages, [message](const GroupMessage& m) { return m.from.empty() && m.id == message; });
         notify();
     }
 }
@@ -359,22 +384,25 @@ void DemoFriends::inviteGroup(const std::string& group, const std::string& game)
     }
 }
 
-void DemoFriends::answerGroupInvite(const std::string& group, std::int64_t message, bool accept) {
+void DemoFriends::answerGroupInvite(const std::string& group, std::int64_t message, FriendMessage::Answer answer) {
     FriendGroup* g = findGroup(group);
     if (g == nullptr) {
         return;
     }
     const auto it = std::ranges::find(g->messages, message, &GroupMessage::id);
     if (it != g->messages.end() && !it->from.empty() && !it->inviteGame.empty()) {
-        it->answer = accept ? GroupMessage::Answer::Accepted : GroupMessage::Answer::Declined;
+        it->answer = answer;
         notify();
     }
 }
 
-void DemoFriends::planWithGroup(const std::string& group, const std::string& game, Clock::time_point at) {
-    if (const FriendGroup* g = findGroup(group); g != nullptr && canPlayInGroup(state_, game)) {
+void DemoFriends::planWithGroup(const std::string& group, const std::string& game, Clock::time_point at, Done done) {
+    const FriendGroup* g = findGroup(group);
+    const bool fine = g != nullptr && canPlayInGroup(state_, game);
+    if (fine) {
         setPlan({group, g->name, game, at});
     }
+    tell(done, fine ? "" : "action_failed");
 }
 
 } // namespace hurbex

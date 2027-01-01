@@ -4,6 +4,7 @@
 // The cards of the groups on the Friends screen are in FriendsViewModel, which opens this panel.
 
 #include "hurbex/core/ports/IFriends.h"
+#include "hurbex/ui/ChatPane.h"
 #include "hurbex/ui/FriendsKit.h"
 #include "hurbex/ui/PlayTogether.h"
 #include "hurbex/ui/Toast.h"
@@ -32,7 +33,8 @@ struct GroupLineVM {
     Rml::String who;  // the author, above their first message in a row
     Rml::String ini, tone, photo = "none"; // and their round picture
     Rml::String text, game, art, result;
-    bool mine = false, waiting = false;
+    Rml::String note; // this one and the next three: as in FriendLineVM
+    bool mine = false, waiting = false, later = false, picked = false;
     bool missing = false; // an invitation to a game that is not on this PC: no "Join"
     int id = 0;
 };
@@ -42,6 +44,7 @@ class IGroupsView {
 public:
     virtual ~IGroupsView() = default;
     virtual void showLastGroupMessage(bool focusBox) = 0;
+    [[nodiscard]] virtual bool atLastGroupMessage() const = 0;
     virtual void focusGroupName() = 0;
 };
 
@@ -50,7 +53,7 @@ public:
     GroupsViewModel(IFriends& friends, FriendsKit& kit);
 
     bool bind(Rml::Context& context);
-    void setView(IGroupsView* view) { view_ = view; }
+    void setView(IGroupsView* view);
     void setPanelVisibility(std::function<void(bool)> show) { showPanel_ = std::move(show); }
     void setTimer(std::function<void(float, std::function<void()>)> later) { later_ = std::move(later); }
     // Closes the panel and starts this game of the library.
@@ -60,7 +63,8 @@ public:
 
     void open(const std::string& id); // straight to the chat when there is something to read
     void startNew();
-    void answerNewest(const std::string& group, bool accept); // the newest invitation waiting
+    void answerNewest(const std::string& group, bool accept); // the newest invitation waiting; false = later
+    void chatReachedEnd() { chat_.reachedEnd(); }
     void setLooking(std::function<bool()> looking) { looking_ = std::move(looking); } // see FriendsViewModel
     void close();
     void refresh(); // after a change of IFriends; the library of the kit is already up to date
@@ -69,6 +73,7 @@ public:
 private:
     void openTab(const Rml::String& tab);
     void create();
+    void showMade(); // the new group is there: its panel opens
     void sendDraft();
     void invite(const PlayGameVM& game);
     void refreshMyGames(const std::function<bool(const std::string&)>& except);
@@ -106,13 +111,19 @@ private:
     std::vector<PlayGameVM> games_;
     InviteList inviteList_{kit_}; // the player's other multiplayer games, also in the form of a new group
     PlanPicker planPicker_{kit_};
+    ChatPane chat_;
     std::vector<GroupLineVM> lines_;
+    bool planning_ = false; // a game was suggested, the server did not answer yet
 
     // The form of a new group.
     Rml::String newName_, newGame_, namePlaceholder_;
     std::vector<std::string> chosen_;
     std::vector<GroupPersonVM> picks_, gamePicks_, chosenChips_;
     Rml::String whoLabel_;
+    bool making_ = false;             // the server is making the group: "Creating…"
+    int makingTicket_ = 0;            // counts the tries: an old answer must not touch a new form
+    std::string made_;                // its name once made, until it is among the groups…
+    std::vector<std::string> before_; // …which were these
     // "Search a friend": in this form, and to add somebody to a group.
     Rml::String search_, searchPlaceholder_, searchNote_;
     bool canSearch_ = false; // enough friends to add for a search box

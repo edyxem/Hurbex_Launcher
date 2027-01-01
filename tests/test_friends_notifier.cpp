@@ -108,7 +108,7 @@ TEST_CASE("Friends notifier: what is dealt with goes away, wherever it was done"
     w.friends.decline("ines");
     CHECK(w.of(Kind::FriendRequest, "ines").empty());
     const auto& aya = w.friends.state().friends[0];
-    w.friends.answerInvite("aya", aya.messages.back().id, false);
+    w.friends.answerInvite("aya", aya.messages.back().id, FriendMessage::Answer::Later);
     CHECK(w.of(Kind::FriendInvite, "aya").empty());
     w.friends.leaveGroup("group-squad");
     CHECK(w.of(Kind::GroupInvite, "group-squad").empty());
@@ -126,7 +126,7 @@ TEST_CASE("Friends notifier: the player's own messages and invitations tell noth
 TEST_CASE("Friends notifier: a planned game is told 15 minutes before, once, then goes away") {
     World w;
     const auto start = w.now + 3h;
-    w.friends.plan("yann", "G3", start);
+    w.friends.plan("yann", "G3", start, {});
     CHECK(w.alerts == 1);
     REQUIRE(w.wakeAt);
     CHECK(*w.wakeAt == start - 15min);
@@ -146,15 +146,15 @@ TEST_CASE("Friends notifier: a planned game is told 15 minutes before, once, the
     w.now = start;
     w.notifier->check();
     CHECK(w.of(Kind::PlanSoon, "yann").empty());
-    CHECK_FALSE(w.wakeAt);
+    CHECK((!w.wakeAt || *w.wakeAt > start)); // only for the end of an invitation
 }
 
 TEST_CASE("Friends notifier: a game planned a moment before its start is told at once; a past one never") {
     World w;
-    w.friends.plan("yann", "G3", w.now + 5min);
+    w.friends.plan("yann", "G3", w.now + 5min, {});
     REQUIRE(w.of(Kind::PlanSoon, "yann").size() == 1);
     CHECK(w.of(Kind::PlanSoon, "yann")[0].count == 5);
-    w.friends.plan("yann", "G3", w.now - 1min); // the PC was asleep at that time
+    w.friends.plan("yann", "G3", w.now - 1min, {}); // the PC was asleep at that time
     CHECK(w.of(Kind::PlanSoon, "yann").empty());
 }
 
@@ -179,18 +179,20 @@ struct GivenFriends final : IFriends {
     void stopInviteLink() override {}
     void openInviteLink(const std::string&) override {}
     void send(const FriendId&, const std::string&) override {}
+    void erase(const FriendId&, std::int64_t) override {}
     void markRead(const FriendId&) override {}
     void invite(const FriendId&, const std::string&) override {}
-    void answerInvite(const FriendId&, std::int64_t, bool) override {}
-    void plan(const FriendId&, const std::string&, Clock::time_point) override {}
-    void createGroup(const std::string&, const std::vector<FriendId>&, const std::string&) override {}
-    void addToGroup(const std::string&, const FriendId&) override {}
+    void answerInvite(const FriendId&, std::int64_t, FriendMessage::Answer) override {}
+    void plan(const FriendId&, const std::string&, Clock::time_point, Done) override {}
+    void createGroup(const std::string&, const std::vector<FriendId>&, const std::string&, Done) override {}
+    void addToGroup(const std::string&, const FriendId&, Done) override {}
     void leaveGroup(const std::string&) override {}
     void sendToGroup(const std::string&, const std::string&) override {}
+    void eraseInGroup(const std::string&, std::int64_t) override {}
     void markGroupRead(const std::string&) override {}
     void inviteGroup(const std::string&, const std::string&) override {}
-    void answerGroupInvite(const std::string&, std::int64_t, bool) override {}
-    void planWithGroup(const std::string&, const std::string&, Clock::time_point) override {}
+    void answerGroupInvite(const std::string&, std::int64_t, FriendMessage::Answer) override {}
+    void planWithGroup(const std::string&, const std::string&, Clock::time_point, Done) override {}
 };
 } // namespace
 
@@ -218,7 +220,7 @@ TEST_CASE("Friends notifier: an unread invitation is not also counted as a messa
     EventBus bus;
     NotificationService service(storage, bus);
     GivenFriends friends;
-    friends.s.friends = {{.id = "a", .name = "A", .messages = {{.id = 1, .text = "x"}, {.id = 2, .inviteGame = "G"}}, .unread = 1}};
+    friends.s.friends = {{.id = "a", .name = "A", .messages = {{.id = 1, .text = "x"}, {.id = 2, .inviteGame = "G", .at = Clock::now()}}, .unread = 1}};
     FriendsNotifier(friends, service, storage).check();
     const auto list = service.latest();
     REQUIRE(list.size() == 1);
@@ -296,4 +298,61 @@ TEST_CASE("Friends notifier: somebody who came through the player's link is told
     REQUIRE(list.size() == 1);
     CHECK(list[0].kind == Kind::FriendAccepted);
     CHECK(list[0].detail == "Zoe");
+}
+
+TEST_CASE("Friends notifier: an invitation put off, then accepted, is told") {
+    test::MemoryStorage storage;
+    EventBus bus;
+    NotificationService service(storage, bus);
+    GivenFriends friends;
+    friends.s.friends = {{.id = "a", .name = "A", .messages = {{.id = 3, .mine = true, .inviteGame = "G"}}}};
+    FriendsNotifier notifier(friends, service, storage);
+    notifier.check();
+    friends.s.friends[0].messages[0].answer = FriendMessage::Answer::Later;
+    notifier.check();
+    CHECK(service.latest().empty()); // "later" is not news
+    friends.s.friends[0].messages[0].answer = FriendMessage::Answer::Accepted;
+    notifier.check();
+    REQUIRE(service.latest().size() == 1);
+    CHECK(service.latest()[0].kind == Kind::InviteAccepted);
+}
+
+TEST_CASE("Friends notifier: an invitation goes away once it is over, by itself") {
+    test::MemoryStorage storage;
+    EventBus bus;
+    Clock::time_point now{std::chrono::hours(24 * 20000)};
+    NotificationService service(storage, bus, [&now] { return now; });
+    GivenFriends friends;
+    friends.s.friends = {{.id = "a", .name = "A", .messages = {{.id = 3, .inviteGame = "G", .at = now}, {.id = 1, .inviteGame = "Old", .at = now - 24h}}}};
+    FriendsNotifier notifier(friends, service, storage, [&now] { return now; });
+    std::optional<Clock::time_point> wake;
+    notifier.setWakeAt([&wake](std::optional<Clock::time_point> at) { wake = at; });
+    notifier.check();
+    REQUIRE(service.latest().size() == 1);
+    CHECK(service.latest()[0].game == "G");
+    REQUIRE(wake);
+    CHECK(*wake == now + 4h);
+    now = *wake;
+    notifier.check();
+    CHECK(service.latest().empty());
+    CHECK_FALSE(wake);
+}
+
+TEST_CASE("Friends notifier: the last message taken back does not tell the ones before again") {
+    test::MemoryStorage storage;
+    EventBus bus;
+    NotificationService service(storage, bus);
+    GivenFriends friends;
+    friends.s.friends = {{.id = "a", .name = "A", .messages = {{.id = 9, .text = "x"}, {.id = 10, .text = "y"}}, .unread = 2}};
+    FriendsNotifier notifier(friends, service, storage);
+    notifier.check();
+    service.clear(); // the player saw it
+    friends.s.friends[0].messages.pop_back();
+    friends.s.friends[0].unread = 1;
+    notifier.check();
+    CHECK(service.latest().empty());
+    friends.s.friends[0].messages.push_back({.id = 11, .text = "z"});
+    friends.s.friends[0].unread = 2;
+    notifier.check();
+    CHECK(service.latest().size() == 1);
 }

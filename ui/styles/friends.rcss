@@ -392,6 +392,28 @@ body#friend-doc, body#group-doc { background-color: transparent; z-index: 18; }
     word-break: break-word;
 }
 .ln.mine .msg { border-radius: 18dp 18dp 6dp 18dp; background-color: #f2f2f2; color: #0a0a0a; }
+/* One of one's own: a click shows "Delete" under it. */
+.msg.own { cursor: pointer; transition: background-color 0.15s cubic-out; }
+.msg.own:hover { background-color: #d6d6d6; }
+.ln.under { align-items: center; gap: 10dp; margin: -2dp 0 8dp 0; }
+/* Above the text box, while the player reads older messages. */
+#below {
+    position: absolute;
+    left: 0; right: 0;
+    bottom: 84dp;
+    width: 190dp; height: 34dp;
+    margin: 0 auto;
+    display: flex; align-items: center; justify-content: center; gap: 8dp;
+    border-radius: 17dp;
+    background-color: #f2f2f2;
+    color: #0a0a0a;
+    font-size: 13dp;
+    font-weight: 600;
+    cursor: pointer;
+    z-index: 5;
+}
+#below .icon { display: block; width: 14dp; height: 14dp; }
+.bt.busy { opacity: 0.55; cursor: arrow; }
 .inv { display: flex; align-items: center; gap: 14dp; flex-shrink: 0; padding: 12dp 18dp 12dp 12dp; border-radius: 18dp; background-color: #161616; }
 .inv .tx { flex: 0 0 auto; max-width: 240dp; }
 .inv .game { font-family: Anybody; font-weight: 800; font-size: 18dp; margin-top: 4dp; }
@@ -418,3 +440,5 @@ body#friend-doc, body#group-doc { background-color: transparent; z-index: 18; }
     text-align: center;
     z-index: 70;
 }
+/* In the middle of what the panel leaves free: never over its buttons. */
+#friend-doc .toast, #group-doc .toast { right: 440dp; }

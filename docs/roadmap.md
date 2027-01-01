@@ -109,26 +109,23 @@ never knows it, friends just see "online".
 
 **Done, on the PC only (nothing is online yet)**: login by e-mail and with Discord, profile and photo,
 friend requests, invitation link, remove and block, presence with the games hidden from friends, Friends
-page and column on Home, chat, groups, invitations, planned games, public player page, account deletion;
-on the server side (`server/`), the live connection, presence, messages and groups.
+page and column on Home, chat, groups, invitations, planned games, public player page, account deletion,
+messages kept until they leave and deletable, invitations that expire; on the server side (`server/`), the
+live connection, presence, messages and groups.
 
 **Left to do, in this order (one step at a time)**:
 
-1. **Safe messages and invitations**: delete one's own message; a message written offline is never lost,
-   a new message is always signalled; "Later" is no longer a refusal, an invitation expires; a player
-   does not end up in a group with somebody they blocked; a maximum size for everything an account can
-   write.
-2. **Server: friends and profiles**, and fewer questions to the server while the live connection works.
-3. **Reliable game tracking**: the PC's sleep no longer counts as playtime, a game started by a small
+1. **Server: friends and profiles**, and fewer questions to the server while the live connection works.
+2. **Reliable game tracking**: the PC's sleep no longer counts as playtime, a game started by a small
    program is followed properly, a newly installed game appears without restarting Hurbex, a database
    error no longer closes Hurbex, an update never comes during a game.
-4. **Window and Home**: the close button minimizes Hurbex to the tray (F-NO-02, F-NO-03), Home offers
+3. **Window and Home**: the close button minimizes Hurbex to the tray (F-NO-02, F-NO-03), Home offers
    first to resume the last game, no empty or misleading block (friends' activity, compared playtime,
    "Join").
-5. **Texts and help**: "Report a problem" (F-RA-02), an accurate privacy policy, a website that promises
+4. **Texts and help**: "Report a problem" (F-RA-02), an accurate privacy policy, a website that promises
    only what exists.
-6. **Going online** for the server and the database, then acceptance with two real accounts.
-7. **Release of 1.1**.
+5. **Going online** for the server and the database, then acceptance with two real accounts.
+6. **Release of 1.1**.
 
 **Live connection (before 1.1 is released)**: the trials between players use a small server on the
 developer's PC, and Hurbex asks it for news every few seconds. The real server keeps a WebSocket

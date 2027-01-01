@@ -43,19 +43,21 @@ public:
     void stopInviteLink() override;
     void openInviteLink(const std::string& code) override; // always the same person
     void send(const FriendId& to, const std::string& text) override;
+    void erase(const FriendId& with, std::int64_t message) override;
     void markRead(const FriendId& from) override;
     void invite(const FriendId& to, const std::string& game) override;
-    void answerInvite(const FriendId& from, std::int64_t message, bool accept) override;
-    void plan(const FriendId& with, const std::string& game, Clock::time_point at) override;
+    void answerInvite(const FriendId& from, std::int64_t message, FriendMessage::Answer answer) override;
+    void plan(const FriendId& with, const std::string& game, Clock::time_point at, Done done) override;
 
-    void createGroup(const std::string& name, const std::vector<FriendId>& members, const std::string& game) override;
-    void addToGroup(const std::string& group, const FriendId& who) override;
+    void createGroup(const std::string& name, const std::vector<FriendId>& members, const std::string& game, Done done) override;
+    void addToGroup(const std::string& group, const FriendId& who, Done done) override;
     void leaveGroup(const std::string& group) override;
     void sendToGroup(const std::string& group, const std::string& text) override;
+    void eraseInGroup(const std::string& group, std::int64_t message) override;
     void markGroupRead(const std::string& group) override;
     void inviteGroup(const std::string& group, const std::string& game) override;
-    void answerGroupInvite(const std::string& group, std::int64_t message, bool accept) override;
-    void planWithGroup(const std::string& group, const std::string& game, Clock::time_point at) override;
+    void answerGroupInvite(const std::string& group, std::int64_t message, FriendMessage::Answer answer) override;
+    void planWithGroup(const std::string& group, const std::string& game, Clock::time_point at, Done done) override;
 
 private:
     [[nodiscard]] Friend* find(const FriendId& id);
@@ -65,6 +67,7 @@ private:
     void setPlan(PlannedGame plan);
     void add(Friend& to, FriendMessage message); // gives it its id
     void notify() const;
+    static void tell(const Done& done, const std::string& problem);
 
     FriendsState state_;
     std::vector<std::function<void()>> listeners_;

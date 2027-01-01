@@ -151,6 +151,19 @@ std::string chatTimeText(TimePoint at, TimePoint now, const FriendWords& words) 
     return days == 1 ? capital(words.yesterday) : days < 7 ? capital(weekdayText(at, words)) : dateText(at, words);
 }
 
+bool chatAtEnd(float top, float visible, float whole) { return whole - visible - top <= 24.0F; }
+
+const char* inviteResultKey(bool mine, FriendMessage::Answer answer, bool over) {
+    using Answer = FriendMessage::Answer;
+    switch (answer) {
+    case Answer::Accepted: return mine ? "invite_accepted" : "you_joined";
+    case Answer::Declined: return "invite_declined";
+    case Answer::Later: return mine ? "invite_later" : over ? "invite_over" : "you_later";
+    case Answer::Waiting: break;
+    }
+    return over ? "invite_over" : mine ? "invite_waiting" : "";
+}
+
 bool chatTimeShown(TimePoint before, TimePoint at) {
     return calendarDays(before, at) != 0 || at - before >= std::chrono::minutes(2);
 }

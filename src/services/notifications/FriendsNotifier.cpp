@@ -27,7 +27,7 @@ bool fromMe(const FriendMessage& m) { return m.mine; }
 bool fromMe(const GroupMessage& m) { return m.from.empty(); }
 
 template <typename Conversation>
-void addConversation(Wanted& wanted, const Conversation& c, NotificationKind messageKind, NotificationKind inviteKind) {
+void addConversation(Wanted& wanted, const Conversation& c, Clock::time_point now, NotificationKind messageKind, NotificationKind inviteKind) {
     // Invitations are told apart from messages: only the texts are counted among the unread ones.
     int left = c.unread;
     int texts = 0;
@@ -44,7 +44,7 @@ void addConversation(Wanted& wanted, const Conversation& c, NotificationKind mes
                 lastText = std::max(lastText, m.id);
             }
         }
-        if (!invited && !m.inviteGame.empty() && m.answer == FriendMessage::Answer::Waiting) {
+        if (!invited && waitsForAnswer(m, now)) {
             invited = true; // the newest one only
             wanted[keyOf("invite", c.id, m.id)] = {.kind = inviteKind, .game = m.inviteGame, .detail = c.name, .source = c.id};
         }
@@ -60,10 +60,10 @@ Wanted wantedNow(const FriendsState& s, Clock::time_point now) {
         wanted[keyOf("request", r.id)] = {.kind = NotificationKind::FriendRequest, .detail = r.name, .source = r.id};
     }
     for (const auto& f : s.friends) {
-        addConversation(wanted, f, NotificationKind::FriendMessage, NotificationKind::FriendInvite);
+        addConversation(wanted, f, now, NotificationKind::FriendMessage, NotificationKind::FriendInvite);
     }
     for (const auto& g : s.groups) {
-        addConversation(wanted, g, NotificationKind::GroupMessage, NotificationKind::GroupInvite);
+        addConversation(wanted, g, now, NotificationKind::GroupMessage, NotificationKind::GroupInvite);
     }
     for (const auto& p : s.plans) {
         const auto left = p.at - now;
@@ -74,6 +74,27 @@ Wanted wantedNow(const FriendsState& s, Clock::time_point now) {
         }
     }
     return wanted;
+}
+
+// Is this only an older message of a conversation already told? (Its last message was taken back.)
+bool toldFurther(const std::set<std::string>& told, const std::string& key) {
+    const auto cut = key.rfind('|') + 1;
+    return key.starts_with("message|") && std::ranges::any_of(told, [&](const std::string& other) {
+        const bool same = other.compare(0, cut, key, 0, cut) == 0;
+        return same && (other.size() != key.size() ? other.size() > key.size() : other > key); // the numbers that end them
+    });
+}
+
+// When the next invitation that waits is over.
+template <typename Conversations>
+void addEnds(std::vector<Clock::time_point>& times, const Conversations& all, Clock::time_point now) {
+    for (const auto& c : all) {
+        for (const auto& m : c.messages) {
+            if (waitsForAnswer(m, now)) {
+                times.push_back(m.at + kInviteLasts);
+            }
+        }
+    }
 }
 
 // A request the player sent, remembered until it is answered: by id, and by name because the
@@ -148,7 +169,7 @@ void FriendsNotifier::check() {
     std::vector<Notification> news;
     for (const auto& [key, notification] : wanted) {
         keys.insert(key);
-        if (!told_.contains(key)) {
+        if (!told_.contains(key) && !toldFurther(told_, key)) {
             news.push_back(notification);
         }
     }
@@ -175,7 +196,7 @@ void FriendsNotifier::check() {
                 continue;
             }
             const std::string key = keyOf("my-invite", f.id, m.id);
-            if (m.answer == FriendMessage::Answer::Waiting) {
+            if (m.answer == FriendMessage::Answer::Waiting || m.answer == FriendMessage::Answer::Later) {
                 keys.insert(key);
             } else if (m.answer == FriendMessage::Answer::Accepted && told_.contains(key)) {
                 news.push_back({.kind = NotificationKind::InviteAccepted, .game = m.inviteGame, .detail = f.name, .source = f.id});
@@ -200,16 +221,15 @@ void FriendsNotifier::check() {
         }
     }
 
-    if (wakeAt_) { // the next reminder, or the start of a game already reminded
-        std::optional<Clock::time_point> next;
+    if (wakeAt_) { // the next reminder, the start of a game already reminded, the end of an invitation
+        std::vector<Clock::time_point> times;
         for (const auto& p : s.plans) {
-            for (const auto at : {p.at - kReminder, p.at}) {
-                if (at > now && (!next || at < *next)) {
-                    next = at;
-                }
-            }
+            times.insert(times.end(), {p.at - kReminder, p.at});
         }
-        wakeAt_(next);
+        addEnds(times, s.friends, now);
+        addEnds(times, s.groups, now);
+        std::erase_if(times, [now](Clock::time_point at) { return at <= now; });
+        wakeAt_(times.empty() ? std::nullopt : std::optional(std::ranges::min(times)));
     }
     if (onNews_ && !news.empty()) {
         onNews_(news);

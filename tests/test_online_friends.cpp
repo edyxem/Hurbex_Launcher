@@ -2,6 +2,7 @@
 // nothing goes on the network.
 #include "FakeNetwork.h"
 #include "FakeSecretStore.h"
+#include "MemoryStorage.h"
 #include "hurbex/core/FriendsRules.h"
 #include "hurbex/social/OnlineFriends.h"
 
@@ -24,23 +25,30 @@ const std::string kSession = R"({"access_token":"A","refresh_token":"R","expires
 struct Setup {
     test::FakeNetwork network;
     test::FakeSecretStore store;
+    test::MemoryStorage pc; // the database of this PC
     AccountService accounts{network, store, AccountConfig{kBase, "anon", [] { return std::int64_t{1000}; }}};
     std::deque<std::function<void()>> ui; // the UI thread: what waits to run there
     std::chrono::seconds wake{0};
     int keys = 0, changes = 0;
     Clock::time_point clock{5000s};
     std::vector<std::string> told;
-    std::unique_ptr<OnlineFriends> friends = std::make_unique<OnlineFriends>(
-        network, accounts,
-        OnlineFriendsConfig{.baseUrl = kBase, .anonKey = "anon",
-                            .onUi = [this](std::function<void()> work, bool) { ui.push_back(std::move(work)); },
-                            .wakeAfter = [this](std::chrono::seconds s) { wake = s; },
-                            .now = [this] { return clock; },
-                            .newKey = [this] { return "key-" + std::to_string(++keys); }});
+    std::unique_ptr<OnlineFriends> friends;
 
-    explicit Setup(bool signedIn = true) {
+    // Hurbex starts (again): what was only in memory is gone.
+    void start() {
+        friends = std::make_unique<OnlineFriends>(
+            network, accounts,
+            OnlineFriendsConfig{.baseUrl = kBase, .anonKey = "anon",
+                                .onUi = [this](std::function<void()> work, bool) { ui.push_back(std::move(work)); },
+                                .wakeAfter = [this](std::chrono::seconds s) { wake = s; },
+                                .now = [this] { return clock; },
+                                .newKey = [this] { return "key-" + std::to_string(++keys); },
+                                .storage = &pc});
         friends->onChanged([this] { ++changes; });
         friends->onTold([this](const std::string& key, const std::string&) { told.push_back(key); });
+    }
+    explicit Setup(bool signedIn = true) {
+        start();
         if (signedIn) {
             store.save(kSession);
             accounts.restore();
@@ -60,6 +68,15 @@ struct Setup {
         run();
     }
     [[nodiscard]] const Friend& first() const { return friends->state().friends.at(0); }
+    [[nodiscard]] std::vector<std::string> bodiesOf(const std::string& function) const {
+        std::vector<std::string> found;
+        for (std::size_t i = 0; i < network.asked.size(); ++i) {
+            if (network.asked[i] == kRpc + function) {
+                found.push_back(network.bodies[i]);
+            }
+        }
+        return found;
+    }
     [[nodiscard]] std::string lastBodyOf(const std::string& function) const {
         for (std::size_t i = network.asked.size(); i-- > 0;) { // every request here is a POST: same places
             if (network.asked[i] == kRpc + function) {
@@ -148,10 +165,14 @@ TEST_CASE("Online friends: the answer becomes the state; the same answer changes
     CHECK(s.lastBodyOf("sync_friends") == expected);
 
     s.answer("answer_invite", 204);
-    s.friends->answerInvite("bob", s.first().messages[0].id, true);
+    s.friends->answerInvite("bob", s.first().messages[0].id, FriendMessage::Answer::Accepted);
     s.run();
     const std::string yes = R"({"invite":7,"answer":"join"})";
     CHECK(s.lastBodyOf("answer_invite") == yes);
+    s.friends->answerInvite("bob", s.first().messages[0].id, FriendMessage::Answer::Later);
+    s.run();
+    const std::string later = R"({"invite":7,"answer":"later"})";
+    CHECK(s.lastBodyOf("answer_invite") == later);
 }
 
 TEST_CASE("Online friends: my message shows at once, then the server's takes its place") {
@@ -310,7 +331,7 @@ TEST_CASE("Online friends: messages and groups go through the server of Hurbex, 
     s.answer("plan_game", 204);
     for (const HttpResponse& away : {HttpResponse{429, "<html>error 1027</html>"}, HttpResponse{404, R"({"error":"not_found"})"}}) {
         s.network.answers[server + "messages/plan"] = away;
-        s.friends->plan("bob", "Iron Vale", s.clock + 1h);
+        s.friends->plan("bob", "Iron Vale", s.clock + 1h, {});
         s.run();
     }
     CHECK(times(kRpc + "plan_game") == 2);
@@ -708,6 +729,218 @@ TEST_CASE("Online friends: written too fast, the messages wait and leave by them
     CHECK(sent() == before + 3);
     const std::string last = R"({"player":"bob","message":"three","key":"key-3"})";
     CHECK(s.lastBodyOf("send_message") == last);
+}
+
+TEST_CASE("Online friends: messages written without a network are still there after a restart, and leave once, in order") {
+    Setup s;
+    s.syncWith(world("m1", kHello));
+    s.answer("send_message", 0);
+    s.answer("sync_friends", 0);
+    for (const char* text : {"one", "two \"quoted\"", "three"}) {
+        s.friends->send("bob", text);
+        s.run();
+    }
+    REQUIRE(s.first().messages.size() == 4);
+    CHECK_FALSE(s.first().messages[0].late);
+    CHECK(s.first().messages[1].late); // the player sees that it waits
+    CHECK(s.first().messages[3].late);
+    const auto tries = s.bodiesOf("send_message").size();
+
+    s.start(); // closed, then opened again, still without a network, then with it
+    s.friends->sync();
+    s.run();
+    CHECK(s.bodiesOf("send_message").size() == tries);
+    s.answer("send_message", 204);
+    s.syncWith(world("m2", kHello));
+    REQUIRE(s.first().messages.size() == 4);
+    CHECK(s.first().messages[1].text == "one");
+    CHECK_FALSE(s.first().messages[1].late);
+    const auto sent = s.bodiesOf("send_message");
+    REQUIRE(sent.size() == tries + 3);
+    const std::string second = R"({"player":"bob","message":"two \"quoted\"","key":"key-2"})";
+    CHECK(sent[tries].find("key-1") != std::string::npos); // the same key as before the restart
+    CHECK(sent[tries + 1] == second);
+    CHECK(sent[tries + 2].find("key-3") != std::string::npos);
+
+    s.start();
+    s.syncWith(world("m3", kHello));
+    CHECK(s.bodiesOf("send_message").size() == tries + 3); // nothing is left to send
+    CHECK(s.first().messages.size() == 1);
+}
+
+TEST_CASE("Online friends: a server that answers everything but the messages is not asked in a loop") {
+    Setup s;
+    s.syncWith(world("m1", ""));
+    s.answer("sync_friends", 200, R"({"same":true})");
+    s.answer("send_message", 503);
+    s.friends->send("bob", "one");
+    s.run(); // would never end
+    CHECK(s.bodiesOf("send_message").size() == 2);
+    s.answer("send_message", 204);
+    s.clock += 31s;
+    s.friends->sync();
+    s.run();
+    CHECK(s.bodiesOf("send_message").size() == 3);
+}
+
+TEST_CASE("Online friends: one message at a time leaves for a conversation, the other conversations do not wait") {
+    Setup s;
+    s.syncWith(world("m1", "", 0, R"(,"groups":[{"id":"g1","name":"Trio","game":null,"unread":0,"members":[],"plan":null}])"));
+    s.network.hold = true;
+    s.friends->send("bob", "one");
+    s.friends->send("bob", "two");
+    s.friends->sendToGroup("g1", "hello");
+    CHECK(s.bodiesOf("send_message").size() == 1);
+    CHECK(s.bodiesOf("send_group_message").size() == 1);
+    s.answer("send_message", 204);
+    REQUIRE(s.network.answerNext());
+    s.run();
+    CHECK(s.bodiesOf("send_message").size() == 2);
+    CHECK_FALSE(s.first().messages[1].late); // it only waits for its turn
+}
+
+TEST_CASE("Online friends: what waits belongs to one account, and goes away with it") {
+    Setup s;
+    s.syncWith(world("m1", ""));
+    s.answer("send_message", 0);
+    s.answer("sync_friends", 0);
+    s.friends->send("bob", "for bob");
+    s.run();
+    s.accounts.signOut();
+    s.friends->sync();
+    s.run();
+
+    s.store.save(R"({"access_token":"A","refresh_token":"R","expires_at":9000,"user":{"id":"other","email":"o@example.com"}})");
+    s.accounts.restore();
+    s.answer("send_message", 204);
+    const auto tries = s.bodiesOf("send_message").size();
+    s.syncWith(world("m1", ""));
+    CHECK(s.first().messages.empty()); // somebody else, on the same PC
+    CHECK(s.bodiesOf("send_message").size() == tries);
+    s.accounts.signOut();
+    s.friends->sync();
+    s.run();
+
+    s.store.save(kSession); // the first one is back
+    s.accounts.restore();
+    s.answer("send_message", 0);
+    s.syncWith(world("m1", ""));
+    REQUIRE(s.first().messages.size() == 1);
+    CHECK(s.first().messages[0].text == "for bob");
+    s.answer("delete_account", 204);
+    s.friends->deleteAccount([](const std::string&) {});
+    s.run();
+    for (const auto& [name, value] : s.pc.settings) {
+        CHECK(value.find("for bob") == std::string::npos);
+    }
+}
+
+TEST_CASE("Online friends: a message of the player is taken back, here and on the server") {
+    Setup s;
+    s.syncWith(world("m1", kHello + R"(,{"id":8,"with":"bob","mine":true,"text":"Oups","at":5100000,"key":null})", 0,
+                     R"(,"groups":[{"id":"g1","name":"Trio","game":null,"unread":0,"members":[],"plan":null}],
+        "group_messages":[{"id":3,"group":"g1","from":null,"from_name":null,"text":"Oups","at":3000000,"key":null}])"));
+    REQUIRE(s.first().messages.size() == 2);
+    s.answer("sync_friends", 200, R"({"same":true})");
+    s.answer("delete_message", 0);
+    s.friends->erase("bob", s.first().messages[1].id);
+    s.run();
+    CHECK(s.first().messages.size() == 2); // still there for the friend: still there for the player
+    CHECK(s.told == std::vector<std::string>{"action_offline"});
+
+    s.answer("delete_message", 200, R"("bob")");
+    s.friends->erase("bob", s.first().messages[1].id);
+    s.run();
+    const std::string eight = R"({"message":8})", three = R"({"message":3})";
+    CHECK(s.lastBodyOf("delete_message") == eight);
+    CHECK(s.first().messages.size() == 1);
+
+    s.answer("delete_group_message", 200, R"("g1")");
+    s.friends->eraseInGroup("g1", s.friends->state().groups.at(0).messages.at(0).id);
+    s.run();
+    CHECK(s.lastBodyOf("delete_group_message") == three);
+    CHECK(s.friends->state().groups[0].messages.empty());
+}
+
+TEST_CASE("Online friends: a message erased by who wrote it goes away") {
+    Setup s;
+    const std::string group = R"("groups":[{"id":"g1","name":"Trio","game":null,"unread":0,"members":[],"plan":null}])";
+    s.syncWith(world("m1", kHello, 1, "," + group + R"(,"group_messages":[{"id":3,"group":"g1","from":"eva","from_name":"eva","text":"Oups","at":3000000,"key":null}])"));
+    REQUIRE(s.first().messages.size() == 1);
+    s.syncWith(world("m2", "", 0, "," + group + R"(,"erased":[7],"group_erased":[3])"));
+    CHECK(s.first().messages.empty());
+    CHECK(s.friends->state().groups.at(0).messages.empty());
+}
+
+TEST_CASE("Online friends: a message that did not leave yet can be taken back, even when it is on its way") {
+    Setup s;
+    s.syncWith(world("m1", ""));
+    s.answer("send_message", 0);
+    s.answer("sync_friends", 0);
+    s.friends->send("bob", "never");
+    s.run();
+    s.friends->erase("bob", s.first().messages.at(0).id);
+    s.run();
+    CHECK(s.first().messages.empty());
+    CHECK(s.bodiesOf("delete_message").empty()); // the server never had it
+    const auto tries = s.bodiesOf("send_message").size();
+    s.syncWith(world("m2", ""));
+    CHECK(s.bodiesOf("send_message").size() == tries);
+
+    s.network.hold = true;
+    s.friends->send("bob", "too late");
+    s.friends->erase("bob", s.first().messages.at(0).id);
+    CHECK(s.first().messages.empty());
+    s.network.hold = false;
+    s.answer("send_message", 204);
+    s.answer("delete_message", 200, R"("bob")");
+    while (s.network.answerNext()) {
+    }
+    s.run();
+    s.network.hold = true;
+    s.answer("sync_friends", 200, world("m3", R"({"id":9,"with":"bob","mine":true,"text":"too late","at":5100000,"key":"key-2"})"));
+    s.friends->sync();
+    REQUIRE(s.network.answerNext());
+    s.run();
+    CHECK(s.first().messages.empty());
+    s.network.hold = false;
+    s.answer("sync_friends", 200, R"({"same":true})"); // the server sends it once
+    while (s.network.answerNext()) {
+    }
+    s.run();
+    CHECK(s.first().messages.empty());
+    const std::string nine = R"({"message":9})";
+    CHECK(s.lastBodyOf("delete_message") == nine);
+}
+
+TEST_CASE("Online friends: the screen that plans a game or makes a group is told what became of it") {
+    Setup s;
+    s.syncWith(R"({"name":"aya","sharing":true,"playing":null,"mark":"m1","friends":[
+        {"id":"bob","name":"bob","online":true,"playing":null,"since":null,"last_seen":null,"unread":0},
+        {"id":"eva","name":"eva","online":true,"playing":null,"since":null,"last_seen":null,"unread":0}],"messages":[]})");
+    s.answer("sync_friends", 200, R"({"same":true})");
+    std::vector<std::string> said;
+    const auto done = [&said](const std::string& problem) { said.push_back(problem); };
+    s.friends->createGroup("Trio", {"bob"}, "", done); // one friend only: nothing is asked
+    CHECK(s.bodiesOf("create_group").empty());
+    REQUIRE(said.size() == 1);
+    CHECK_FALSE(said[0].empty());
+    said.clear();
+
+    s.answer("create_group", 403, R"({"code":"42501","message":"not_together"})"); // one of them blocked the other
+    s.friends->createGroup("Trio", {"bob", "eva"}, "", done);
+    s.run();
+    s.answer("create_group", 0);
+    s.friends->createGroup("Trio", {"bob", "eva"}, "", done);
+    s.run();
+    s.answer("create_group", 200, R"("g1")");
+    s.friends->createGroup("Trio", {"bob", "eva"}, "", done);
+    s.run();
+    s.answer("plan_game", 403, "{}");
+    s.friends->plan("bob", "Iron Vale", s.clock + 1h, done);
+    s.run();
+    CHECK(said == std::vector<std::string>{"group_refused", "action_offline", "", "action_failed"});
+    CHECK(s.told.empty()); // said by the screen, not twice
 }
 
 TEST_CASE("Online friends: any other action done too fast says so, and is not taken for a lost connection") {

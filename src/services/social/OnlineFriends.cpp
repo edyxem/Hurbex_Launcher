@@ -1,6 +1,7 @@
 #include "hurbex/social/OnlineFriends.h"
 
 #include "FriendsJson.h"
+#include "Outbox.h"
 #include "hurbex/core/FriendsRules.h"
 
 #include <algorithm>
@@ -63,9 +64,13 @@ std::string fromBase64(const std::string& text) {
 }
 
 FriendMessage::Answer answerOf(const std::string& word) {
-    return word.empty()    ? FriendMessage::Answer::Waiting
-           : word == "join" ? FriendMessage::Answer::Accepted
-                            : FriendMessage::Answer::Declined;
+    return word.empty()      ? FriendMessage::Answer::Waiting
+           : word == "join"  ? FriendMessage::Answer::Accepted
+           : word == "later" ? FriendMessage::Answer::Later
+                             : FriendMessage::Answer::Declined;
+}
+const char* wordFor(FriendMessage::Answer answer) {
+    return answer == FriendMessage::Answer::Accepted ? "join" : answer == FriendMessage::Answer::Later ? "later" : "no";
 }
 
 bool good(const HttpResponse& r) { return r.status >= 200 && r.status < 300; }
@@ -124,12 +129,14 @@ std::string randomKey() {
 } // namespace
 
 OnlineFriends::OnlineFriends(INetwork& network, AccountService& accounts, OnlineFriendsConfig config)
-    : network_(network), accounts_(accounts), config_(std::move(config)) {
+    : network_(network), accounts_(accounts), config_(std::move(config)), outbox_(std::make_unique<Outbox>(config_.storage)) {
     if (!config_.newKey) {
         config_.newKey = randomKey;
     }
     server_.link = state_.link = FriendsLink::Connecting; // until sync() is called
 }
+
+OnlineFriends::~OnlineFriends() = default; // here, where Outbox is known
 
 // ---------- Talking to the server ----------
 
@@ -186,17 +193,19 @@ void OnlineFriends::through(const std::string& route, const std::string& functio
     });
 }
 
-OnlineFriends::Then OnlineFriends::thenSync() {
-    return [this](const HttpResponse& r) {
-        if (!good(r)) {
+OnlineFriends::Then OnlineFriends::thenSync(Done done, const char* refused) {
+    return [this, refused, done = std::move(done)](const HttpResponse& r) {
+        if (done) {
+            done(good(r) ? "" : r.status == 403 ? refused : problem(r));
+        } else if (!good(r)) {
             tell(problem(r));
         }
         sync();
     };
 }
 void OnlineFriends::act(const std::string& function, std::string body) { call(function, std::move(body), thenSync()); }
-void OnlineFriends::actLive(const std::string& route, const std::string& function, std::string body) {
-    through(route, function, std::move(body), thenSync());
+void OnlineFriends::actLive(const std::string& route, const std::string& function, std::string body, Done done, const char* refused) {
+    through(route, function, std::move(body), thenSync(std::move(done), refused));
 }
 
 void OnlineFriends::sync() {
@@ -209,6 +218,7 @@ void OnlineFriends::sync() {
     if (who->userId != account_) {
         forget();
         account_ = who->userId;
+        outbox_->open(account_);
         setLink(FriendsLink::Connecting);
     }
     if (asking_) {
@@ -288,8 +298,9 @@ void OnlineFriends::answered(const HttpResponse& response, const std::string& ac
         each(root, "messages", [&](yyjson_val* v) {
             const std::int64_t id = numberOf(v, "id");
             lastMessage_ = std::max(lastMessage_, id);
-            if (const std::string key = textOf(v, "key"); !key.empty()) {
-                std::erase_if(echoes_, [&](const Echo& e) { return e.key == key; });
+            if (const std::string key = textOf(v, "key"); !key.empty() && !outbox_->arrived(key)) {
+                takeBack(id, false);
+                return;
             }
             addOnce(texts_[textOf(v, "with")], FriendMessage{.id = textId(id), .mine = yyjson_get_bool(yyjson_obj_get(v, "mine")),
                                                              .text = textOf(v, "text"), .at = timeOf(v, "at")});
@@ -324,8 +335,9 @@ void OnlineFriends::answered(const HttpResponse& response, const std::string& ac
         each(root, "group_messages", [&](yyjson_val* v) {
             const std::int64_t id = numberOf(v, "id");
             lastGroupMessage_ = std::max(lastGroupMessage_, id);
-            if (const std::string key = textOf(v, "key"); !key.empty()) {
-                std::erase_if(echoes_, [&](const Echo& e) { return e.key == key; });
+            if (const std::string key = textOf(v, "key"); !key.empty() && !outbox_->arrived(key)) {
+                takeBack(id, true);
+                return;
             }
             addOnce(groupTexts_[textOf(v, "group")], GroupMessage{.id = id, .from = textOf(v, "from"), .fromName = textOf(v, "from_name"),
                                                                   .text = textOf(v, "text"), .at = timeOf(v, "at")});
@@ -338,6 +350,11 @@ void OnlineFriends::answered(const HttpResponse& response, const std::string& ac
                                        .accepted = static_cast<int>(numberOf(v, "accepted")), .at = timeOf(v, "at")});
             }
         });
+        for (const bool group : {false, true}) {
+            std::set<std::int64_t> erased;
+            each(root, group ? "group_erased" : "erased", [&](yyjson_val* v) { erased.insert(yyjson_get_sint(v)); });
+            forgetTexts(erased, group);
+        }
         mark_ = textOf(root, "mark");
         // Private again, or no longer a friend: their games are forgotten here too.
         std::erase_if(libraries_, [&s](const auto& one) {
@@ -365,7 +382,6 @@ void OnlineFriends::answered(const HttpResponse& response, const std::string& ac
 
 void OnlineFriends::rebuild() {
     FriendsState s = server_;
-    std::int64_t echoId = 0;
     for (Friend& f : s.friends) {
         if (const auto it = libraries_.find(f.id); it != libraries_.end() && !it->second.hash.empty()) {
             f.gamesKnown = true;
@@ -403,14 +419,13 @@ void OnlineFriends::rebuild() {
         }
     }
     // After the sort: the clock of this PC may be late, but what was just written comes last.
-    for (const Echo& e : echoes_) {
-        --echoId;
-        if (e.group) {
-            if (const auto g = std::ranges::find(s.groups, e.with, &FriendGroup::id); g != s.groups.end()) {
-                g->messages.push_back({.id = echoId, .text = e.text, .at = e.at});
+    for (const Outbox::Message& m : outbox_->messages()) {
+        if (m.group) {
+            if (const auto g = std::ranges::find(s.groups, m.with, &FriendGroup::id); g != s.groups.end()) {
+                g->messages.push_back({.id = m.id, .text = m.text, .at = m.at, .late = outbox_->late(m)});
             }
-        } else if (const auto f = std::ranges::find(s.friends, e.with, &Friend::id); f != s.friends.end()) {
-            f->messages.push_back({.id = echoId, .mine = true, .text = e.text, .at = e.at});
+        } else if (const auto f = std::ranges::find(s.friends, m.with, &Friend::id); f != s.friends.end()) {
+            f->messages.push_back({.id = m.id, .mine = true, .text = m.text, .at = m.at, .late = outbox_->late(m)});
         }
     }
     // The person whose link was opened is one more request, unless they are there already.
@@ -442,7 +457,7 @@ void OnlineFriends::forget() {
     server_.link = link;
     texts_.clear();
     groupTexts_.clear();
-    echoes_.clear();
+    outbox_->close();
     holdUntil_ = {};
     toldTooFast_ = false;
     read_.clear();
@@ -730,6 +745,7 @@ void OnlineFriends::deleteAccount(std::function<void(std::string)> done) {
     call("delete_account", "{}", [this, account = account_, done = std::move(done)](const HttpResponse& r) {
         if (good(r)) {
             if (const auto who = accounts_.account(); who && who->userId == account) {
+                outbox_->forget();
                 accounts_.signOut(); // the session on this PC goes too
             }
             sync(); // signed out: everything received is forgotten
@@ -816,7 +832,8 @@ void OnlineFriends::acceptInvitation() {
 // ---------- Messages ----------
 
 void OnlineFriends::write(std::string with, bool group, const std::string& text) {
-    echoes_.push_back({.key = config_.newKey(), .with = std::move(with), .group = group, .text = text, .at = config_.now()});
+    const Clock::time_point now = config_.now();
+    outbox_->add(config_.newKey(), std::move(with), group, text, now, server_.link == FriendsLink::Offline || now < holdUntil_);
     rebuild();
     flush();
 }
@@ -825,31 +842,37 @@ void OnlineFriends::flush() {
     if (config_.now() < holdUntil_) {
         return; // all of them wait, or they would leave in the wrong order
     }
-    for (Echo& e : echoes_) {
-        if (std::exchange(e.leaving, true)) {
-            continue;
-        }
+    for (const Outbox::Message& m : outbox_->next()) {
         Json body;
-        body.text(e.group ? "the_group" : "player", e.with).text("message", e.text).text("key", e.key);
-        through(e.group ? "groups/send" : "messages/send", e.group ? "send_group_message" : "send_message", body.str(), [this, key = e.key](const HttpResponse& r) {
-            const auto it = std::ranges::find(echoes_, key, &Echo::key);
+        body.text(m.group ? "the_group" : "player", m.with).text("message", m.text).text("key", m.key);
+        through(m.group ? "groups/send" : "messages/send", m.group ? "send_group_message" : "send_message", body.str(), [this, key = m.key](const HttpResponse& r) {
             if (good(r)) {
                 toldTooFast_ = false;
-            }
-            if (it != echoes_.end() && tooFast(r)) {
-                it->leaving = false; // it stays on the screen, and leaves a little later
-                holdUntil_ = config_.now() + kBreath;
-                if (!std::exchange(toldTooFast_, true)) {
-                    tell("message_too_fast");
+                sendingFails_ = 0;
+                if (outbox_->sent(key)) {
+                    rebuild();
                 }
-            } else if (it != echoes_.end() && passing(r)) {
-                it->leaving = false; // it leaves again with the next answer of the server
-                setLink(FriendsLink::Offline);
-            } else if (it != echoes_.end() && !good(r)) {
-                echoes_.erase(it); // refused: no longer friends, for example
+            } else if (passing(r)) { // it stays on the screen, and leaves later
+                const bool waits = outbox_->waits(key);
+                if (waits && tooFast(r)) {
+                    holdUntil_ = config_.now() + kBreath;
+                    if (!std::exchange(toldTooFast_, true)) {
+                        tell("message_too_fast");
+                    }
+                } else if (waits) {
+                    if (server_.link == FriendsLink::Ready && ++sendingFails_ > 1) {
+                        holdUntil_ = config_.now() + kBreath; // it answers everything but this: not in a loop
+                    }
+                    setLink(FriendsLink::Offline);
+                }
+                rebuild();
+                sync();
+                return; // not at once: the next answer of the server sends what waits
+            } else if (outbox_->drop(key)) { // refused: no longer friends, for example
                 rebuild();
                 tell("message_not_sent");
             }
+            flush(); // the one written after it
             sync();
         });
     }
@@ -857,6 +880,51 @@ void OnlineFriends::flush() {
 
 void OnlineFriends::send(const FriendId& to, const std::string& text) { write(to, false, text); }
 void OnlineFriends::sendToGroup(const std::string& group, const std::string& text) { write(group, true, text); }
+
+void OnlineFriends::erase(const FriendId&, std::int64_t message) {
+    if (message < 0) {
+        outbox_->takeBack(message);
+        rebuild();
+        flush();
+    } else {
+        takeBack(serverId(message), false);
+    }
+}
+void OnlineFriends::eraseInGroup(const std::string&, std::int64_t message) {
+    if (message < 0) {
+        erase({}, message);
+    } else {
+        takeBack(message, true);
+    }
+}
+
+void OnlineFriends::takeBack(std::int64_t id, bool group) {
+    through(group ? "groups/delete" : "messages/delete", group ? "delete_group_message" : "delete_message", Json().number("message", id).str(),
+            [this, id, group](const HttpResponse& r) {
+        if (good(r)) {
+            forgetTexts({id}, group); // at once, without waiting for the next answer
+            rebuild();
+        } else {
+            tell(problem(r));
+        }
+        sync();
+    });
+}
+
+void OnlineFriends::forgetTexts(const std::set<std::int64_t>& ids, bool group) {
+    if (ids.empty()) {
+        return;
+    }
+    if (group) {
+        for (auto& [with, texts] : groupTexts_) {
+            std::erase_if(texts, [&ids](const GroupMessage& m) { return ids.contains(m.id); });
+        }
+    } else {
+        for (auto& [with, texts] : texts_) {
+            std::erase_if(texts, [&ids](const FriendMessage& m) { return ids.contains(serverId(m.id)); });
+        }
+    }
+}
 
 void OnlineFriends::markRead(const FriendId& from) {
     const auto f = std::ranges::find(state_.friends, from, &Friend::id);
@@ -892,32 +960,34 @@ void OnlineFriends::markGroupRead(const std::string& group) {
 void OnlineFriends::invite(const FriendId& to, const std::string& game) {
     actLive("messages/invite", "send_invite", Json().text("player", to).text("game", game).str());
 }
-void OnlineFriends::answerInvite(const FriendId&, std::int64_t message, bool accept) {
-    actLive("messages/answer", "answer_invite", Json().number("invite", serverId(message)).text("answer", accept ? "join" : "no").str());
+void OnlineFriends::answerInvite(const FriendId&, std::int64_t message, FriendMessage::Answer answer) {
+    actLive("messages/answer", "answer_invite", Json().number("invite", serverId(message)).text("answer", wordFor(answer)).str());
 }
-void OnlineFriends::plan(const FriendId& with, const std::string& game, Clock::time_point at) {
-    actLive("messages/plan", "plan_game", Json().text("player", with).text("game", game).number("at_ms", millis(at)).str());
+void OnlineFriends::plan(const FriendId& with, const std::string& game, Clock::time_point at, Done done) {
+    actLive("messages/plan", "plan_game", Json().text("player", with).text("game", game).number("at_ms", millis(at)).str(), std::move(done));
 }
 
 // ---------- Groups ----------
 
-void OnlineFriends::createGroup(const std::string& name, const std::vector<FriendId>& members, const std::string& game) {
-    if (groupProblem(state_, name, members, game).empty()) {
-        actLive("groups/create", "create_group", Json().text("name", name).texts("members", members).textOrNull("game", game).str());
+void OnlineFriends::createGroup(const std::string& name, const std::vector<FriendId>& members, const std::string& game, Done done) {
+    if (const std::string problem = groupProblem(state_, name, members, game); problem.empty()) {
+        actLive("groups/create", "create_group", Json().text("name", name).texts("members", members).textOrNull("game", game).str(), std::move(done), "group_refused");
+    } else if (done) {
+        done(problem);
     }
 }
-void OnlineFriends::addToGroup(const std::string& group, const FriendId& who) {
-    actLive("groups/add", "add_to_group", Json().text("the_group", group).text("player", who).str());
+void OnlineFriends::addToGroup(const std::string& group, const FriendId& who, Done done) {
+    actLive("groups/add", "add_to_group", Json().text("the_group", group).text("player", who).str(), std::move(done), "group_refused");
 }
 void OnlineFriends::leaveGroup(const std::string& group) { actLive("groups/leave", "leave_group", Json().text("the_group", group).str()); }
 void OnlineFriends::inviteGroup(const std::string& group, const std::string& game) {
     actLive("groups/invite", "invite_group", Json().text("the_group", group).text("game", game).str());
 }
-void OnlineFriends::answerGroupInvite(const std::string&, std::int64_t message, bool accept) {
-    actLive("groups/answer", "answer_group_invite", Json().number("message", message).text("answer", accept ? "join" : "no").str());
+void OnlineFriends::answerGroupInvite(const std::string&, std::int64_t message, FriendMessage::Answer answer) {
+    actLive("groups/answer", "answer_group_invite", Json().number("message", message).text("answer", wordFor(answer)).str());
 }
-void OnlineFriends::planWithGroup(const std::string& group, const std::string& game, Clock::time_point at) {
-    actLive("groups/plan", "plan_group_game", Json().text("the_group", group).text("game", game).number("at_ms", millis(at)).str());
+void OnlineFriends::planWithGroup(const std::string& group, const std::string& game, Clock::time_point at, Done done) {
+    actLive("groups/plan", "plan_group_game", Json().text("the_group", group).text("game", game).number("at_ms", millis(at)).str(), std::move(done));
 }
 
 } // namespace hurbex

@@ -29,6 +29,8 @@ public:
     void focusNewName() override { focusName_ = true; }
     void showLastMessage(bool focusBox) override { chat_.ask(focusBox); }
     void showLastGroupMessage(bool focusBox) override { groupChat_.ask(focusBox); }
+    [[nodiscard]] bool atLastMessage() const override { return chat_.atEnd(); }
+    [[nodiscard]] bool atLastGroupMessage() const override { return groupChat_.atEnd(); }
     void focusGroupName() override { focusGroupName_ = true; }
 
     // To call after Rml::Context::Update(): what the data bindings created exists from then on.
@@ -47,6 +49,7 @@ private:
         Rml::ElementDocument& panel;
         bool scroll = false, focus = false;
         void ask(bool focusBox);
+        [[nodiscard]] bool atEnd() const; // the last message is in sight, or about to be
         void afterUpdate();
     };
 

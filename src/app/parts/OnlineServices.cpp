@@ -162,7 +162,7 @@ OnlineServices::OnlineServices(App& app, UiDispatcher& dispatcher, Journal& jour
     if (withAccount(options)) {
         accounts.restore();
     }
-    makeFriends(dispatcher, translator, options);
+    makeFriends(app, dispatcher, translator, options);
     std::function<void(const std::string&)> openDiscord;
     if (!options.trialServer
              .empty()) { // no browser in a trial: the address waits in a file (docs/development.md)
@@ -181,7 +181,7 @@ OnlineServices::OnlineServices(App& app, UiDispatcher& dispatcher, Journal& jour
     };
 }
 
-void OnlineServices::makeFriends(UiDispatcher& dispatcher, const Translator& translator,
+void OnlineServices::makeFriends(App& app, UiDispatcher& dispatcher, const Translator& translator,
                                  const StartOptions& options) {
     if (withAccount(options) && !config.baseUrl.empty()) {
         auto service = std::make_unique<OnlineFriends>(
@@ -194,7 +194,8 @@ void OnlineServices::makeFriends(UiDispatcher& dispatcher, const Translator& tra
                     [&dispatcher](std::function<void()> work, bool quietly) {
                         quietly ? dispatcher.postQuiet(std::move(work)) : dispatcher.post(std::move(work));
                     },
-                .wakeAfter = [this](std::chrono::seconds s) { syncAlarm->set(Clock::now() + s); }});
+                .wakeAfter = [this](std::chrono::seconds s) { syncAlarm->set(Clock::now() + s); },
+                .storage = app.storage.get()});
         onlineFriends = service.get();
         // Friends write with emojis, which our fonts do not have (2.4 MB, so only with an account service).
         Rml::LoadFontFace(paths::symbolFont().string(), true);

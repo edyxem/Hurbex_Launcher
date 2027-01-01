@@ -21,7 +21,7 @@ using FriendId = std::string;
 
 // A line of a conversation: a text, or an invitation to play (then `inviteGame` is not empty).
 struct FriendMessage {
-    enum class Answer { Waiting, Accepted, Declined };
+    enum class Answer { Waiting, Accepted, Declined, Later }; // Later: they may still accept
 
     std::int64_t id = 0;
     bool mine = false; // written by the player, not by the friend
@@ -29,6 +29,7 @@ struct FriendMessage {
     std::string inviteGame;
     Answer answer = Answer::Waiting; // invitations only
     Clock::time_point at{};
+    bool late = false; // the player's own, kept on this PC: it leaves when the connection is back
 };
 
 // The name of a friend on a store ("STEAM", "aya_k"): shown, never used to sign in.
@@ -132,6 +133,7 @@ struct GroupMessage {
     Answer answer = Answer::Waiting; // the player's answer to it
     int accepted = 0;                // how many members said yes to the player's own invitation
     Clock::time_point at{};
+    bool late = false; // as in FriendMessage
 };
 
 struct FriendGroup {

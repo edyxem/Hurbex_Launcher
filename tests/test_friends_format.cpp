@@ -183,3 +183,24 @@ TEST_CASE("Row of a friend: the softened cover of the game, else its colours") {
           "linear-gradient(180deg, #0000008c 0%, #0000008c 100%), rounded-picture(\"C:/covers/soft-a.tga\")");
     CHECK(softCoverDecorator(colours, "").find("picture") == std::string::npos);
 }
+
+TEST_CASE("Friends: the chat follows the conversation only when its end is in sight") {
+    CHECK(chatAtEnd(0, 500, 300));    // everything fits
+    CHECK(chatAtEnd(700, 500, 1200)); // at the bottom
+    CHECK(chatAtEnd(690, 500, 1200)); // or nearly
+    CHECK_FALSE(chatAtEnd(600, 500, 1200));
+}
+
+TEST_CASE("Friends: what is written under an invitation") {
+    using Answer = FriendMessage::Answer;
+    const auto key = [](bool mine, Answer answer, bool over) { return std::string(inviteResultKey(mine, answer, over)); };
+    CHECK(key(false, Answer::Waiting, false).empty()); // its buttons say enough
+    CHECK(key(false, Answer::Waiting, true) == "invite_over");
+    CHECK(key(false, Answer::Later, false) == "you_later");
+    CHECK(key(false, Answer::Later, true) == "invite_over");
+    CHECK(key(false, Answer::Accepted, true) == "you_joined");
+    CHECK(key(true, Answer::Waiting, false) == "invite_waiting");
+    CHECK(key(true, Answer::Waiting, true) == "invite_over");
+    CHECK(key(true, Answer::Later, true) == "invite_later");
+    CHECK(key(true, Answer::Accepted, true) == "invite_accepted");
+}

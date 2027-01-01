@@ -62,7 +62,7 @@ class OnlineServices {
 
   private:
 #ifdef HURBEX_WITH_SOCIAL
-    void makeFriends(UiDispatcher& dispatcher, const Translator& translator, const StartOptions& options);
+    void makeFriends(App& app, UiDispatcher& dispatcher, const Translator& translator, const StartOptions& options);
     void listenToServer(UiDispatcher& dispatcher);
 #endif
 };

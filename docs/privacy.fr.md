@@ -118,6 +118,9 @@ jeu aussi, sauf si tu les rends publics toi-même (Paramètres → Compte) : les
 - **Les messages** voyagent chiffrés, mais pas de bout en bout : le serveur les garde lisibles,
   l'éditeur pourrait donc techniquement y accéder. Ils ne servent à rien d'autre qu'à être montrés
   aux joueurs concernés. N'y mets ni mot de passe, ni numéro de carte bancaire.
+- **Supprimer un message** : clique sur un des tiens, puis « Supprimer pour tous ». Son texte est
+  effacé du serveur tout de suite, et de l'écran des autres dès que leur Hurbex l'apprend. Pendant 30
+  jours, le serveur garde son numéro, sans le texte, pour prévenir les PC qui étaient éteints.
 - **Combien de temps** : jusqu'à ce que tu les supprimes ou que tu supprimes ton compte. Supprimer
   un compte supprime tout de suite son profil, sa photo, ses amitiés, ses messages (aussi chez ceux
   qui les ont reçus), ses invitations, ses parties prévues, ses blocages et ces nombres.
@@ -125,7 +128,8 @@ jeu aussi, sauf si tu les rends publics toi-même (Paramètres → Compte) : les
   change pas. L'autorisation que tu as donnée à Hurbex chez Discord se retire dans les réglages de
   Discord. Sans accès à Hurbex, écris à **contact.hurbex@protonmail.com** depuis l'adresse e-mail du compte.
 - **Sur ton PC** : la connexion est gardée dans `account.dat`, chiffré par Windows pour ta session
-  seulement. Te déconnecter l'efface.
+  seulement. Te déconnecter l'efface. Un message écrit sans connexion attend dans la base d'Hurbex,
+  sur ton PC, jusqu'à son envoi, même si tu te déconnectes entre-temps.
 
 **Pourquoi** : te donner le compte et les amis que tu demandes en t'inscrivant. **Pour l'arrêter** :
 déconnecte-toi, ou supprime le compte.

@@ -13,7 +13,8 @@ Ce qui change dans chaque version d'Hurbex, pour les joueurs. Format inspiré de
   Hurbex marche comme avant. Tout se règle dans Paramètres > Compte, même supprimer le compte.
 - Les amis : ajoute-les avec leur pseudo ou envoie-leur un lien d'invitation. Vois qui joue, et à
   quoi, dès l'accueil.
-- Les messages avec tes amis, et les groupes (jusqu'à 20 joueurs) pour parler ou jouer ensemble.
+- Les messages avec tes amis, et les groupes (jusqu'à 20 joueurs) pour parler ou jouer ensemble. Un
+  message écrit sans connexion part tout seul plus tard, et tu peux supprimer les tiens pour tous.
 - Les invitations à jouer, pour les jeux multijoueurs, et les parties prévues à une heure précise.
 - Une photo de profil, si tu en veux une : celle de Discord ou une image de ton PC.
 - Ta bibliothèque et tes infos (niveau, temps de jeu, badges) peuvent être montrées à tes amis, avec
