@@ -2,7 +2,7 @@
 
 # Privacy policy
 
-*Last updated: 29 November 2026 — Hurbex v1.0.*
+*Last updated: 1 January 2027 — Hurbex v1.0.4.*
 
 Hurbex is local first: your library, your playtime and your saves stay on your PC. This policy
 says what stays on the PC, what goes online, why, and what your rights are. The same text is in
@@ -46,6 +46,9 @@ genres, cover and banner. The request contains only:
 
 - the game's name, its store and its store identifier (for example `steam` and `570`);
 - the interface language (`en` or `fr`).
+
+A game added from a folder has no store: only its name is sent. Up to version 1.0.3, the path of
+its program was sent as its identifier, by mistake; since 1.0.4 it never leaves your PC.
 
 It contains no account, no identifier of you or of your PC, and nothing about your playtime. The
 server function asks the Steam store, IGDB and SteamGridDB; when the description is not in your

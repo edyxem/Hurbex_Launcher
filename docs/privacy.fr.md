@@ -2,7 +2,7 @@
 
 # Politique de confidentialité
 
-*Dernière mise à jour : 29 novembre 2026 — Hurbex v1.0.*
+*Dernière mise à jour : 1er janvier 2027 — Hurbex v1.0.4.*
 
 Hurbex est local d'abord : ta bibliothèque, ton temps de jeu et tes sauvegardes restent sur ton
 PC. Cette politique dit ce qui reste sur le PC, ce qui part en ligne, pourquoi, et quels sont tes
@@ -48,6 +48,10 @@ nom, sa description, ses genres, sa jaquette et sa bannière. La demande contien
 
 - le nom du jeu, sa boutique et son identifiant dans la boutique (par exemple `steam` et `570`) ;
 - la langue de l'interface (`en` ou `fr`).
+
+Un jeu ajouté depuis un dossier n'a pas de boutique : seul son nom est envoyé. Jusqu'à la version
+1.0.3, le chemin de son programme était envoyé comme identifiant, par erreur ; depuis la 1.0.4, il
+ne quitte plus ton PC.
 
 Elle ne contient aucun compte, aucun identifiant de toi ou de ton PC, et rien sur ton temps de jeu.
 La fonction serveur interroge la boutique Steam, IGDB et SteamGridDB ; quand la description n'est

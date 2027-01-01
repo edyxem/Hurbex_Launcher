@@ -1,5 +1,7 @@
 #include "hurbex/metadata/GalleryService.h"
 
+#include "hurbex/metadata/OnlineId.h"
+
 #include "hurbex/metadata/MetadataService.h" // urlEncode
 
 #include <yyjson.h>
@@ -62,7 +64,7 @@ GalleryService::GalleryService(INetwork& network, GalleryLinks links, std::files
 
 std::string GalleryService::pageUrl(const Game& game, const std::string& searchName, VisualKind kind, int page) const {
     return links_.endpoint + "?name=" + urlEncode(searchName) + "&platform=" + std::string(toKey(game.platform)) +
-           "&id=" + urlEncode(game.platformGameId) + "&lang=" + urlEncode(links_.language) + "&kind=" + kindKey(kind) +
+           "&id=" + urlEncode(onlineId(game)) + "&lang=" + urlEncode(links_.language) + "&kind=" + kindKey(kind) +
            "&page=" + std::to_string(page);
 }
 
