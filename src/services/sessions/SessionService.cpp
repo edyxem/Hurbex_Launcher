@@ -7,9 +7,14 @@ namespace hurbex {
 SessionService::SessionService(IStorage& storage, EventBus& bus) : storage_(storage), bus_(bus) {
     subscription_ = bus_.subscribe<events::PartieTerminee>(
         [this](const events::PartieTerminee& e) { storage_.addSession(e.session); });
+    foundSubscription_ = bus_.subscribe<events::PartieRetrouvee>(
+        [this](const events::PartieRetrouvee& e) { storage_.addSession(e.session); });
 }
 
-SessionService::~SessionService() { bus_.unsubscribe(subscription_); }
+SessionService::~SessionService() {
+    bus_.unsubscribe(subscription_);
+    bus_.unsubscribe(foundSubscription_);
+}
 
 std::chrono::seconds SessionService::totalPlaytime(const GameId& id) const {
     std::chrono::seconds total{0};

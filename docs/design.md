@@ -67,7 +67,7 @@ their volume set in the settings. Every sound has a line with its source and lic
 - Text contrast at least 4.5:1.
 - Windows' "reduce animations" setting is respected.
 - **Interface size** setting (Auto, Normal, Large, Larger) for big or high-density screens, on top
-  of Windows' own scale; reduced automatically when a screen would no longer fit in 1180 × 700.
+  of Windows' own scale; reduced automatically (below 100 % if needed) when a screen would no longer fit in 1180 × 700.
 
 ## 6. Screens and the mockup
 

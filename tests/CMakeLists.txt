@@ -11,6 +11,7 @@ add_executable(hurbex_tests
     test_local.cpp
     test_library.cpp
     test_launch_sessions.cpp
+    test_open_sessions.cpp
     test_saves.cpp
     test_sqlite.cpp
     test_demo.cpp
@@ -25,6 +26,7 @@ add_executable(hurbex_tests
     test_visuals_gallery.cpp
     test_card_drag.cpp
     test_interface_size.cpp
+    test_game_keys.cpp
     test_calendar_labels.cpp
     test_update.cpp
     test_whats_new.cpp

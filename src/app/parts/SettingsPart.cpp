@@ -81,7 +81,11 @@ SettingsActions SettingsPart::settingsActions(const WindowSettings& window) {
         }
     };
     made.eraseAllData = [this](bool withSaveCopies) {
-        const bool asked = askErase(paths::dataDir(), withSaveCopies);
+        // From the demo, only the demo goes: the real library is in the same folder.
+        const auto mode = shell_.options.mode;
+        const bool asked = mode == LibraryMode::Real
+                               ? askErase(paths::dataDir(), withSaveCopies)
+                               : askDemoErase(paths::dataDir(), App::databaseFile(mode).filename().string());
         erase_ = erase_ || asked;
         return asked;
     };

@@ -37,6 +37,7 @@ public:
 
     std::string note(const GameId& id) override;
     void setNote(const GameId& id, const std::string& text) override;
+    std::map<GameId, std::string> allNotes() override;
 
     std::vector<Collection> collections() override;
     Collection createCollection(const std::string& name) override;

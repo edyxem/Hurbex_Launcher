@@ -31,7 +31,8 @@ public:
     LaunchResult play(const Game& game, const LaunchOptions& options = {});
 
     // A game the player started without Hurbex (Steam, the desktop…): its time counts from
-    // `start`, and nothing else is done: its launcher is the player's. False if already followed.
+    // `start`, and nothing else is done: its launcher is the player's. Also a game still running when
+    // Hurbex is opened again (App::recoverOpenSessions). False if already followed.
     bool adopt(const Game& game, Clock::time_point start);
 
     // Appelé par le surveillant de processus quand le jeu se ferme.

@@ -41,6 +41,25 @@ Ce qui change dans chaque version d'Hurbex, pour les joueurs. Format inspiré de
 - La corbeille et les dossiers de Windows ne sont plus pris pour des jeux.
 - L'heure de début s'affiche bien quand tu rouvres Hurbex pendant une partie.
 
+## 1.0.4 — 2027-01-01
+
+### Corrigé
+- Vie privée : pour trouver la jaquette d'un jeu ajouté depuis un dossier, Hurbex envoyait le
+  chemin de son programme (avec ton nom d'utilisateur Windows s'il s'y trouve). Il n'envoie plus
+  que le nom du jeu.
+- Les favoris, les jeux masqués et « Ma disposition » reviennent avec le jeu quand il a été
+  désinstallé ou que son disque était débranché. Ils étaient perdus pour de bon.
+- Si Hurbex ou le PC s'arrête pendant une partie, le temps joué est compté au démarrage suivant.
+  Si le jeu tourne encore, Hurbex reprend son suivi.
+- Un jeu désinstallé garde son nom dans les statistiques, le profil, les notifications et l'export
+  de tes données, qui contient maintenant aussi sa note.
+- Accueil : un double-clic sur le jeu choisi le lance, comme c'est écrit en bas. Sa fiche s'ouvre
+  par « Voir la fiche complète » ou par un clic droit.
+- Fiche d'un jeu : Échap et B reviennent de nouveau en arrière après un clic sur un bouton.
+- Hurbex suit l'échelle d'affichage de Windows : sur un écran réglé à 125 % ou plus, il était trop
+  petit.
+- « Supprimer toutes mes données », depuis la démo, n'efface que la démo.
+
 ## 1.0.3 — 2026-12-25
 
 ### Ajouté

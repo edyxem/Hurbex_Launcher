@@ -228,3 +228,79 @@ TEST_CASE("Library: a game hidden from the friends only stays in the player's li
     CHECK(f.library.namesForFriends() == std::vector<std::string>{"Secret", "Other"}); // never the player's own name
     CHECK(told.back() == "steam:1 shown");
 }
+
+TEST_CASE("Library: a game away for a while finds its choices again", "[kept]") {
+    Fixture f;
+    const auto all = std::vector{test::FakePlatform::game(PlatformId::Steam, "1", "A"),
+                                 test::FakePlatform::game(PlatformId::Steam, "2", "B"),
+                                 test::FakePlatform::game(PlatformId::Steam, "3", "C")};
+    const auto layout = [&f](bool hidden) {
+        std::string names;
+        for (const auto& g : f.library.games({.showHidden = hidden, .sort = LibrarySort::MyLayout})) {
+            names += g.name;
+        }
+        return names;
+    };
+    int told = 0;
+    f.steam->games = all;
+    f.library.refresh();
+    f.library.moveTo("steam:3", 0); // C A B
+    f.library.setFavorite("steam:3", true);
+    f.library.setHidden("steam:2", true);
+    f.bus.subscribe<events::JeuDetecte>([&](const auto&) { ++told; });
+    f.bus.subscribe<events::JeuRetire>([&](const auto&) { ++told; });
+
+    SECTION("one game uninstalled, then installed again") {
+        f.steam->games = {all[0], all[1]};
+        f.library.refresh();
+        CHECK_FALSE(f.library.find("steam:3"));
+        f.steam->games = all;
+        f.library.refresh();
+        CHECK(f.library.find("steam:3")->favorite);
+        CHECK(layout(false) == "CA");
+        CHECK(told == 2); // C left, C came back
+    }
+    SECTION("the whole store away (disk unplugged), Hurbex closed in between") {
+        f.steam->games.clear();
+        f.library.refresh();
+        CHECK(f.storage.games.empty());
+        f.steam->games = all;
+        LibraryService next(f.reg, f.storage, f.bus);
+        next.loadFromStorage();
+        next.refresh();
+        CHECK(next.find("steam:3")->favorite);
+        CHECK(next.find("steam:3")->customOrder == 0);
+        CHECK(next.find("steam:1")->customOrder == 1);
+        CHECK(next.find("steam:2")->hidden);
+        CHECK(told == 4); // A and C left and came back: nothing is told about B, which is hidden
+    }
+    SECTION("a choice taken back after the return does not come back later") {
+        f.steam->games.clear();
+        f.library.refresh();
+        f.steam->games = all;
+        f.library.refresh();
+        f.library.setFavorite("steam:3", false);
+        f.library.setHidden("steam:2", false);
+        f.steam->games.clear();
+        f.library.refresh();
+        f.steam->games = all;
+        f.library.refresh();
+        CHECK_FALSE(f.library.find("steam:3")->favorite);
+        CHECK_FALSE(f.library.find("steam:2")->hidden);
+    }
+}
+
+TEST_CASE("Library: a game no longer installed keeps its name, never shown by its path", "[kept]") {
+    Fixture f;
+    auto game = test::FakePlatform::game(PlatformId::Steam, "1", "Celeste");
+    game.id = "local:D:/Jeux/Celeste/Celeste.exe";
+    f.steam->games = {game};
+    f.library.refresh();
+    CHECK(f.library.nameOf(game.id) == "Celeste");
+    f.steam->games.clear();
+    f.library.refresh();
+    CHECK(f.library.nameOf(game.id) == "Celeste");
+    f.library.setDisplayName(game.id, "My Celeste");
+    CHECK(f.library.nameOf(game.id) == "My Celeste");
+    CHECK(f.library.nameOf("local:C:/Users/Someone/Old.exe").empty()); // gone before 1.0.4: nothing known
+}

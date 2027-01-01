@@ -21,6 +21,14 @@ test("readRequest: refused before any work", () => {
   assert.equal(typeof ask("name=Hades&platform=steam&id=1%0Aevil"), "string"); // a line break
 });
 
+test("readRequest: the path of a local game is never kept", () => {
+  // Hurbex 1.0.3 and older send the path of the program as the id of a local game.
+  const path = encodeURIComponent("C:/Users/Someone/Games/Hades/Hades.exe");
+  assert.equal((ask(`name=Hades&platform=local&id=${path}`) as { id: string }).id, "");
+  assert.equal((ask(`name=Hades&platform=local&id=${"x".repeat(301)}`) as { id: string }).id, "");
+  assert.equal((ask("name=Dota 2&platform=steam&id=570") as { id: string }).id, "570");
+});
+
 test("igdbText: a name can never end the query string early", () => {
   assert.equal(igdbText('Hades"; fields *; where id = 1'), "Hades  fields *  where id = 1");
   assert.equal(igdbText("Back\slash\\"), "Backslash");

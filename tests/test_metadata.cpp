@@ -455,7 +455,8 @@ TEST_CASE("Visuals today: a local game without a Steam id is asked by its name",
     game.platform = PlatformId::Local;
     game.platformGameId = "D:/Jeux/Celeste/Celeste.exe";
     game.name = "Celeste";
-    const std::string url = kEndpoint + "?name=Celeste&platform=local&id=" + urlEncode(game.platformGameId) + "&lang=en";
+    // Never its path: the folders of this PC (and the Windows user name in them) stay here.
+    const std::string url = kEndpoint + "?name=Celeste&platform=local&id=&lang=en";
     w.network.answers[url] = {200, R"({"cover":"https://cdn2.steamgriddb.com/grid/c.png"})"};
     w.network.answers["https://cdn2.steamgriddb.com/grid/c.png"] = {200, "CELESTE"};
     w.service.fetch(game, [](bool) {});
@@ -540,6 +541,18 @@ TEST_CASE("Gallery: the server's answer is read, only https pictures are kept") 
     CHECK_FALSE(parseGallery("not json").has_value());
     CHECK_FALSE(parseGallery(R"({"pictures":"x"})").has_value());
     CHECK(parseGallery(R"({"pictures":[]})")->pictures.empty()); // SteamGridDB has nothing: an empty page
+}
+
+TEST_CASE("Gallery: a local game is asked without its path") {
+    Gallery g;
+    Game game;
+    game.id = "local:D:/Jeux/Celeste/Celeste.exe";
+    game.platform = PlatformId::Local;
+    game.platformGameId = "D:/Jeux/Celeste/Celeste.exe";
+    game.name = "Celeste";
+    const std::string url = g.gallery.pageUrl(game, "Celeste", VisualKind::Cover, 0);
+    CHECK(url.find("&platform=local&id=&lang=") != std::string::npos);
+    CHECK(url.find("Jeux") == std::string::npos);
 }
 
 TEST_CASE("Gallery: a page is asked with the anon key; offline and server errors are told apart") {
@@ -729,7 +742,7 @@ TEST_CASE("Metadata: the picture of another game, kept by an older version, is r
     game.platform = PlatformId::Local;
     game.platformGameId = "D:/GTA VI/game.exe";
     game.name = "GTA VI";
-    const std::string url = kEndpoint + "?name=GTA%20VI&platform=local&id=" + urlEncode(game.platformGameId) + "&lang=en";
+    const std::string url = kEndpoint + "?name=GTA%20VI&platform=local&id=&lang=en";
     const std::string cdn = "https://cdn2.steamgriddb.com/";
     const auto page = [&](const std::string& cover, const std::string& banner) {
         return R"({"cover":")" + cdn + cover + R"(","banner":")" + cdn + banner + R"("})";

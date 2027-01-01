@@ -8,6 +8,7 @@
 #include "hurbex/core/Session.h"
 
 #include <cstdint>
+#include <map>
 #include <optional>
 #include <string>
 #include <vector>
@@ -38,6 +39,8 @@ public:
     // "Where I was" note of a game (empty text = no note).
     virtual std::string note(const GameId& id) = 0;
     virtual void setNote(const GameId& id, const std::string& text) = 0;
+    // Every note, also of the games no longer installed (export of the data).
+    virtual std::map<GameId, std::string> allNotes() = 0;
 
     // Collections of the player, in their display order.
     virtual std::vector<Collection> collections() = 0;

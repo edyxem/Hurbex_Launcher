@@ -48,8 +48,10 @@ bool NotificationsViewModel::bind(Rml::Context& context) {
 }
 
 std::string NotificationsViewModel::textOf(const Notification& n) const {
-    const auto game = library_.find(n.game);
-    const std::string name = game ? game->name : (n.detail.empty() ? n.game : n.detail);
+    std::string name = library_.nameOf(n.game);
+    if (name.empty()) { // never the id, a whole path for a local game
+        name = n.detail.empty() ? tr_.tr("game.uninstalled") : n.detail;
+    }
     // A whole sentence with {who}, {game}, {count} and {hour}: the order of the words is free.
     const auto sentence = [&](const char* key) {
         std::string text = tr_.tr(key);

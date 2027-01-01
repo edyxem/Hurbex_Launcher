@@ -240,6 +240,7 @@ void FriendsPart::followOnline(PhotosPart& photosPart, ProfileViewModel& profile
     // of the list (F-BI-14), and so do the platforms taken out of the library.
     const auto figures = std::make_shared<std::optional<FriendFigures>>(); // read again after each session
     app.bus.subscribe<events::PartieTerminee>([figures](const auto&) { figures->reset(); });
+    app.bus.subscribe<events::PartieRetrouvee>([figures](const auto&) { figures->reset(); });
     onlineFriends->setMine([&app] { return app.library->namesForFriends(); },
                            [figures, &profile] {
                                if (!*figures) {

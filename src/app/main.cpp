@@ -161,6 +161,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     const auto exeDir = hurbex::paths::executableDir();
     // "Delete all my data" was asked last time: done now, before the database opens (DataErase.h).
     hurbex::eraseIfAsked(hurbex::paths::dataDir());
+    hurbex::eraseDemoIfAsked(hurbex::paths::dataDir());
     hurbex::UiDispatcher dispatcher;
     // The technical journal (services/journal): hurbex.log, demo.log… beside the database.
     const auto databaseFile = hurbex::App::databaseFile(options.mode);
@@ -255,6 +256,8 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     hurbex::shortcuts().applyAnimations = applyAnimations;
     app.bus.subscribe<hurbex::events::PartieTerminee>(
         [&home](const hurbex::events::PartieTerminee&) { home.gameEnded(); });
+    app.bus.subscribe<hurbex::events::PartieRetrouvee>(
+        [&home](const hurbex::events::PartieRetrouvee&) { home.refresh(); });
 
     Rml::ElementDocument* doc = context->LoadDocument((exeDir / "ui" / "screens" / "home.rml").string());
     if (doc == nullptr) {
@@ -390,6 +393,9 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     news.followFriends(windowSleep);
     friends.followOnline(photos, profile.page, windowSleep);
     hurbex::ControllersPart controllers(shell, palette.model, news.panel, friends, frames.window());
+    // A game cut by the last shutdown: counted and its saves copied, or followed again. Once everything
+    // that listens is there, and before PlayPart: it looks for the games started without Hurbex.
+    app.recoverOpenSessions();
     hurbex::PlayPart play(shell, covers, game, profile.page, controllers, windowSleep, sleepPolicy);
     std::unique_ptr<hurbex::Bench> benchmark;
     if (options.bench) {

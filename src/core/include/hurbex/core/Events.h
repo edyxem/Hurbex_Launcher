@@ -51,6 +51,10 @@ struct PartieAbandonnee {  // asked to its store, but the game never came: no se
     GameId game;
 };
 
+struct PartieRetrouvee {   // a game that ended while Hurbex was closed, found at start (OpenSessions.h)
+    Session session;
+};
+
 struct SauvegardeCopiee {
     SaveCopy copy;
 };

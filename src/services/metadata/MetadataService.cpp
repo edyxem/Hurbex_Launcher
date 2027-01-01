@@ -1,6 +1,7 @@
 #include "hurbex/metadata/MetadataService.h"
 
 #include "hurbex/core/ReadFile.h"
+#include "hurbex/metadata/OnlineId.h"
 
 #include <yyjson.h>
 
@@ -279,7 +280,7 @@ void MetadataService::fetch(const Game& game, std::function<void(bool)> done) {
     }
     askedNow_.insert(game.id);
     const std::string url = links_.endpoint + "?name=" + urlEncode(game.name) +
-                            "&platform=" + std::string(toKey(game.platform)) + "&id=" + urlEncode(game.platformGameId) +
+                            "&platform=" + std::string(toKey(game.platform)) + "&id=" + urlEncode(onlineId(game)) +
                             "&lang=" + urlEncode(links_.language);
     const HttpHeaders headers = {{"Authorization", "Bearer " + links_.anonKey}, {"apikey", links_.anonKey}};
     network_.get(url, headers, [this, game, done = std::move(done)](HttpResponse r) mutable {

@@ -39,6 +39,23 @@ What changes in each version of Hurbex, for players. Format inspired by
 - The recycle bin and the Windows folders are no longer taken for games.
 - The start time shows properly when you open Hurbex during a game.
 
+## 1.0.4 — 2027-01-01
+
+### Fixed
+- Privacy: to find the cover of a game added from a folder, Hurbex sent the path of its program
+  (with your Windows user name when it is in there). It now sends only the name of the game.
+- Favorites, hidden games and "My layout" come back with the game when it was uninstalled, or
+  when its disk was unplugged. They were lost for good.
+- If Hurbex or the PC stops during a game, the time played is counted at the next start. If the
+  game is still running, Hurbex follows it again.
+- An uninstalled game keeps its name in the statistics, the profile, the notifications and the
+  export of your data, which now also holds its note.
+- Home: a double click on the chosen game starts it, as written at the bottom. Its page opens with
+  "See the full page" or a right click.
+- Page of a game: Escape and B go back again after a click on a button.
+- Hurbex follows the display scale of Windows: on a screen set to 125 % or more, it was too small.
+- "Delete all my data", used from the demo, deletes only the demo.
+
 ## 1.0.3 — 2026-12-25
 
 ### Added

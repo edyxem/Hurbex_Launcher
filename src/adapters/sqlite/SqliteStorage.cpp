@@ -388,6 +388,16 @@ std::string SqliteStorage::note(const GameId& id) {
     return s.step() ? s.text(0) : std::string();
 }
 
+std::map<GameId, std::string> SqliteStorage::allNotes() {
+    std::scoped_lock lock(mutex_);
+    std::map<GameId, std::string> notes;
+    Statement s(db_.get(), "SELECT game_id, text FROM notes");
+    while (s.step()) {
+        notes.emplace(s.text(0), s.text(1));
+    }
+    return notes;
+}
+
 void SqliteStorage::setNote(const GameId& id, const std::string& text) {
     std::scoped_lock lock(mutex_);
     if (text.empty()) {

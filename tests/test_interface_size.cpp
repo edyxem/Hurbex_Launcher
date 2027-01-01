@@ -38,3 +38,10 @@ TEST_CASE("Interface size: a fixed choice, reduced when the screens would not fi
     CHECK(interfaceScale(InterfaceSize::Large, 1536, 820) == Approx(1.15F));
     CHECK(interfaceScale(InterfaceSize::Large, 0, 0) == Approx(1.0F));
 }
+
+TEST_CASE("Interface size: a small screen with a big Windows scale shows the whole interface") {
+    // 1920 x 1080 at 200 %: 960 x 540 dp.
+    CHECK(interfaceScale(InterfaceSize::Auto, 960, 540) == Approx(540.0F / 700.0F));
+    CHECK(interfaceScale(InterfaceSize::Normal, 960, 540) == Approx(540.0F / 700.0F));
+    CHECK(interfaceScale(InterfaceSize::Normal, 1180, 700) == Approx(1.0F));
+}

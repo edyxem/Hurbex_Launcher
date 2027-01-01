@@ -26,7 +26,9 @@ export function readRequest(params: URLSearchParams): MetadataRequest | string {
   if (!name || name.length > MAX_NAME) return "missing or too long name";
   const platform = params.get("platform") ?? "";
   if (!PLATFORMS.has(platform)) return "unknown platform";
-  const id = params.get("id") ?? "";
+  // The id of a local game is the path of its program on the player's PC (Hurbex 1.0.3 and older
+  // send it): it is dropped here, before any check, and never kept nor used.
+  const id = platform === "local" ? "" : params.get("id") ?? "";
   if (id.length > MAX_ID || /[\u0000-\u001f]/.test(id)) return "bad id";
   const lang: Lang = params.get("lang") === "fr" ? "fr" : "en";
   return { name, platform, id, lang };

@@ -51,9 +51,10 @@ float interfaceScale(InterfaceSize size, float windowWidthDp, float windowHeight
     case InterfaceSize::Large: wanted = 1.15F; break;
     case InterfaceSize::Larger: wanted = 1.30F; break;
     }
-    // Bigger, the screens would no longer fit in the window.
+    // Bigger, the screens would no longer fit in the window; on a small screen with a big Windows
+    // scale, even 100 % would not: everything is then drawn smaller rather than cut.
     const float fits = std::min(windowWidthDp / kMinWidthDp, windowHeightDp / kMinHeightDp);
-    return std::max(1.0F, std::min(wanted, fits));
+    return std::min(std::max(1.0F, wanted), fits);
 }
 
 } // namespace hurbex

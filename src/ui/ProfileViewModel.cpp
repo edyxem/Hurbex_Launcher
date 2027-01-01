@@ -5,6 +5,7 @@
 #include "hurbex/ui/Format.h"
 #include "hurbex/ui/FriendsFormat.h" // capital
 #include "hurbex/ui/GameColor.h"
+#include "hurbex/ui/GameName.h"
 #include "hurbex/ui/NewsText.h"
 
 #include <RmlUi/Core/Context.h>
@@ -187,10 +188,9 @@ void ProfileViewModel::refresh() {
     std::ranges::sort(ranked, [](const auto& a, const auto& b) { return a.second > b.second; });
     showcase_.clear();
     for (std::size_t i = 0; i < ranked.size() && i < 3; ++i) {
-        const auto game = library_.find(ranked[i].first);
         // The game's cover when it has one, otherwise its colour gradient (as on the home screen).
         const std::string cover = coverLookup_ ? coverLookup_(ranked[i].first) : std::string();
-        showcase_.push_back({game ? game->name : ranked[i].first,
+        showcase_.push_back({gameName(library_, tr_, ranked[i].first),
                              std::format("{} {} · {}", formatHours(ranked[i].second), units.hour,
                                          tr_.tr("profile.showcase_" + std::to_string(i))),
                              cardDecorator(ranked[i].first, cover), !cover.empty()});
@@ -250,9 +250,8 @@ void ProfileViewModel::refresh() {
     const auto now = Clock::now();
     for (const auto& n : recentNews(sessions, finished, 4, localUtcOffset(),
                                     [&](const GameId& id) { return hiddenGames.contains(id); })) {
-        const auto game = library_.find(n.game);
         const int days = daysBetween(n.at, now);
-        activity_.push_back({capital(newsText(n.kind, game ? game->name : n.game, n.badge, n.time,
+        activity_.push_back({capital(newsText(n.kind, gameName(library_, tr_, n.game), n.badge, n.time,
                                               [this](const std::string& key) { return tr_.tr(key); })),
                              days == 0   ? tr_.tr("game.today")
                              : days == 1 ? tr_.tr("profile.yesterday")

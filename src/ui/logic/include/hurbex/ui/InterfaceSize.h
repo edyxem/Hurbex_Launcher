@@ -24,7 +24,7 @@ inline constexpr std::string_view kInterfaceSizeSettingKey = "ui.size";
 [[nodiscard]] std::string toString(InterfaceSize size);
 
 // The factor to multiply Windows' scale with, for a window of this size in dp (pixels divided
-// by Windows' scale). Never below 1: Hurbex is never drawn smaller than Windows asks.
+// by Windows' scale). Below 1 only when the window has less room than the screens need.
 [[nodiscard]] float interfaceScale(InterfaceSize size, float windowWidthDp, float windowHeightDp);
 
 } // namespace hurbex

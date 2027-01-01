@@ -48,6 +48,9 @@ public:
     void setDisplayName(const GameId& id, const std::string& name);
     // The name found by the store or the folder, whatever the player chose (empty if unknown).
     [[nodiscard]] std::string foundName(const GameId& id) const;
+    // The name to show for a game, also when it is no longer installed (statistics, profile,
+    // notifications). Empty when nothing is known of it: the screen says "Uninstalled game".
+    [[nodiscard]] std::string nameOf(const GameId& id) const;
     static constexpr std::size_t kMaxNameLength = 120;
 
     void setFavorite(const GameId& id, bool favorite);

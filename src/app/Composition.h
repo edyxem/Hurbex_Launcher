@@ -19,6 +19,7 @@
 #include "hurbex/library/LibraryService.h"
 #include "hurbex/notifications/NotificationService.h"
 #include "hurbex/saves/SaveService.h"
+#include "hurbex/sessions/OpenSessions.h"
 #include "hurbex/sessions/SessionService.h"
 
 #include <atomic>
@@ -53,6 +54,9 @@ struct App {
     void setLocalFolders(const std::vector<std::filesystem::path>& folders);
     // Keys of the stores installed on this PC ("steam", "epic"…). Reads files: call off the UI thread.
     [[nodiscard]] std::vector<std::string> installedPlatforms() const;
+    // The games Hurbex left open when it closed: followed again if they still run, else counted as
+    // sessions. Once at start, when everything that listens to PartieRetrouvee is there.
+    void recoverOpenSessions();
     // Called on the UI thread before and after every scan of the library (set by main).
     std::function<void()> beforeEveryScan;
     std::function<void()> afterEveryScan;
@@ -65,6 +69,7 @@ struct App {
     std::unique_ptr<LibraryService> library;
     std::unique_ptr<LaunchService> launch;
     std::unique_ptr<SessionService> sessions;
+    std::unique_ptr<OpenSessions> openSessions; // the game being played, never lost; null in demo and showcase modes
     std::unique_ptr<SaveService> saves;
     std::unique_ptr<NotificationService> notifications;
     ProcessWatcher watcher;

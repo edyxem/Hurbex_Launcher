@@ -2,6 +2,7 @@
 
 #include "hurbex/ui/CalendarLabels.h"
 #include "hurbex/ui/Format.h"
+#include "hurbex/ui/GameName.h"
 
 #include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/DataModelHandle.h>
@@ -226,11 +227,11 @@ GameFiguresVM StatsViewModel::card(const GameFigures& figures, TimePoint now) co
 }
 
 Rml::String StatsViewModel::nameOf(const GameId& id) const {
-    if (const auto game = library_.find(id)) {
-        return game->name;
+    std::string known = library_.nameOf(id);
+    if (known.empty() && lookups_.name) {
+        known = lookups_.name(id); // gone before its name was kept: the one found online
     }
-    const std::string known = lookups_.name ? lookups_.name(id) : std::string();
-    return known.empty() ? id : known;
+    return known.empty() ? gameName(library_, tr_, id) : known;
 }
 
 Rml::String StatsViewModel::text(const char* key, const std::vector<std::pair<std::string, std::string>>& values) const {
