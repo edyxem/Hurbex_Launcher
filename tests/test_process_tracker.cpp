@@ -44,6 +44,31 @@ TEST_CASE("Tracker: finds the game's process in its install folder") {
     CHECK_FALSE(GameProcessTracker::findGameProcess(running, noFolder));
 }
 
+TEST_CASE("Tracker: a game already running keeps its start, and is never given up") {
+    GameProcessTracker tracker;
+    const Clock::time_point seen(1000h);
+    const auto exe = witcher().installDir.string() + "/bin/x64/witcher3.exe";
+    SECTION("its program restarted after the real start: same session") {
+        REQUIRE(tracker.follow(witcher(), seen));
+        const auto updates = tracker.tick({process(10, exe, seen - 30min)}, seen + 2s);
+        REQUIRE(updates.size() == 1);
+        CHECK(updates[0].kind == Kind::Relaunched); // not Started: the start is known already
+        CHECK(updates[0].pid == 10U);
+        CHECK_FALSE(tracker.needsPolling());
+    }
+    SECTION("gone before the first look: it ended when it was last seen") {
+        REQUIRE(tracker.follow(witcher(), seen));
+        CHECK(tracker.tick({}, seen + 2s).empty());
+        const auto updates = tracker.tick({}, seen + 20s);
+        REQUIRE(updates.size() == 1);
+        CHECK(updates[0].kind == Kind::Ended);
+        CHECK(updates[0].at == seen);
+    }
+    Game noFolder = witcher();
+    noFolder.installDir.clear();
+    CHECK_FALSE(tracker.follow(noFolder, seen));
+}
+
 TEST_CASE("Tracker: session from the real start to the real end, through a relaunch") {
     GameProcessTracker tracker;
     const Clock::time_point click(1000h);

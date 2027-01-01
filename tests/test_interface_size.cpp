@@ -45,3 +45,11 @@ TEST_CASE("Interface size: a small screen with a big Windows scale shows the who
     CHECK(interfaceScale(InterfaceSize::Normal, 960, 540) == Approx(540.0F / 700.0F));
     CHECK(interfaceScale(InterfaceSize::Normal, 1180, 700) == Approx(1.0F));
 }
+
+TEST_CASE("Interface size: minimised, nothing is drawn smaller") {
+    // Windows gives 0 x 0, the backend 1 x 1.
+    CHECK(interfaceScale(InterfaceSize::Auto, 1, 1) == Approx(1.0F));
+    CHECK(interfaceScale(InterfaceSize::Larger, 0.5F, 0.5F) == Approx(1.0F));
+    // The smallest real case: 1366 x 768 at 300 %.
+    CHECK(interfaceScale(InterfaceSize::Auto, 455, 240) == Approx(240.0F / 700.0F));
+}

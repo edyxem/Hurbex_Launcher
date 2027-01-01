@@ -114,13 +114,39 @@ TEST_CASE("Open sessions: two games at once, each with its real start", "[open]"
     hurbex.open->add("steam:570", start);
     hurbex.open->add(kCeleste, start);
     hurbex.now += 10min;
-    hurbex.open->setActualStart("steam:570", start + 5min); // the store updated the game first
+    hurbex.open->add("steam:570", start + 5min); // the store updated the game first
     hurbex.now += 10min;
     hurbex.open->saveNow(); // Hurbex closed by the player
     hurbex.start();
     hurbex.recoverAll();
     CHECK(hurbex.sessions.totalPlaytime("steam:570") == 15min);
     CHECK(hurbex.sessions.totalPlaytime(kCeleste) == 20min);
+}
+
+TEST_CASE("Open sessions: a database that refuses never stops Hurbex, and is tried again", "[open]") {
+    test::MemoryStorage storage;
+    EventBus bus;
+    Clock::time_point now = Clock::time_point{} + 480000h;
+    const auto start = now;
+    OpenSessions open(storage, bus, [&] { return now; });
+    open.add(kCeleste, start);
+    storage.refuses = true;
+    now += 1min;
+    CHECK_NOTHROW(open.tick());
+    CHECK_NOTHROW(open.saveNow());
+    storage.refuses = false;
+    now += 1min;
+    open.tick();
+    CHECK(OpenSessions(storage, bus, [&] { return now; }).leftOpen().front().lastSeen == start + 2min);
+
+    storage.refuses = true;
+    CHECK_NOTHROW(open.forget(kCeleste));
+    CHECK(open.any()); // the line is still in the database: erased as soon as it accepts
+    storage.refuses = false;
+    now += 1min;
+    open.tick();
+    CHECK_FALSE(open.any());
+    CHECK(OpenSessions(storage, bus, [&] { return now; }).leftOpen().empty());
 }
 
 TEST_CASE("Open sessions: written at most once a minute", "[open]") {

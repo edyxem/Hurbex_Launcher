@@ -40,10 +40,7 @@ App::App(UiDispatcher& d, LibraryMode mode) : dispatcher(d) {
             if (!game || !tracker.track(*game, e.at)) {
                 return; // no install folder (demo games): nothing to follow
             }
-            if (openSessions) {
-                openSessions->add(e.game, e.at);
-            }
-            wakeTracker();
+            wakeTracker(); // written down once its process is found (handle(), Started)
             return;
         }
         const bool watching = watcher.watch(e.processId, [this, id = e.game] {
@@ -167,7 +164,7 @@ void App::recoverOpenSessions() {
         const auto game = library->find(open.game);
         const auto process = game ? GameProcessTracker::findGameProcess(processes, *game) : std::nullopt;
         // Started after Hurbex last saw the game: the player closed it, then opened it again.
-        if (process && process->started <= open.lastSeen && tracker.track(*game, open.start)) {
+        if (process && process->started <= open.lastSeen && tracker.follow(*game, Clock::now())) {
             launch->resume(*game, open.start);
             wakeTracker();
         } else {
@@ -217,8 +214,9 @@ void App::handle(const GameProcessTracker::Update& u) {
     case Kind::Started:
         dispatcher.post([this, id = u.game, at = u.at] {
             launch->setActualStart(id, at);
-            if (openSessions) {
-                openSessions->setActualStart(id, at);
+            if (openSessions && launch->isRunning(id)) {
+                openSessions->add(id, at);
+                wakeTracker(); // from now on it writes "still there" every minute
             }
         });
         watchTracked(u.game, u.pid);
@@ -226,12 +224,7 @@ void App::handle(const GameProcessTracker::Update& u) {
     case Kind::Relaunched: watchTracked(u.game, u.pid); break;
     case Kind::Ended: dispatcher.post([this, id = u.game, at = u.at] { launch->onGameExited(id, at); }); break;
     case Kind::GaveUp:
-        dispatcher.post([this, id = u.game] {
-            launch->abandon(id);
-            if (openSessions) {
-                openSessions->forget(id);
-            }
-        });
+        dispatcher.post([this, id = u.game] { launch->abandon(id); });
         break;
     }
 }
