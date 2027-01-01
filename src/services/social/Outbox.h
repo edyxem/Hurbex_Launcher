@@ -13,7 +13,6 @@
 #include "hurbex/core/ports/IStorage.h"
 
 #include <cstdint>
-#include <set>
 #include <string>
 #include <vector>
 
@@ -63,7 +62,7 @@ private:
     IStorage* storage_;
     std::string account_;
     std::vector<Message> messages_;
-    std::set<std::string> takenBack_; // their keys
+    std::vector<std::string> takenBack_; // their keys, the last ones: kept on the PC too, without the texts
     std::int64_t lastId_ = 0;
     std::string saved_; // what the PC has
 };

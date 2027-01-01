@@ -913,6 +913,30 @@ TEST_CASE("Online friends: a message that did not leave yet can be taken back, e
     CHECK(s.lastBodyOf("delete_message") == nine);
 }
 
+TEST_CASE("Online friends: a message taken back while it leaves stays taken back after a restart") {
+    Setup s;
+    s.syncWith(world("m1", ""));
+    s.network.hold = true;
+    s.friends->send("bob", "oops");
+    s.friends->erase("bob", s.first().messages.at(0).id);
+    s.network.waiting.clear(); // closed before the server answered; it has the message
+    s.network.hold = false;
+    for (const auto& [name, value] : s.pc.settings) {
+        CHECK(value.find("oops") == std::string::npos); // its text does not stay on the PC
+    }
+
+    s.start();
+    s.network.hold = true;
+    s.answer("delete_message", 200, R"("bob")");
+    s.answer("sync_friends", 200, world("m2", R"({"id":9,"with":"bob","mine":true,"text":"oops","at":5100000,"key":"key-1"})"));
+    s.friends->sync();
+    REQUIRE(s.network.answerNext());
+    s.run();
+    CHECK(s.first().messages.empty());
+    const std::string nine = R"({"message":9})";
+    CHECK(s.lastBodyOf("delete_message") == nine);
+}
+
 TEST_CASE("Online friends: the screen that plans a game or makes a group is told what became of it") {
     Setup s;
     s.syncWith(R"({"name":"aya","sharing":true,"playing":null,"mark":"m1","friends":[

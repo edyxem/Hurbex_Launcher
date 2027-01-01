@@ -12,6 +12,8 @@ namespace {
 using namespace friends_json;
 using Step = Outbox::Message::Step;
 
+constexpr std::size_t kTakenBack = 50; // keys kept: far more than what can be on its way at once
+
 // One list per account: several people may use this PC.
 std::string settingOf(const std::string& account) { return "friends.waiting." + account; }
 
@@ -26,7 +28,13 @@ void Outbox::open(const std::string& account) {
     takenBack_.clear();
     saved_ = storage_ != nullptr ? storage_->setting(settingOf(account_)).value_or("") : std::string();
     const Doc doc = parse(saved_);
-    each(doc ? yyjson_doc_get_root(doc.get()) : nullptr, "messages", [this](yyjson_val* v) {
+    yyjson_val* root = doc ? yyjson_doc_get_root(doc.get()) : nullptr;
+    each(root, "taken_back", [this](yyjson_val* v) {
+        if (const char* key = yyjson_get_str(v)) {
+            takenBack_.emplace_back(key);
+        }
+    });
+    each(root, "messages", [this](yyjson_val* v) {
         Message m{.id = --lastId_, .key = textOf(v, "key"), .with = textOf(v, "with"), .group = yyjson_get_bool(yyjson_obj_get(v, "group")),
                   .text = textOf(v, "text"), .at = timeOf(v, "at"), .late = true};
         if (!m.key.empty() && !m.with.empty() && !m.text.empty()) {
@@ -44,6 +52,7 @@ void Outbox::close() {
 
 void Outbox::forget() {
     messages_.clear();
+    takenBack_.clear();
     save();
 }
 
@@ -94,12 +103,15 @@ bool Outbox::drop(const std::string& key) {
 
 bool Outbox::arrived(const std::string& key) {
     drop(key);
-    return !takenBack_.contains(key);
+    return std::ranges::find(takenBack_, key) == takenBack_.end();
 }
 
 void Outbox::takeBack(std::int64_t id) {
     if (const auto m = std::ranges::find(messages_, id, &Message::id); m != messages_.end()) {
-        takenBack_.insert(m->key); // perhaps the server has it already
+        takenBack_.push_back(m->key); // perhaps the server has it already
+        if (takenBack_.size() > kTakenBack) {
+            takenBack_.erase(takenBack_.begin());
+        }
         messages_.erase(m);
         save();
     }
@@ -124,7 +136,11 @@ void Outbox::save() {
     yyjson_mut_val* root = yyjson_mut_obj(doc);
     yyjson_mut_doc_set_root(doc, root);
     yyjson_mut_val* list = yyjson_mut_obj_add_arr(doc, root, "messages");
-    bool any = false;
+    yyjson_mut_val* taken = yyjson_mut_obj_add_arr(doc, root, "taken_back");
+    for (const std::string& key : takenBack_) {
+        yyjson_mut_arr_add_strncpy(doc, taken, key.data(), key.size());
+    }
+    bool any = !takenBack_.empty();
     for (const Message& m : messages_) {
         if (m.step == Step::Sent) {
             continue;
