@@ -12,7 +12,8 @@ public:
 
     explicit GameSleepPolicy(bool enabled = true) : enabled_(enabled) {}
 
-    // A game started. Sleep only for the first one (two games at once: still asleep).
+    // A game started: sleep, unless asleep already. Also for a second game, when the player came back
+    // to Hurbex during the first one to start it: both run, Hurbex gets out of their way again.
     Action gameStarted();
     // A game ended. Wake up only when no game runs any more.
     Action gameEnded();

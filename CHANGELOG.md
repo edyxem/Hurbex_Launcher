@@ -38,6 +38,8 @@ What changes in each version of Hurbex, for players. Format inspired by
 - A game no longer gets the pictures of another one with a close name (GTA VI, for example).
 - The recycle bin and the Windows folders are no longer taken for games.
 - The start time shows properly when you open Hurbex during a game.
+- Starting a second game while the first one still runs: both run, and Hurbex goes back to sleep
+  instead of staying open.
 
 ## 1.0.4 — 2027-01-01
 

@@ -40,6 +40,8 @@ Ce qui change dans chaque version d'Hurbex, pour les joueurs. Format inspiré de
 - Un jeu ne reçoit plus les images d'un autre au nom proche (GTA VI, par exemple).
 - La corbeille et les dossiers de Windows ne sont plus pris pour des jeux.
 - L'heure de début s'affiche bien quand tu rouvres Hurbex pendant une partie.
+- Lancer un deuxième jeu pendant que le premier tourne encore : les deux tournent, et Hurbex se
+  remet en veille au lieu de rester ouvert.
 
 ## 1.0.4 — 2027-01-01
 

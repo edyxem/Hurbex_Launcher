@@ -97,6 +97,19 @@ TEST_CASE("Sleep during a game: sleep on the first game, wake after the last") {
     CHECK(off.gameEnded() == Action::None);
 }
 
+TEST_CASE("Sleep during a game: opened again to start a second game, asleep again") {
+    GameSleepPolicy policy;
+    using Action = GameSleepPolicy::Action;
+    CHECK(policy.gameStarted() == Action::Sleep);
+    policy.wokenByPlayer(); // the player comes back to Hurbex, the first game still runs
+    CHECK(policy.gameStarted() == Action::Sleep);
+    CHECK(policy.sleeping());
+    CHECK(policy.runningGames() == 2);
+    CHECK(policy.gameEnded() == Action::None); // either game: the other one still runs
+    CHECK(policy.sleeping());
+    CHECK(policy.gameEnded() == Action::Wake);
+}
+
 #include "hurbex/ui/Screen.h"
 
 TEST_CASE("Screens: names round-trip, Back goes to the right parent") {

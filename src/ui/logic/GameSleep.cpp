@@ -4,7 +4,7 @@ namespace hurbex {
 
 GameSleepPolicy::Action GameSleepPolicy::gameStarted() {
     ++running_;
-    if (!enabled_ || sleeping_ || running_ != 1) {
+    if (!enabled_ || sleeping_) {
         return Action::None;
     }
     sleeping_ = true;

@@ -70,7 +70,7 @@ void PlayPart::gameStarted(const events::PartieCommencee& e) {
     }
     shell_.sounds.stopMusic(); // no menu music over a game, even when "sleep during a game" is off
     if (policy_.gameStarted() != GameSleepPolicy::Action::Sleep) {
-        return; // a second game at the same time: already asleep
+        return; // already asleep (a second game at the same time), or "sleep during a game" is off
     }
     // How long the launching screen stays at most, from the animations setting; none when
     // the player switched it off. It also ends as soon as the game's window is in front.
