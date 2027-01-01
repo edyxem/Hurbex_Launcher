@@ -61,16 +61,15 @@ management of the other launchers' memory, and friends built in.
 
 - **v1 (target: 5 December 2026)** — everything that works without a server: installed games of
   10 stores + a local folder, direct launch, launchers closed automatically, update badge, game
-  page and properties, sessions and recap, FPS and HUD, saves, search, collections, statistics,
-  local profile with badges, tray icon and notifications, Discord status, settings, English and
+  page and properties, sessions and recap, saves, search, collections, statistics,
+  local profile with badges, notifications, settings, English and
   French, sounds, Hurbex updates.
 - **v1.1 (about end of January 2027)** — login with Discord or with an e-mail and a password, online profile, friends,
-  chat, invitations, planned games, Shelf view (switched off for now), public profile page.
+  chat, invitations, planned games, Shelf view (switched off for now), public profile page, tray icon, "Report a problem".
 - **v1.2 (February 2027)** — wishlist with the best legal deal.
-- **v1.0.x (December 2026)** — beta follow-up: local log, "Report a problem", crash reports
-  with consent, player guide (section 6.13).
-- **Later** — see [roadmap.md](roadmap.md): join a friend and emulators (v1.3), consolidation
-  (v1.4), launcher manager (v1.5), acquisition engine (v1.6), Linux and macOS (v2.0), community
+- **v1.0.x (December 2026)** — beta follow-up: local log (section 6.13), fixes.
+- **Later** — see [roadmap.md](roadmap.md): join a friend and emulators (v1.3), consolidation,
+  FPS and HUD, Discord status, crash reports with consent, player guide (v1.4), launcher manager (v1.5), acquisition engine (v1.6), Linux and macOS (v2.0), community
   ecosystem, mobile app and cloud saves (v2.x).
 
 ### Never (deliberate choices, not omissions)
@@ -142,7 +141,7 @@ The Version column says when a requirement arrives.
 | F-LA-06 | Close the launcher properly after the game, after the cloud sync; never during a game, never a launcher the player opened | v1 |
 | F-LA-07 | "UPDATE" badge for the stores that report it; Play becomes "Update" and opens the store at the right page | v1 |
 | F-LA-08 | Platforms page: per store, installed games, folder, include or not, "Scan again" | v1 |
-| F-LA-09 | Optional link of store accounts (Steam, Battle.net, Epic) or a name typed by hand, for online play | v1.1 |
+| F-LA-09 | Optional link of store accounts (Steam alone first, then Battle.net, Epic) or a name typed by hand, for online play | later (v1.4) |
 
 ### 6.5 Game session
 | ID | Requirement | Version |
@@ -151,7 +150,7 @@ The Version column says when a requirement arrives.
 | F-SE-02 | Sleep during the game (or quit, as chosen): no rendering, memory given back to Windows | v1 |
 | F-SE-03 | Playtime and sessions recorded automatically | v1 |
 | F-SE-04 | End recap: duration, weekly streak, FPS, XP, badge earned, save copied, launcher closed and memory saved, "Where are you?" | v1 |
-| F-SE-05 | FPS measured without injection (PresentMon); HUD over the game, position adjustable, Shift+F1 | v1 |
+| F-SE-05 | FPS measured without injection (PresentMon); HUD over the game, position adjustable, Shift+F1 | later (v1.4) |
 | F-SE-06 | Games started without Hurbex: their time counts too, once their window comes to the front (Windows tells Hurbex: nothing injected, no polling); Hurbex neither sleeps nor closes a launcher for them. Can be turned off | v1.1 |
 
 ### 6.6 Game page
@@ -183,7 +182,7 @@ The Version column says when a requirement arrives.
 | F-AM-14 | Friends' column on Home: those playing first, with the cover of their game; a click opens the friend, "+" adds one | v1.1 |
 | F-AM-02 | Add a friend by name; accept or decline a request | v1.1 |
 | F-AM-03 | Friends of the stores, only through official ways, after a sign-in on the store's own page, never a password. **Steam**: "Sign in through Steam" then Steam's Web API from the server function (the Steam friends list must be public). **Epic**: only the friends who also accepted Hurbex (Epic's own rule). GOG, Ubisoft, EA, Xbox, Battle.net, Riot: no official way found, not offered. "Add" if they use Hurbex, otherwise "Invite to Hurbex". The sign-in form names, in its introduction, the stores that work, and no other | later (v1.4) |
-| F-AM-04 | Friend panel, Profile tab: store names, installed games in common with Invite, plan a game (reminder 15 min before for both), compared playtime (Join in v1.3) | v1.1 |
+| F-AM-04 | Friend panel, Profile tab: store names, installed games in common with Invite, plan a game (reminder 15 min before for both) (Join in v1.3, compared playtime in v1.4) | v1.1 |
 | F-AM-05 | Friend panel, Messages tab: chat and invitations (Launch the game, Later); the chat only opens on request. An invitation can be to any multiplayer game of the player, whether or not the friend has it: a friend who does not have it is told so, and has no "Join" button. Only the name of the game of that invitation is sent, whether the library is public or not. When the friend says yes, the player gets a notification, and both are told to meet through the game's own friends list | v1.1 |
 | F-AM-06 | Join a friend in game, as far as the game and its store allow it (section 6.8.1) | v1.3 |
 | F-AM-07 | Each game knows how it is played: solo only, multiplayer (online, local) and/or co-op, from the Steam store's categories and IGDB's game modes; shown on the game page | v1.1 (solo or not); the details and the game page in v1.3 |
@@ -193,7 +192,7 @@ The Version column says when a requirement arrives.
 | F-AM-11 | "Show my friends what I play" (Settings, on by default, asked at the first sign-in): off, friends see me online without a game, and no game is sent to the server | v1.1 |
 | F-AM-12 | Hide a game from my friends only ("Hide from my friends" of the right-click menu, or the Properties of the game page): I keep it in my library; while I play it, friends see me online without a game, and it is not in the library I show them. Its name is never sent to the friends' server (filtered on the PC, not only hidden on screen); hidden in the middle of a game, it leaves their screen at once. Settings > Account lists these games and can show them again. "Hide the game" (F-BI-14) also takes it off the player's own screens | v1.1 |
 | F-AM-13 | Groups of friends (20 people at most), to talk or to play: common chat, invitation of the whole group to a multiplayer game, planned games; any member may leave; friends are found by typing a part of their name | v1.1 |
-| F-AM-15 | Friends' activity says only what Hurbex can know without looking inside the games: first launch with Hurbex, time played, longest session, round number of hours, badge, and "finished" when the player said so. The Profile shows the player the same lines | v1.1 |
+| F-AM-15 | Friends' activity says only what Hurbex can know without looking inside the games: first launch with Hurbex, time played, longest session, round number of hours, badge, and "finished" when the player said so. The Profile shows the player the same lines | later (v1.4) |
 | F-AM-16 | With many friends (tried with 1,000): the Home column shows as many as the height allows, then "+92"; the Friends page shows 6 friends playing and 24 friends, then "Show more" | v1.1 |
 | F-AM-17 | "Invite a friend to Hurbex": the player copies their own link (`https://hurbex.games/invitation#<code>`) and sends it themself, wherever they like; Hurbex contacts nobody. The page explains how to install Hurbex and hands the code over to it (`hurbex://invite/<code>`); the link can also be pasted in "Add a friend". Whoever opens it, once signed in, finds the player among their friend requests: accepted, they are friends at once and the player is notified; until then nobody is told anything. The link shows no name on the website, works for 30 days after it was last copied, and stops when the player turns it off or ends a friendship | v1.1 |
 | F-AM-18 | See a friend's library: "Library" tab in their panel, the games in common first (a click invites), then their other games, with a search. In Settings > Account, the player chooses private or public for two things, each one apart: "My library" (the names of the installed games, never the hidden ones) and "My figures" (level, total playtime, number of badges, shown on the Profile tab). Public = their Hurbex friends only, not the members of a group nor the players with a request. Both are private at the start; back to private, what was sent is erased from the server | v1.1 |
@@ -220,11 +219,11 @@ the game cannot keep.
 | ID | Requirement | Version |
 |---|---|---|
 | F-NO-01 | Notifications panel with filters (All, Invitations, Friends, System), "Mark all as read", direct actions | v1 (social v1.1) |
-| F-NO-02 | The close button minimizes Hurbex to the tray (setting: Minimize or Quit), with a notification the first time | v1 |
-| F-NO-03 | Tray icon: click opens; right click shows profile, 3 last games, "launchers open for nothing" when needed, Friends, Notifications, Offline, Settings, Quit | v1 |
+| F-NO-02 | The close button minimizes Hurbex to the tray (setting: Minimize or Quit), with a notification the first time | v1.1 |
+| F-NO-03 | Tray icon: click opens; right click shows profile, 3 last games, "launchers open for nothing" when needed, Friends, Notifications, Offline, Settings, Quit | v1.1 |
 | F-NO-04 | Windows notifications when Hurbex is minimized: friend requests, messages, invitations, planned games (15 min before), deals. They show who, never the text of a message; none during a game; can be turned off | v1.1 |
 | F-NO-05 | One instance only (started again, it brings the open one to the front); hurbex:// links to open an invitation (v1.1) and to launch a game; desktop shortcuts | v1 |
-| F-NO-06 | Discord status "Playing X · via Hurbex", can be turned off | v1 |
+| F-NO-06 | Discord status "Playing X · via Hurbex", can be turned off | later (v1.4) |
 
 ### 6.10 Wishlist (v1.2)
 | ID | Requirement | Version |
@@ -262,9 +261,9 @@ cloud saves (F-SC-01 to 05) and the mobile app (F-MO-01 to 07), and those of v1.
 | ID | Requirement | Version |
 |---|---|---|
 | F-RA-01 | Local technical journal (`%LOCALAPPDATA%\Hurbex\hurbex.log`, two files of 256 KB at most, no name of a game, a friend, a path or an e-mail), opened from Settings > Library | v1.1 |
-| F-RA-02 | "Report a problem" (Settings and tray menu): opens a pre-filled GitHub issue (version, Windows, GPU, end of the log) that the player reads before sending | v1.0.x |
-| F-RA-03 | Crash report (minidump + log) prepared at the next start, sent **only if the player agrees** (NF-VP-02) | v1.0.x |
-| F-RA-04 | Player guide: first steps, FAQ (game not found, launcher left open, antivirus), on the website and in the repository | v1.0.x |
+| F-RA-02 | "Report a problem" (Settings and tray menu): opens a pre-filled GitHub issue (version, Windows, GPU, end of the log) that the player reads before sending | v1.1 |
+| F-RA-03 | Crash report (minidump + log) prepared at the next start, sent **only if the player agrees** (NF-VP-02) | later (v1.4) |
+| F-RA-04 | Player guide: first steps, FAQ (game not found, launcher left open, antivirus), on the website and in the repository | later (v1.4) |
 
 ## 7. Non-functional requirements
 

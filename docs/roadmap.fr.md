@@ -50,9 +50,9 @@ le site, le même jour.
 
 La bibliothèque des jeux installés de 10 boutiques et des dossiers locaux, lancement direct,
 launchers fermés automatiquement, badge de mise à jour, fiche et propriétés, sessions et récap,
-FPS et HUD, copies des sauvegardes, recherche, collections, statistiques, profil local avec badges
-et image de partage, export des données, icône de la barre des tâches et notifications, statut
-Discord, paramètres (dont la taille de l'interface), anglais et français, descriptions des jeux
+copies des sauvegardes, recherche, collections, statistiques, profil local avec badges et image de
+partage, export des données, notifications, paramètres (dont la taille de l'interface), anglais et
+français, descriptions des jeux
 traduites automatiquement entre l'anglais et le français (MyMemory, gardées pour tous et sur le
 PC), sons, installateur Windows, mises à jour d'Hurbex.
 
@@ -63,9 +63,9 @@ modestes.
 ## v1.0.x — Suivi de la bêta (décembre 2026)
 
 De petites versions correctives (1.0.1, 1.0.2…), livrées par la mise à jour intégrée. Les
-exigences F-RA-01 à 04 sont dans [product.fr.md](product.fr.md#613-rapports-et-aide) : journal
-local, « Signaler un problème », rapport de plantage envoyé seulement avec l'accord du joueur,
-guide du joueur.
+exigences F-RA-01 à 04 sont dans [product.fr.md](product.fr.md#613-rapports-et-aide). Le journal
+local est fait ; « Signaler un problème » arrive en v1.1, le rapport de plantage (envoyé seulement
+avec l'accord du joueur) et le guide du joueur en v1.4.
 
 Chaque semaine, les retours de la bêta sont triés : bloquant → 1.0.x, le reste → v1.4. Tests
 ciblés : chemins avec accents, espaces, caractères non latins, disques réseau.
@@ -104,7 +104,7 @@ ciblés : chemins avec accents, espaces, caractères non latins, disques réseau
 
 Connexion avec Discord ou avec un e-mail et un mot de passe, profil en ligne avec une photo
 facultative, amis, retirer ou bloquer un joueur, présence « Joue à », chat, invitations, parties
-prévues, bibliothèque d'un ami quand il la rend publique (F-AM-18), comptes de boutique liés, vue Étagère (désactivée pour l'instant), lien de
+prévues, bibliothèque d'un ami quand il la rend publique (F-AM-18), vue Étagère (désactivée pour l'instant), lien de
 profil public, suppression du compte. Tout le local continue de marcher si le serveur est coupé.
 Une politique de confidentialité est publiée avant.
 
@@ -116,14 +116,29 @@ bibliothèque et les sessions restent sur le PC, sans synchronisation (F-PL-08).
 seul (F-AM-11, F-AM-12). Un jeu masqué est filtré sur le PC avant tout envoi : le serveur ne le
 connaît jamais, les amis voient seulement « en ligne ».
 
-**Étapes (une par session)** : 1. connexion e-mail · 2. connexion Discord · 3. profil et pseudo ·
-4. demandes d'ami, lien d'invitation, retirer, bloquer · 5. présence « Joue à », avec les jeux masqués aux amis ·
-6. hub Amis et colonne des amis ·
-7. chat · 8. invitations · 9. parties prévues · 10. vue Étagère ·
-11. lien public · 12. suppression du compte ·
-13. le vrai serveur, avec une connexion en direct · 14. recette. (La
-fenêtre des nouveautés et le bouton Installer dans Paramètres › À propos, prévus ici au départ, sont
-arrivés en 1.0.3.)
+**Fait, sur le PC seulement (rien n'est encore en ligne)** : connexion par e-mail et avec Discord,
+profil et photo, demandes d'ami, lien d'invitation, retirer et bloquer, présence avec les jeux
+masqués aux amis, page Amis et colonne de l'accueil, chat, groupes, invitations, parties prévues, page
+de joueur publique, suppression du compte ; côté serveur (`server/`), la connexion en direct, la
+présence, les messages et les groupes.
+
+**Reste à faire, dans cet ordre (une étape à la fois)** :
+
+1. **Messages et invitations sûrs** : supprimer son propre message ; un message écrit hors ligne n'est
+   jamais perdu, un nouveau message est toujours signalé ; « Plus tard » n'est plus un refus, une
+   invitation expire ; un joueur ne se retrouve pas dans un groupe avec quelqu'un qu'il a bloqué ;
+   une taille maximale pour tout ce qu'un compte peut écrire.
+2. **Serveur : amis et profils**, et moins de questions au serveur quand la connexion en direct marche.
+3. **Suivi des parties fiable** : la mise en veille du PC ne compte plus comme du jeu, un jeu démarré
+   par un petit programme est bien suivi, un jeu installé apparaît sans relancer Hurbex, une erreur de
+   la base ne ferme plus Hurbex, une mise à jour n'arrive jamais pendant une partie.
+4. **Fenêtre et accueil** : la croix réduit Hurbex près de l'horloge (F-NO-02, F-NO-03), l'accueil
+   propose d'abord de reprendre le dernier jeu, aucun bloc vide ou trompeur (activité des amis, temps
+   comparé, « Rejoindre »).
+5. **Textes et aide** : « Signaler un problème » (F-RA-02), une politique de confidentialité exacte,
+   un site qui ne promet que ce qui existe.
+6. **Mise en ligne** du serveur et de la base, puis recette avec deux vrais comptes.
+7. **Sortie de la 1.1**.
 
 **Connexion en direct (avant la sortie de la 1.1)** : les essais entre joueurs utilisent un petit
 serveur sur le PC du développeur, et Hurbex lui demande des nouvelles toutes les quelques secondes.
@@ -131,10 +146,6 @@ Le vrai serveur garde à la place un WebSocket ouvert : messages, présence et i
 tout de suite, avec moins de trafic. Demander toutes les quelques secondes reste le secours quand la
 connexion tombe. Le budget au repos tient (0 % de processeur, aucune image dessinée), et les règles
 de sécurité des tables valent aussi pour ce que la connexion envoie.
-
-*Fait le 2026-12-31, sur le PC seulement* : la base du serveur (`server/`), la connexion d'un joueur,
-la connexion en direct, la présence, les messages et les groupes. Ensuite : amis et profils, puis la mise
-en ligne.
 
 **Critère de sortie** : deux joueurs créent un compte, s'ajoutent, se voient jouer, s'invitent et
 consultent ce que l'autre partage ; tout le local marche serveur coupé.
@@ -212,6 +223,9 @@ Volontairement souple : **les priorités viennent des retours de la bêta et des
   recherche des amis qui utilisent déjà Hurbex ; les autres reçoivent le lien d'invitation, envoyé par
   le joueur. Steam d'abord (sa liste d'amis doit être publique), puis Epic (seulement les amis qui ont
   aussi accepté Hurbex).
+- **Repoussé des versions d'avant** : FPS et affichage par-dessus le jeu (F-SE-05), statut Discord
+  (F-NO-06), rapport de plantage et guide du joueur (F-RA-03, F-RA-04), comptes de boutique liés,
+  Steam seul d'abord (F-LA-09), activité des amis et temps comparé (F-AM-15, F-AM-04).
 - **Social** : statuts personnalisés, historique d'activité partagé selon les permissions,
   profils enrichis.
 - **Connexion par e-mail renforcée** : double authentification, vérification des mots de passe
@@ -509,8 +523,8 @@ Backblaze B2.
 | Version | À cocher avant la sortie |
 |---|---|
 | v1.0 | Installation et lancement · détection fiable · bibliothèque stable · budgets sur 3 PC modestes |
-| v1.0.x | Rapports de bugs opérationnels · guide du joueur · aucun bug bloquant |
-| v1.1 | Authentification sûre · sessions · demandes d'ami · confidentialité · suppression du compte · tout le local marche serveur coupé |
+| v1.0.x | Aucun bug bloquant |
+| v1.1 | Authentification sûre · sessions · demandes d'ami · confidentialité · suppression du compte · messages limités et supprimables · essai avec deux vrais comptes · tout le local marche serveur coupé |
 | v1.2 | Offres légales seulement, GG.deals cité · alertes testées · wishlist cachée aux amis si le joueur le choisit |
 | v1.3 | Rejoindre testé sur Steam · deux émulateurs testés · aucune ROM fournie |
 | v1.4 | Retours de la bêta traités · régressions corrigées · performances vérifiées · nouveautés documentées |

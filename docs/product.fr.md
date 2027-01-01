@@ -61,16 +61,14 @@ active de la mémoire des autres launchers et les amis intégrés.
 
 - **v1 (objectif : 5 décembre 2026)** — tout ce qui marche sans serveur : jeux installés de
   10 boutiques + un dossier local, lancement direct, launchers fermés automatiquement, badge de
-  mise à jour, fiche et propriétés, sessions et récap, FPS et HUD, sauvegardes, recherche,
-  collections, statistiques, profil local avec badges, icône de la barre des tâches et
-  notifications, statut Discord, paramètres, anglais et français, sons, mises à jour d'Hurbex.
+  mise à jour, fiche et propriétés, sessions et récap, sauvegardes, recherche,
+  collections, statistiques, profil local avec badges, notifications, paramètres, anglais et français, sons, mises à jour d'Hurbex.
 - **v1.1 (vers fin janvier 2027)** — connexion avec Discord ou avec un e-mail et un mot de passe, profil en ligne, amis,
-  chat, invitations, parties prévues, vue Étagère (désactivée pour l'instant), page de profil publique.
+  chat, invitations, parties prévues, vue Étagère (désactivée pour l'instant), page de profil publique, icône près de l'horloge, « Signaler un problème ».
 - **v1.2 (février 2027)** — wishlist avec la meilleure offre légale.
-- **v1.0.x (décembre 2026)** — suivi de la bêta : journal local, « Signaler un problème »,
-  rapports de plantage avec accord, guide du joueur (section 6.13).
+- **v1.0.x (décembre 2026)** — suivi de la bêta : journal local (section 6.13), corrections.
 - **Plus tard** — voir [roadmap.fr.md](roadmap.fr.md) : rejoindre un ami et émulateurs (v1.3),
-  consolidation (v1.4), gestionnaire de launchers (v1.5), moteur d'acquisition (v1.6), Linux et
+  consolidation, FPS et HUD, statut Discord, rapports de plantage avec accord, guide du joueur (v1.4), gestionnaire de launchers (v1.5), moteur d'acquisition (v1.6), Linux et
   macOS (v2.0), écosystème communautaire, application mobile et sauvegardes cloud (v2.x).
 
 ### Jamais (des choix, pas des oublis)
@@ -142,7 +140,7 @@ La colonne Version dit quand une exigence arrive.
 | F-LA-06 | Fermer proprement le launcher après la partie, après la synchro cloud ; jamais pendant un jeu, jamais un launcher ouvert par le joueur | v1 |
 | F-LA-07 | Badge « MISE À JOUR » pour les boutiques qui l'indiquent ; Jouer devient « Mettre à jour » et ouvre la boutique sur la bonne page | v1 |
 | F-LA-08 | Page Plateformes : par boutique, jeux installés, dossier, inclure ou non, « Analyser à nouveau » | v1 |
-| F-LA-09 | Liaison facultative des comptes (Steam, Battle.net, Epic) ou pseudo saisi à la main, pour le jeu en ligne | v1.1 |
+| F-LA-09 | Liaison facultative des comptes (Steam seul d'abord, puis Battle.net, Epic) ou pseudo saisi à la main, pour le jeu en ligne | plus tard (v1.4) |
 
 ### 6.5 Session de jeu
 | ID | Exigence | Version |
@@ -151,7 +149,7 @@ La colonne Version dit quand une exigence arrive.
 | F-SE-02 | Veille pendant le jeu (ou fermeture, au choix) : rendu coupé, mémoire rendue à Windows | v1 |
 | F-SE-03 | Temps de jeu et sessions enregistrés automatiquement | v1 |
 | F-SE-04 | Récap de fin : durée, série de la semaine, FPS, XP, badge gagné, sauvegarde copiée, launcher fermé et mémoire libérée, « Où en es-tu ? » | v1 |
-| F-SE-05 | FPS mesurés sans injection (PresentMon) ; HUD par-dessus le jeu, position réglable, Maj+F1 | v1 |
+| F-SE-05 | FPS mesurés sans injection (PresentMon) ; HUD par-dessus le jeu, position réglable, Maj+F1 | plus tard (v1.4) |
 | F-SE-06 | Jeux lancés sans Hurbex : leur temps compte aussi, dès que leur fenêtre passe au premier plan (Windows prévient Hurbex : aucune injection, aucune surveillance en boucle) ; Hurbex ne se met pas en veille et ne ferme aucun launcher pour eux. Désactivable | v1.1 |
 
 ### 6.6 Fiche d'un jeu
@@ -183,7 +181,7 @@ La colonne Version dit quand une exigence arrive.
 | F-AM-14 | Colonne d'amis de l'accueil : ceux qui jouent d'abord, avec la jaquette de leur jeu ; un clic ouvre l'ami, « + » en ajoute un | v1.1 |
 | F-AM-02 | Ajouter un ami par pseudo ; accepter ou refuser une demande | v1.1 |
 | F-AM-03 | Amis des boutiques, seulement par des voies officielles, après une connexion sur la page de la boutique, jamais un mot de passe. **Steam** : « Se connecter via Steam » puis l'API Web de Steam depuis la fonction serveur (la liste d'amis Steam doit être publique). **Epic** : seulement les amis qui ont aussi accepté Hurbex (règle d'Epic). GOG, Ubisoft, EA, Xbox, Battle.net, Riot : aucune voie officielle trouvée, pas proposé. « Ajouter » s'ils utilisent Hurbex, sinon « Inviter sur Hurbex ». Le formulaire de connexion nomme, dans son introduction, les boutiques qui marchent, et aucune autre | plus tard (v1.4) |
-| F-AM-04 | Panneau d'ami, onglet Profil : pseudos de boutique, jeux installés en commun avec Inviter, prévoir une partie (rappel 15 min avant pour les deux), temps comparé (Rejoindre en v1.3) | v1.1 |
+| F-AM-04 | Panneau d'ami, onglet Profil : pseudos de boutique, jeux installés en commun avec Inviter, prévoir une partie (rappel 15 min avant pour les deux) (Rejoindre en v1.3, temps comparé en v1.4) | v1.1 |
 | F-AM-05 | Panneau d'ami, onglet Messages : chat et invitations (Lancer le jeu, Plus tard) ; le chat ne s'ouvre que sur demande. Une invitation peut porter sur n'importe quel jeu multijoueur du joueur, que son ami l'ait ou non : l'ami qui ne l'a pas est prévenu, et n'a pas de bouton « Rejoindre ». Seul le nom du jeu de cette invitation est envoyé, que la bibliothèque soit publique ou non. Quand l'ami dit oui, le joueur reçoit une notification, et Hurbex leur dit de se retrouver par la liste d'amis du jeu | v1.1 |
 | F-AM-06 | Rejoindre un ami en jeu, autant que le jeu et sa boutique le permettent (section 6.8.1) | v1.3 |
 | F-AM-07 | Chaque jeu sait comment il se joue : solo seulement, multijoueur (en ligne, local) et/ou coopération, d'après les catégories de la boutique Steam et les modes de jeu d'IGDB ; affiché sur la fiche du jeu | v1.1 (solo ou non) ; le détail et la fiche du jeu en v1.3 |
@@ -193,7 +191,7 @@ La colonne Version dit quand une exigence arrive.
 | F-AM-11 | « Montrer à mes amis à quoi je joue » (Paramètres, activé par défaut, demandé à la première connexion) : désactivé, les amis me voient en ligne sans jeu, et aucun jeu n'est envoyé au serveur | v1.1 |
 | F-AM-12 | Cacher un jeu à mes amis seulement (« Cacher à mes amis » du clic droit, ou Propriétés de la fiche) : je le garde dans ma bibliothèque ; quand j'y joue, les amis me voient en ligne sans jeu, et il n'est pas dans la bibliothèque que je leur montre. Son nom n'est jamais envoyé au serveur des amis (filtré sur le PC, pas seulement caché à l'écran) ; caché en pleine partie, il quitte aussitôt leur écran. Paramètres > Compte liste ces jeux et permet de les remontrer. « Masquer le jeu » (F-BI-14) le retire aussi des écrans du joueur | v1.1 |
 | F-AM-13 | Groupes d'amis (20 personnes au plus), pour discuter ou pour jouer : chat commun, invitation de tout le groupe à un jeu multijoueur, parties prévues ; chaque membre peut partir ; on trouve ses amis en tapant une partie de leur nom | v1.1 |
-| F-AM-15 | L'activité des amis dit seulement ce que Hurbex peut savoir sans regarder dans les jeux : premier lancement avec Hurbex, temps joué, plus longue partie, nombre rond d'heures, badge, et « terminé » quand le joueur l'a dit. Le Profil montre au joueur les mêmes lignes | v1.1 |
+| F-AM-15 | L'activité des amis dit seulement ce que Hurbex peut savoir sans regarder dans les jeux : premier lancement avec Hurbex, temps joué, plus longue partie, nombre rond d'heures, badge, et « terminé » quand le joueur l'a dit. Le Profil montre au joueur les mêmes lignes | plus tard (v1.4) |
 | F-AM-16 | Avec beaucoup d'amis (essayé avec 1 000) : la colonne de l'accueil en montre autant que la hauteur le permet, puis « +92 » ; la page Amis montre 6 amis en jeu et 24 amis, puis « Voir plus » | v1.1 |
 | F-AM-17 | « Inviter un ami sur Hurbex » : le joueur copie son propre lien (`https://hurbex.games/invitation#<code>`) et l'envoie lui-même, où il veut ; Hurbex ne contacte personne. La page explique comment installer Hurbex et lui passe le code (`hurbex://invite/<code>`) ; le lien peut aussi être collé dans « Ajouter un ami ». Celui qui l'ouvre, une fois connecté, trouve le joueur dans ses demandes d'ami : s'il accepte, ils sont amis aussitôt et le joueur reçoit une notification ; avant cela, personne n'apprend rien. Le lien ne montre aucun nom sur le site, marche 30 jours après la dernière copie, et s'arrête quand le joueur le désactive ou met fin à une amitié | v1.1 |
 | F-AM-18 | Voir la bibliothèque d'un ami : onglet « Bibliothèque » dans son panneau, les jeux en commun d'abord (un clic invite), puis ses autres jeux, avec une recherche. Dans Paramètres > Compte, le joueur choisit privé ou public pour deux choses séparées : « Ma bibliothèque » (le nom des jeux installés, jamais les jeux masqués) et « Mes infos » (niveau, temps de jeu total, nombre de badges, montrés dans l'onglet Profil). Public = ses amis Hurbex seulement, ni les membres d'un groupe ni les joueurs avec une demande en cours. Les deux sont privés au départ ; de retour en privé, ce qui avait été envoyé est effacé du serveur | v1.1 |
@@ -220,11 +218,11 @@ jamais une promesse que le jeu ne peut pas tenir.
 | ID | Exigence | Version |
 |---|---|---|
 | F-NO-01 | Panneau de notifications filtrable (Tout, Invitations, Amis, Système), « Tout marquer comme lu », actions directes | v1 (sociales en v1.1) |
-| F-NO-02 | La croix réduit Hurbex dans la barre des tâches (réglable : Réduire ou Quitter), avec une notification la première fois | v1 |
-| F-NO-03 | Icône : clic pour ouvrir ; clic droit pour profil, 3 derniers jeux, « launchers ouverts pour rien » si besoin, Amis, Notifications, Hors ligne, Paramètres, Quitter | v1 |
+| F-NO-02 | La croix réduit Hurbex dans la barre des tâches (réglable : Réduire ou Quitter), avec une notification la première fois | v1.1 |
+| F-NO-03 | Icône : clic pour ouvrir ; clic droit pour profil, 3 derniers jeux, « launchers ouverts pour rien » si besoin, Amis, Notifications, Hors ligne, Paramètres, Quitter | v1.1 |
 | F-NO-04 | Notifications Windows quand Hurbex est réduit : demandes d'ami, messages, invitations, parties prévues (15 min avant), promos. Elles montrent qui, jamais le texte d'un message ; aucune pendant une partie ; désactivables | v1.1 |
 | F-NO-05 | Une seule instance (relancé, Hurbex remet devant la fenêtre ouverte) ; liens hurbex:// pour ouvrir une invitation (v1.1) et pour lancer un jeu ; raccourcis bureau | v1 |
-| F-NO-06 | Statut Discord « Joue à X · via Hurbex », désactivable | v1 |
+| F-NO-06 | Statut Discord « Joue à X · via Hurbex », désactivable | plus tard (v1.4) |
 
 ### 6.10 Wishlist (v1.2)
 | ID | Exigence | Version |
@@ -262,9 +260,9 @@ des sauvegardes cloud (F-SC-01 à 05) et de l'application mobile (F-MO-01 à 07)
 | ID | Exigence | Version |
 |---|---|---|
 | F-RA-01 | Journal technique local (`%LOCALAPPDATA%\Hurbex\hurbex.log`, deux fichiers de 256 Ko au plus, sans nom de jeu, d'ami, de chemin ni d'e-mail), ouvert depuis Paramètres > Bibliothèque | v1.1 |
-| F-RA-02 | « Signaler un problème » (Paramètres et menu de la barre des tâches) : ouvre une issue GitHub pré-remplie (version, Windows, GPU, fin du journal) que le joueur relit avant d'envoyer | v1.0.x |
-| F-RA-03 | Rapport de plantage (minidump + journal) préparé au démarrage suivant, envoyé **seulement si le joueur accepte** (NF-VP-02) | v1.0.x |
-| F-RA-04 | Guide du joueur : premiers pas, FAQ (jeu non trouvé, launcher resté ouvert, antivirus), sur le site et dans le dépôt | v1.0.x |
+| F-RA-02 | « Signaler un problème » (Paramètres et menu de la barre des tâches) : ouvre une issue GitHub pré-remplie (version, Windows, GPU, fin du journal) que le joueur relit avant d'envoyer | v1.1 |
+| F-RA-03 | Rapport de plantage (minidump + journal) préparé au démarrage suivant, envoyé **seulement si le joueur accepte** (NF-VP-02) | plus tard (v1.4) |
+| F-RA-04 | Guide du joueur : premiers pas, FAQ (jeu non trouvé, launcher resté ouvert, antivirus), sur le site et dans le dépôt | plus tard (v1.4) |
 
 ## 7. Exigences non fonctionnelles
 

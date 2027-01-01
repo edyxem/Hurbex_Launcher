@@ -47,10 +47,9 @@ Done in the code (version 1.0.0, CI green, signed installer); the tag `v1.0.0` a
 remain, on the same day.
 
 The library of installed games from 10 stores and local folders, direct launch, launchers closed
-automatically, update badge, game page and properties, sessions and recap, FPS and HUD, save
-copies, search, collections, statistics, local profile with badges and share card, data export,
-tray icon and notifications, Discord status, settings (including the interface size), English and
-French, game descriptions translated automatically between English and French (MyMemory, kept
+automatically, update badge, game page and properties, sessions and recap, save copies, search,
+collections, statistics, local profile with badges and share card, data export, notifications,
+settings (including the interface size), English and French, game descriptions translated automatically between English and French (MyMemory, kept
 for everyone and on the PC), sounds, Windows installer, Hurbex updates.
 
 **Exit criterion**: a player installs Hurbex, their games appear and launch without technical
@@ -59,8 +58,8 @@ help — the acceptance scenarios of [product.md](product.md#8-acceptance-v1), o
 ## v1.0.x — Beta follow-up (December 2026)
 
 Small fix releases (1.0.1, 1.0.2…), delivered by the built-in update. Requirements F-RA-01 to 04
-are in [product.md](product.md#613-reports-and-help): local log, "Report a problem", crash report
-sent only with the player's consent, player guide.
+are in [product.md](product.md#613-reports-and-help). The local log is done; "Report a problem" comes
+in v1.1, the crash report (sent only with the player's consent) and the player guide in v1.4.
 
 Every week the beta feedback is sorted: blocking → 1.0.x, the rest → v1.4. Targeted tests: paths
 with accents, spaces, non-Latin characters, network drives.
@@ -96,7 +95,7 @@ with accents, spaces, non-Latin characters, network drives.
 
 Login with Discord or with an e-mail and a password, online profile with an optional
 photo, friends, remove or block a player, "Playing" presence, chat, invitations, planned games, a friend's library when they make it public (F-AM-18),
-linked store accounts, Shelf view (switched off for now), public profile link, account
+Shelf view (switched off for now), public profile link, account
 deletion. Everything local keeps working if the server is down. A privacy policy is published
 first.
 
@@ -108,23 +107,34 @@ the sessions stay on the PC, with no sync (F-PL-08). Requirements: [product.md](
 only (F-AM-11, F-AM-12). A hidden game is filtered on the PC before anything is sent: the server
 never knows it, friends just see "online".
 
-**Steps (one per session)**: 1. e-mail login · 2. Discord login · 3. profile and username ·
-4. friend requests, invitation link, remove, block · 5. "Playing" presence, with the games hidden from friends ·
-6. Friends hub and friends column ·
-7. chat · 8. invitations · 9. planned games · 10. Shelf view ·
-11. public link · 12. account deletion ·
-13. the real server, with a live connection · 14. acceptance. (The
-"what's new" window and the Install button in Settings > About, planned here at first, came in
-1.0.3.)
+**Done, on the PC only (nothing is online yet)**: login by e-mail and with Discord, profile and photo,
+friend requests, invitation link, remove and block, presence with the games hidden from friends, Friends
+page and column on Home, chat, groups, invitations, planned games, public player page, account deletion;
+on the server side (`server/`), the live connection, presence, messages and groups.
+
+**Left to do, in this order (one step at a time)**:
+
+1. **Safe messages and invitations**: delete one's own message; a message written offline is never lost,
+   a new message is always signalled; "Later" is no longer a refusal, an invitation expires; a player
+   does not end up in a group with somebody they blocked; a maximum size for everything an account can
+   write.
+2. **Server: friends and profiles**, and fewer questions to the server while the live connection works.
+3. **Reliable game tracking**: the PC's sleep no longer counts as playtime, a game started by a small
+   program is followed properly, a newly installed game appears without restarting Hurbex, a database
+   error no longer closes Hurbex, an update never comes during a game.
+4. **Window and Home**: the close button minimizes Hurbex to the tray (F-NO-02, F-NO-03), Home offers
+   first to resume the last game, no empty or misleading block (friends' activity, compared playtime,
+   "Join").
+5. **Texts and help**: "Report a problem" (F-RA-02), an accurate privacy policy, a website that promises
+   only what exists.
+6. **Going online** for the server and the database, then acceptance with two real accounts.
+7. **Release of 1.1**.
 
 **Live connection (before 1.1 is released)**: the trials between players use a small server on the
 developer's PC, and Hurbex asks it for news every few seconds. The real server keeps a WebSocket
 open instead: messages, presence and invitations arrive at once, with less traffic. Asking every few
 seconds stays as the fallback when the connection drops. The idle budget holds (0 % CPU, no frame
 drawn), and the security rules of the tables apply to what the connection sends too.
-
-*Done on 2026-12-31, on the PC only*: the base of the server (`server/`), sign-in, live connection,
-presence, messages and groups. Next: friends and profiles, then putting it online.
 
 **Exit criterion**: two players create an account, add each other, see each other play, invite
 each other and see what the other shares; everything local works with the server down.
@@ -198,6 +208,9 @@ Nothing is invented just to fill the number. Leads, sorted at the start of the m
 - **Friends of Steam and Epic** (F-AM-03, moved from v1.1): sign in on the store's own page, then
   find the friends who already use Hurbex; the others get the invitation link, sent by the player.
   Steam first (its friends list must be public), then Epic (only friends who also accepted Hurbex).
+- **Moved from earlier versions**: FPS and the display over the game (F-SE-05), Discord status
+  (F-NO-06), crash report and player guide (F-RA-03, F-RA-04), linked store accounts, Steam alone first
+  (F-LA-09), friends' activity and compared playtime (F-AM-15, F-AM-04).
 - **Social**: custom statuses, activity history shared according to permissions, richer
   profiles.
 - **Stronger e-mail login**: two-factor authentication, a check against leaked passwords.
@@ -483,8 +496,8 @@ the index (game, date, size, hash); behind a port, so it can move to Cloudflare 
 | Version | To tick before release |
 |---|---|
 | v1.0 | Installation and launch · reliable detection · stable library · budgets on 3 modest PCs |
-| v1.0.x | Bug reports working · player guide · no blocking bug |
-| v1.1 | Secure authentication · sessions · friend requests · privacy · account deletion · everything local works with the server down |
+| v1.0.x | No blocking bug |
+| v1.1 | Secure authentication · sessions · friend requests · privacy · account deletion · messages limited and deletable · trial with two real accounts · everything local works with the server down |
 | v1.2 | Only legal deals, GG.deals credited · alerts tested · wishlist hidden from friends when the player chooses |
 | v1.3 | Join tested on Steam · two emulators tested · no ROM provided |
 | v1.4 | Beta feedback handled · regressions fixed · performance checked · new features documented |
