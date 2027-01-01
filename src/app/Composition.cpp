@@ -37,13 +37,14 @@ App::App(UiDispatcher& d, LibraryMode mode) : dispatcher(d) {
         if (e.processId == 0) {
             // Started by its platform: find the game's process in its install folder.
             const auto game = library->find(e.game);
-            if (!game || !tracker.track(*game, e.at)) {
+            // Started without Hurbex, or before it was opened again: it runs already, its start is known.
+            if (!game || !(e.outside ? tracker.follow(*game, Clock::now()) : tracker.track(*game, e.at))) {
                 return; // no install folder (demo games): nothing to follow
             }
-            if (openSessions) {
+            if (e.outside && openSessions) {
                 openSessions->add(e.game, e.at);
             }
-            wakeTracker();
+            wakeTracker(); // the others are written down once their process is found (handle(), Started)
             return;
         }
         const bool watching = watcher.watch(e.processId, [this, id = e.game] {
@@ -250,8 +251,9 @@ void App::handle(const GameProcessTracker::Update& u) {
     case Kind::Started:
         dispatcher.post([this, id = u.game, at = u.at] {
             launch->setActualStart(id, at);
-            if (openSessions) {
-                openSessions->setActualStart(id, at);
+            if (openSessions && launch->isRunning(id)) {
+                openSessions->add(id, at);
+                wakeTracker(); // from now on it writes "still there" every minute
             }
         });
         watchTracked(u.game, u.pid);
@@ -259,12 +261,7 @@ void App::handle(const GameProcessTracker::Update& u) {
     case Kind::Relaunched: watchTracked(u.game, u.pid); break;
     case Kind::Ended: dispatcher.post([this, id = u.game, at = u.at] { launch->onGameExited(id, at); }); break;
     case Kind::GaveUp:
-        dispatcher.post([this, id = u.game] {
-            launch->abandon(id);
-            if (openSessions) {
-                openSessions->forget(id);
-            }
-        });
+        dispatcher.post([this, id = u.game] { launch->abandon(id); });
         break;
     }
 }

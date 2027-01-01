@@ -3,6 +3,7 @@
 #include "hurbex/core/Events.h"
 
 #include <algorithm>
+#include <exception>
 #include <sstream>
 #include <string>
 #include <utility>
@@ -47,8 +48,13 @@ void OpenSessions::writeLocked() {
     for (const auto& s : open_) {
         text += std::to_string(toMs(s.start)) + ' ' + std::to_string(toMs(s.lastSeen)) + ' ' + s.game + '\n';
     }
-    storage_.setSetting(std::string(kSettingKey), text);
     written_ = now_();
+    try {
+        storage_.setSetting(std::string(kSettingKey), text);
+        unsaved_ = false;
+    } catch (const std::exception&) {
+        unsaved_ = true; // disk full, file held by another program: the game goes on, tick() tries again
+    }
 }
 
 void OpenSessions::add(const GameId& id, Clock::time_point start) {
@@ -56,16 +62,6 @@ void OpenSessions::add(const GameId& id, Clock::time_point start) {
     std::erase_if(open_, [&](const OpenSession& s) { return s.game == id; });
     open_.push_back({id, start, now_()});
     writeLocked();
-}
-
-void OpenSessions::setActualStart(const GameId& id, Clock::time_point start) {
-    std::scoped_lock lock(mutex_);
-    const auto it = std::ranges::find(open_, id, &OpenSession::game);
-    if (it != open_.end()) {
-        it->start = start;
-        it->lastSeen = now_();
-        writeLocked();
-    }
 }
 
 void OpenSessions::forget(const GameId& id) {
@@ -79,7 +75,7 @@ void OpenSessions::tick() {
     std::scoped_lock lock(mutex_);
     const auto now = now_();
     // A clock put back by the player counts as due too: the record follows the clock of the PC.
-    if (open_.empty() || (now >= written_ && now - written_ < kEvery)) {
+    if ((open_.empty() && !unsaved_) || (now >= written_ && now - written_ < kEvery)) {
         return;
     }
     for (auto& s : open_) {
@@ -90,7 +86,7 @@ void OpenSessions::tick() {
 
 void OpenSessions::saveNow() {
     std::scoped_lock lock(mutex_);
-    if (open_.empty()) {
+    if (open_.empty() && !unsaved_) {
         return;
     }
     for (auto& s : open_) {
@@ -101,7 +97,7 @@ void OpenSessions::saveNow() {
 
 bool OpenSessions::any() const {
     std::scoped_lock lock(mutex_);
-    return !open_.empty();
+    return !open_.empty() || unsaved_;
 }
 
 std::vector<OpenSession> OpenSessions::leftOpen() const {

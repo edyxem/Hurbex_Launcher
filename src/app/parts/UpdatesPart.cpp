@@ -108,7 +108,7 @@ void UpdatesPart::showWhatsNew(const std::string& language) {
         storage.setSetting(lastSeenKey, toString(updates_.current()));
         offerAccount = offersAccount(knownPlayer);
     }
-    const auto notes = newVersion ? notesOf(shippedChangelog(shell_.exeDir, language), updates_.current())
+    const auto notes = newVersion ? newsOf(shippedChangelog(shell_.exeDir, language), updates_.current())
                                   : std::vector<NoteLine>{};
     if (offerAccount) {
         whatsNew_.setAccountOffer(accountOfferActions());

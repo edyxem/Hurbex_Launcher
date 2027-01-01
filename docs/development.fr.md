@@ -134,8 +134,8 @@ Les versions sont publiées par GitHub Actions (`.github/workflows/release.yml`)
 2. Change la version dans `CMakeLists.txt` : `project(Hurbex VERSION 1.0.0 ...)`.
 3. Dans `CHANGELOG.md` et `CHANGELOG.fr.md`, renomme le titre « Unreleased » / « Pas encore
    publié » en `## 1.0.0 — 2026-12-05`. Le texte sous ce titre dans `CHANGELOG.md` devient les notes
-   de la version, et les deux fichiers sont montrés dans Hurbex après la mise à jour (fenêtre des
-   nouveautés) : écris-les pour les joueurs. Un test échoue si une version n'a pas de notes, ou pas
+   de la version. Après la mise à jour, Hurbex montre les nouveautés, sans la partie « Corrigé » :
+   une version qui ne fait que corriger n'ouvre pas la fenêtre. Écris pour les joueurs. Un test échoue si une version n'a pas de notes, ou pas
    le même nombre dans les deux langues.
 4. Commite, puis pousse une étiquette (tag) avec la même version :
 

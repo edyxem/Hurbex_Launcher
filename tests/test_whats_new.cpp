@@ -73,6 +73,15 @@ TEST_CASE("What's new: the notes of this version alone, in plain text") {
     CHECK(notesOf("", {1, 0, 3}).empty());
 }
 
+TEST_CASE("What's new: the window shows what is new, never the corrections") {
+    CHECK(newsOf(kLog, {1, 0, 3}) == std::vector<NoteLine>{{Kind::Section, "Added"},
+                                                           {Kind::Item, "A window with code, bold text and a link."},
+                                                           {Kind::Item, "Second."}});
+    CHECK(newsOf(kLog, {1, 0, 2}).empty()); // only corrections: no window
+    CHECK(newsOf("## 2.0.0\n### Corrigé\n- Un bug.\n### Modifié\n- Une page.\n", {2, 0, 0}) ==
+          std::vector<NoteLine>{{Kind::Section, "Modifié"}, {Kind::Item, "Une page."}});
+}
+
 TEST_CASE("What's new: both changelogs describe this version") {
     const auto current = parseVersion(HURBEX_VERSION);
     REQUIRE(current);

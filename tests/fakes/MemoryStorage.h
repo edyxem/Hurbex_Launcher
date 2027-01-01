@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <map>
+#include <stdexcept>
 
 namespace hurbex::test {
 
@@ -44,7 +45,13 @@ public:
         const auto it = settings.find(key);
         return it == settings.end() ? std::nullopt : std::optional<std::string>(it->second);
     }
-    void setSetting(const std::string& key, const std::string& value) override { settings[key] = value; }
+    bool refuses = false; // disk full, or the file held by another program
+    void setSetting(const std::string& key, const std::string& value) override {
+        if (refuses) {
+            throw std::runtime_error("SQLite : database or disk is full");
+        }
+        settings[key] = value;
+    }
 
     std::map<GameId, std::string> notes;
     std::vector<Collection> lists;

@@ -7,6 +7,7 @@
 //   - the game ends      -> the line goes away (SessionService has recorded the session);
 //   - Hurbex starts again-> leftOpen() gives the lines that stayed. src/app either follows the
 //     game again (it still runs) or calls recover(): a session that ends when last seen.
+// A database error never goes out of here: it is tried again a minute later.
 // Thread-safe: the app calls it from the UI thread and from the tracker thread.
 
 #include "hurbex/core/EventBus.h"
@@ -36,15 +37,15 @@ public:
     OpenSessions(const OpenSessions&) = delete;
     OpenSessions& operator=(const OpenSessions&) = delete;
 
-    // Only for a game whose end Hurbex will see: without an end, the time would grow for nothing.
+    // Only for a game that really runs (not one its store is still updating) and whose end Hurbex
+    // will see: otherwise time would be counted for nothing.
     void add(const GameId& id, Clock::time_point start);
-    void setActualStart(const GameId& id, Clock::time_point start);
-    void forget(const GameId& id); // the launch was given up: nothing was played
+    void forget(const GameId& id);
 
     // "Still there": call it as often as you like, it writes at most once a minute.
     void tick();
     void saveNow(); // Hurbex closes while a game runs
-    [[nodiscard]] bool any() const;
+    [[nodiscard]] bool any() const; // something for tick() to write
 
     // What the last run of Hurbex left open. Ask it once, before any game starts.
     [[nodiscard]] std::vector<OpenSession> leftOpen() const;
@@ -65,6 +66,7 @@ private:
     mutable std::mutex mutex_;
     std::vector<OpenSession> open_;
     Clock::time_point written_{};
+    bool unsaved_ = false; // the last writing failed
 };
 
 } // namespace hurbex

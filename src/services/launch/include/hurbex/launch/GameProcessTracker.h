@@ -55,6 +55,11 @@ public:
     // followed (no install folder known, e.g. the demo games).
     bool track(const Game& game, Clock::time_point launchedAt);
 
+    // Follows a game that is ALREADY running, seen at `seenAt`, and whose start is known: no
+    // Started and no GaveUp. Its process is found again -> Relaunched; gone meanwhile -> Ended at
+    // `seenAt`. Returns false like track().
+    bool follow(const Game& game, Clock::time_point seenAt);
+
     // The watched process `pid` of this game has ended at `at`.
     void processExited(const GameId& id, std::uint32_t pid, Clock::time_point at);
 

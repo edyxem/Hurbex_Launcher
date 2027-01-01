@@ -37,4 +37,8 @@ inline constexpr std::string_view kLastSeenSettingKey = "update.last_seen";
 // The notes of this version alone, in the changelog's order; empty when it has none.
 [[nodiscard]] std::vector<NoteLine> notesOf(std::string_view changelog, const Version& version);
 
+// What the window shows: the notes without the corrections ("Fixed", "Corrigé"), which stay in the
+// changelog. Empty for a version that only corrects: no window.
+[[nodiscard]] std::vector<NoteLine> newsOf(std::string_view changelog, const Version& version);
+
 } // namespace hurbex

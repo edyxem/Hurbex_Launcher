@@ -12,6 +12,8 @@ constexpr float kMinHeightDp = 700.0F;
 constexpr float kDesignWidthDp = 1280.0F;
 constexpr float kDesignHeightDp = 800.0F;
 constexpr float kAutoMax = 1.25F;
+// No screen is that small: the window is minimised (Windows then gives it a size of 0 x 0).
+constexpr float kMinimised = 0.2F;
 
 } // namespace
 
@@ -54,6 +56,9 @@ float interfaceScale(InterfaceSize size, float windowWidthDp, float windowHeight
     // Bigger, the screens would no longer fit in the window; on a small screen with a big Windows
     // scale, even 100 % would not: everything is then drawn smaller rather than cut.
     const float fits = std::min(windowWidthDp / kMinWidthDp, windowHeightDp / kMinHeightDp);
+    if (fits < kMinimised) {
+        return 1.0F; // nobody sees it: no need to lay everything out again at a size of almost zero
+    }
     return std::min(std::max(1.0F, wanted), fits);
 }
 

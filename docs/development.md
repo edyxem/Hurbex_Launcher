@@ -128,8 +128,8 @@ Versions are published by GitHub Actions (`.github/workflows/release.yml`), neve
 2. Change the version in `CMakeLists.txt`: `project(Hurbex VERSION 1.0.0 ...)`.
 3. In `CHANGELOG.md` and `CHANGELOG.fr.md`, rename the "Unreleased" heading to
    `## 1.0.0 — 2026-12-05`. The text under this heading in `CHANGELOG.md` becomes the notes of the
-   release, and both files are shown in Hurbex after the update ("What's new"): write them for
-   players. A test fails when a version has no notes, or not as many in both languages.
+   release. After the update, Hurbex shows what is new ("What's new"), without the "Fixed" section:
+   a version that only corrects shows no window. Write for players. A test fails when a version has no notes, or not as many in both languages.
 4. Commit, then push a tag with the same version:
 
 ```powershell

@@ -89,6 +89,15 @@ bool GameProcessTracker::track(const Game& game, Clock::time_point launchedAt) {
     return true;
 }
 
+bool GameProcessTracker::follow(const Game& game, Clock::time_point seenAt) {
+    if (game.installDir.empty()) {
+        return false;
+    }
+    std::scoped_lock lock(mutex_);
+    tracked_[game.id] = Tracked{.game = game, .state = State::Relaunching, .lastExit = seenAt};
+    return true;
+}
+
 void GameProcessTracker::processExited(const GameId& id, std::uint32_t pid, Clock::time_point at) {
     std::scoped_lock lock(mutex_);
     const auto it = tracked_.find(id);

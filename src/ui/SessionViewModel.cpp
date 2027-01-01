@@ -1,6 +1,7 @@
 #include "hurbex/ui/SessionViewModel.h"
 
 #include "hurbex/ui/GameColor.h"
+#include "hurbex/ui/GameName.h"
 #include "hurbex/ui/Trouble.h"
 
 #include <RmlUi/Core/Context.h>
@@ -84,8 +85,7 @@ void SessionViewModel::close() {
 
 void SessionViewModel::gameStarted(const GameId& id, Clock::time_point at) {
     gameId_ = id;
-    const auto game = library_.find(id);
-    name_ = game ? game->name : id;
+    name_ = gameName(library_, tr_, id);
     // The colour of the cover when it has one (red cover, red background), else the game's own.
     const auto c = colorsFor(id, tintLookup_ ? tintLookup_(id) : std::nullopt);
     const std::string coverFile = coverLookup_ ? coverLookup_(id) : std::string();
