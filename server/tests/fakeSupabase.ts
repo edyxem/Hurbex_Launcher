@@ -8,8 +8,9 @@ export type Asked = { path: string; apikey: string; authorization: string; body:
 export async function startFakeSupabase() {
     const players = new Map([['token-aya', 'aya'], ['token-bob', 'bob'], ['token-eve', 'eve']]);
     const friends: Record<string, string[]> = { aya: ['bob'], bob: ['aya'], eve: [] };
+    const groups: Record<string, string[]> = { trio: ['aya', 'bob', 'eve'] };
     const asked: Asked[] = [];
-    const fake = { asked, friends, answer: 200, url: '', stop: () => server.close() };
+    const fake = { asked, friends, groups, answer: 200, url: '', stop: () => server.close() };
     const server = http.createServer(async (req, res) => {
         let text = '';
         for await (const part of req) text += part;
@@ -20,10 +21,18 @@ export async function startFakeSupabase() {
         const player = players.get(authorization.replace('Bearer ', ''));
         if (path === '/auth/v1/user') return player ? say(200, { id: player }) : say(401, { msg: 'secret detail' });
         if (fake.answer !== 200) return say(fake.answer, { message: 'secret detail' });
-        if (path.endsWith('/set_playing')) return player ? say(204) : say(401);
+        const called = path.split('/').at(-1) ?? '';
+        if (called === 'create_group') return player ? say(200, 'trio') : say(401);
+        if (called === 'leave_group' && player) groups[body.the_group] = (groups[body.the_group] ?? []).filter(p => p !== player);
+        if (/^(set_playing|send_|answer_|plan_|invite_group|add_to_group|leave_group)/.test(called)) return player ? say(204) : say(401);
         if (apikey !== SERVER_KEY) return say(403);
         if (path.endsWith('/live_seen')) return say(200, [...new Set(body.players.flatMap((p: string) => friends[p] ?? []))]);
         if (path.endsWith('/live_friends')) return say(200, friends[body.player] ?? []);
+        const others = (group: string) => (groups[group]?.includes(body.player) ? groups[group].filter(p => p !== body.player) : []);
+        if (called === 'live_friend') return say(200, (friends[body.player] ?? []).filter(p => p === body.other));
+        if (called === 'live_invite') return say(200, body.player === 'bob' ? ['aya'] : []);
+        if (called === 'live_group') return say(200, others(body.the_group));
+        if (called === 'live_group_invite') return say(200, others('trio'));
         return path.endsWith('/live_still_here') ? say(204) : say(404);
     });
     await new Promise<void>(ready => server.listen(0, '127.0.0.1', ready));

@@ -100,7 +100,7 @@ ciblés : chemins avec accents, espaces, caractères non latins, disques réseau
 
 Connexion avec Discord ou avec un e-mail et un mot de passe, profil en ligne avec une photo
 facultative, amis, retirer ou bloquer un joueur, présence « Joue à », chat, invitations, parties
-prévues, bibliothèque d'un ami quand il la rend publique (F-AM-18), comptes de boutique liés, vue Étagère, lien de
+prévues, bibliothèque d'un ami quand il la rend publique (F-AM-18), comptes de boutique liés, vue Étagère (désactivée pour l'instant), lien de
 profil public, suppression du compte. Tout le local continue de marcher si le serveur est coupé.
 Une politique de confidentialité est publiée avant.
 
@@ -129,8 +129,8 @@ connexion tombe. Le budget au repos tient (0 % de processeur, aucune image dessi
 de sécurité des tables valent aussi pour ce que la connexion envoie.
 
 *Fait le 2026-12-31, sur le PC seulement* : la base du serveur (`server/`), la connexion d'un joueur,
-la connexion en direct et la présence. Ensuite : messages et groupes, amis et profils, puis la mise en
-ligne.
+la connexion en direct, la présence, les messages et les groupes. Ensuite : amis et profils, puis la mise
+en ligne.
 
 **Critère de sortie** : deux joueurs créent un compte, s'ajoutent, se voient jouer, s'invitent et
 consultent ce que l'autre partage ; tout le local marche serveur coupé.

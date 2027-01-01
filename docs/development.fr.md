@@ -237,7 +237,7 @@ build\debug\src\app\hurbex.exe --demo --try-online=http://127.0.0.1:54400 --try-
 build\debug\src\app\hurbex.exe --demo --try-online=http://127.0.0.1:54400 --try-folder=bob
 ```
 
-Avec la connexion en direct aussi (un ami qui arrive, joue ou part est vu tout de suite), lance le
+Avec la connexion en direct aussi (un ami qui arrive, joue, part ou écrit est vu tout de suite), lance le
 serveur de Hurbex dans une autre console (`cd server`, `npm install` une fois, `npm run trial`), et
 ajoute `--try-live=http://127.0.0.1:54401` à chaque Hurbex.
 

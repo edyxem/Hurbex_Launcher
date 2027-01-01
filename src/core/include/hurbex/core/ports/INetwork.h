@@ -12,6 +12,7 @@ namespace hurbex {
 struct HttpResponse {
     int status = 0;     // 0 = pas de réseau
     std::string body;
+    bool unsure = false; // status 0, but the request had left: it may have been done all the same
 };
 
 using HttpHeaders = std::vector<std::pair<std::string, std::string>>;

@@ -1,6 +1,6 @@
 // The hub: holds the open connections (WebSocket) of the players who have Hurbex open.
 //
-// What goes through a connection: only {"type":"changed","what":"presence"}, "ask again". Never a
+// What goes through a connection: only {"type":"changed","what":"messages"}, "ask again". Never a
 // name, a game or a message. Hurbex then asks its usual question, and the rules of the database
 // decide what that player may see: the hub cannot leak what it does not have.
 //
@@ -21,7 +21,7 @@ const RETRY_MS = 30_000;         // the database could not be told
 const MOST_PER_PLAYER = 5;       // several PCs, or a connection not known to be dead yet
 export const PLAYER_HEADER = 'x-hurbex-player';
 
-export type News = { type: 'changed'; what: 'presence' };
+export type News = { type: 'changed'; what: 'presence' | 'messages' | 'groups' };
 
 // The one and only hub.
 export function hubOf(env: Env): DurableObjectStub<Hub> {
@@ -51,9 +51,9 @@ export class Hub extends DurableObject<Env> {
         return new Response(null, { status: 101, webSocket: theirs });
     }
 
-    // Something changed for the friends of this player (the presence module calls it).
-    async tellFriendsOf(player: string): Promise<void> {
-        this.#send(await asServer<string[]>(this.env, 'live_friends', { player }), { type: 'changed', what: 'presence' });
+    // Something changed for these players (the modules call it, core/news.ts).
+    warn(players: string[], what: News['what']): void {
+        this.#send(players, { type: 'changed', what });
     }
 
     // Hurbex has nothing to say here: it uses the API.

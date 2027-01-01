@@ -117,9 +117,12 @@ HttpResponse WinHttpNetwork::send(const Request& request) const {
     void* body = request.body.empty() ? WINHTTP_NO_REQUEST_DATA : const_cast<char*>(request.body.data());
     const auto size = static_cast<DWORD>(request.body.size());
     if (WinHttpSendRequest(req.get(), headers.empty() ? WINHTTP_NO_ADDITIONAL_HEADERS : headers.c_str(),
-                           headers.empty() ? 0 : static_cast<DWORD>(-1), body, size, size, 0) == FALSE ||
-        WinHttpReceiveResponse(req.get(), nullptr) == FALSE) {
+                           headers.empty() ? 0 : static_cast<DWORD>(-1), body, size, size, 0) == FALSE) {
         return {};
+    }
+    const HttpResponse lost{.status = 0, .body = {}, .unsure = true};
+    if (WinHttpReceiveResponse(req.get(), nullptr) == FALSE) {
+        return lost;
     }
     DWORD status = 0;
     DWORD statusSize = sizeof(status);
@@ -130,19 +133,19 @@ HttpResponse WinHttpNetwork::send(const Request& request) const {
     for (;;) {
         DWORD available = 0;
         if (WinHttpQueryDataAvailable(req.get(), &available) == FALSE) {
-            return {};
+            return lost;
         }
         if (available == 0) {
             break;
         }
         if (response.body.size() + available > kMaxBody) {
-            return {}; // far too big for what Hurbex asks
+            return lost; // far too big for what Hurbex asks
         }
         const std::size_t old = response.body.size();
         response.body.resize(old + available);
         DWORD read = 0;
         if (WinHttpReadData(req.get(), response.body.data() + old, available, &read) == FALSE) {
-            return {};
+            return lost;
         }
         response.body.resize(old + read);
     }

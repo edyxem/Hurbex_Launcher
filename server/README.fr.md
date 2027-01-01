@@ -4,7 +4,7 @@
 
 Un petit serveur devant Supabase. Il ajoute ce que Supabase seul ne donne pas gratuitement : des
 **modules** à nous, avec une API claire, et une **connexion en direct** (WebSocket). Un ami qui
-arrive, joue ou part est vu tout de suite, et non quelques secondes ou minutes plus tard.
+arrive, joue, part ou écrit est vu tout de suite, et non quelques secondes ou minutes plus tard.
 
 Pas encore en ligne. Sans lui, Hurbex marche comme avant : il demande toutes les quelques secondes.
 
@@ -24,7 +24,7 @@ Rien de tout cela n'est livré avec Hurbex.
 |---|---|
 | `src/index.ts` | Là où arrive une requête ; la liste des modules |
 | `src/modules/` | Un sujet = un module = ses routes sous `/v1/<nom>` |
-| `src/core/` | Ce que les modules partagent : qui est connecté (`auth`), Supabase (`supabase`), limites, petits contenus, erreurs |
+| `src/core/` | Ce que les modules partagent : qui est connecté (`auth`), Supabase (`supabase`), limites, petits contenus, erreurs, ce qu'une requête doit contenir (`check`), qui prévenir (`news`), et les trois réunis en une ligne par route (`action`) |
 | `src/live/Hub.ts` | Tient les connexions ouvertes, dit « il y a du nouveau » aux bons amis |
 | `wrangler.jsonc` | Les réglages de Cloudflare. Rien de secret |
 | `tests/` | Le serveur entier, lancé pour de vrai, avec un faux Supabase |
@@ -34,22 +34,28 @@ Rien de tout cela n'est livré avec Hurbex.
 | `GET /v1/health` | tout le monde | `{"ok":true}` |
 | `GET /v1/live` | un joueur | ouvre la connexion en direct |
 | `PUT /v1/presence` | un joueur | `{"game": "Elden Ring" ou null, "since": millisecondes ou null}` |
+| `POST /v1/messages/…` | un joueur | `send` (écrire), `invite` (à jouer), `answer` (répondre à une invitation), `plan` (prévoir une partie) |
+| `POST /v1/groups/…` | un joueur | `create`, `add`, `leave`, `send`, `invite`, `answer`, `plan` |
+
+Ce que prend chaque route est écrit en haut de son module : les mêmes champs que la fonction de la
+base qu'elle lance.
 
 Une erreur tient en un mot : `{"error":"signed_out"}`, `too_fast`, `bad_request`, `unavailable`…
 
-Prochains modules : messages, groupes, amis, profils, jeux. **Pour en ajouter un** : écris
-`src/modules/<nom>.ts` sur le modèle de `presence.ts`, ajoute-le à la liste de `src/index.ts`, ajoute
+Prochains modules : amis, profils, jeux. **Pour en ajouter un** : écris
+`src/modules/<nom>.ts` sur le modèle de `messages.ts`, ajoute-le à la liste de `src/index.ts`, ajoute
 ses tests. Les autres modules ne changent pas.
 
 ## Sécurité
 
 - **La connexion en direct ne transporte rien de privé** : seulement
-  `{"type":"changed","what":"presence"}`. Hurbex pose alors sa question habituelle, et la Row Level
+  `{"type":"changed","what":"messages"}`. Hurbex pose alors sa question habituelle, et la Row Level
   Security de la base décide.
 - **Chaque requête est contrôlée** : le jeton est lu dans un en-tête (jamais dans l'adresse, qui finit
   dans des journaux) et Supabase dit à qui il est. Ce qu'un joueur écrit l'est avec *ses* droits.
-- **La clé du serveur** (`SUPABASE_SERVER_KEY`) ne sert qu'à trois fonctions qu'aucun joueur ne peut
-  appeler (`supabase/migrations/…_live.sql`). Cloudflare la garde, elle n'est jamais dans ce dossier.
+- **La clé du serveur** (`SUPABASE_SERVER_KEY`) ne sert qu'aux quelques fonctions qu'aucun joueur ne
+  peut appeler (`supabase/migrations/…_live.sql`, `…_live_chat.sql`) : elles disent qui prévenir, jamais
+  ce qui a été écrit. Cloudflare la garde, elle n'est jamais dans ce dossier.
 - **Des limites** : par adresse avant la connexion, par joueur après, 10 connexions ouvertes par
   minute et 5 à la fois par joueur, petits contenus seulement. Les limites exactes restent dans la base.
 - **Les journaux** ne contiennent ni jeton, ni clé, ni ce qu'un joueur a envoyé.
@@ -60,7 +66,7 @@ ses tests. Les autres modules ne changent pas.
 cd server
 npm install
 npm run check     # les types
-npm test          # environ 20 s
+npm test          # environ 25 s
 npm run trial     # devant le Supabase d'essai : voir docs/development.fr.md
 ```
 
@@ -78,4 +84,4 @@ npm run trial     # devant le Supabase d'essai : voir docs/development.fr.md
    gratuite permet 10 ms. Sur un PC, notre code prend environ 0,2 ms, l'outil autour bien plus.
 
 Offre gratuite : 100 000 requêtes par jour. Au-delà, le serveur répond par une erreur jusqu'à minuit
-(UTC), rien n'est facturé, et Hurbex se remet à interroger Supabase toutes les quelques secondes.
+(UTC), rien n'est facturé, et Hurbex fait tout avec Supabase directement, qu'il interroge toutes les quelques secondes.

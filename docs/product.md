@@ -65,7 +65,7 @@ management of the other launchers' memory, and friends built in.
   local profile with badges, tray icon and notifications, Discord status, settings, English and
   French, sounds, Hurbex updates.
 - **v1.1 (about end of January 2027)** — login with Discord or with an e-mail and a password, online profile, friends,
-  chat, invitations, planned games, Shelf view, public profile page.
+  chat, invitations, planned games, Shelf view (switched off for now), public profile page.
 - **v1.2 (February 2027)** — wishlist with the best legal deal.
 - **v1.0.x (December 2026)** — beta follow-up: local log, "Report a problem", crash reports
   with consent, player guide (section 6.13).

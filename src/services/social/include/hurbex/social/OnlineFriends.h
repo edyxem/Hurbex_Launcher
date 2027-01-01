@@ -136,12 +136,18 @@ private:
 
     using Then = std::function<void(HttpResponse)>;
     void call(const std::string& function, std::string body, Then then, bool quietly = false);
-    // The same to the server of Hurbex: PUT /v1/<module>.
-    void put(const std::string& module, std::string body, Then then);
+    // The same to the server of Hurbex: PUT or POST /v1/<route>.
+    using Verb = decltype(&INetwork::put);
+    void toServer(Verb verb, const std::string& route, std::string body, Then then);
+    // What the others must see at once: through the server of Hurbex, which warns them. Without it
+    // (none, down), the function of the database does the same; they see it at their next question.
+    void through(const std::string& route, const std::string& function, std::string body, Then then);
     // With a valid token, or status 0 or 401; the answer comes back on the UI thread.
     void withAnswer(Then then, bool quietly, std::function<void(const std::string& token, std::function<void(HttpResponse)> back)> ask);
     // An action: then a sync; or why it was not done, told to the player.
     void act(const std::string& function, std::string body);
+    void actLive(const std::string& route, const std::string& function, std::string body); // through()
+    Then thenSync();
     void answered(const HttpResponse& response, const std::string& account);
     // An action about one person: `told` says it is done, with their name.
     void actOn(const std::string& function, const FriendId& who, const char* told);
@@ -170,6 +176,7 @@ private:
     std::map<std::string, std::vector<GroupMessage>> groupTexts_; // …and by group
     std::vector<Echo> echoes_;
     Clock::time_point holdUntil_{}; // the server said "too fast": no message leaves before
+    Clock::time_point withoutServerUntil_{}; // the server of Hurbex could not be reached
     bool toldTooFast_ = false;      // the player knows it already
     std::map<std::string, Read> read_; // by friend or group
     std::map<FriendId, Library> libraries_;

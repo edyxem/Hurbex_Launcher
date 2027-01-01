@@ -93,7 +93,7 @@ with accents, spaces, non-Latin characters, network drives.
 
 Login with Discord or with an e-mail and a password, online profile with an optional
 photo, friends, remove or block a player, "Playing" presence, chat, invitations, planned games, a friend's library when they make it public (F-AM-18),
-linked store accounts, Shelf view, public profile link, account
+linked store accounts, Shelf view (switched off for now), public profile link, account
 deletion. Everything local keeps working if the server is down. A privacy policy is published
 first.
 
@@ -120,8 +120,8 @@ open instead: messages, presence and invitations arrive at once, with less traff
 seconds stays as the fallback when the connection drops. The idle budget holds (0 % CPU, no frame
 drawn), and the security rules of the tables apply to what the connection sends too.
 
-*Done on 2026-12-31, on the PC only*: the base of the server (`server/`), sign-in, live connection and
-presence. Next: messages and groups, friends and profiles, then putting it online.
+*Done on 2026-12-31, on the PC only*: the base of the server (`server/`), sign-in, live connection,
+presence, messages and groups. Next: friends and profiles, then putting it online.
 
 **Exit criterion**: two players create an account, add each other, see each other play, invite
 each other and see what the other shares; everything local works with the server down.

@@ -1,11 +1,9 @@
 #include "hurbex/social/OnlineFriends.h"
 
+#include "FriendsJson.h"
 #include "hurbex/core/FriendsRules.h"
 
-#include <yyjson.h>
-
 #include <algorithm>
-#include <cstdlib>
 #include <random>
 #include <tuple>
 #include <utility>
@@ -13,88 +11,14 @@
 namespace hurbex {
 namespace {
 
+using namespace friends_json;
 using std::chrono::seconds;
 
 constexpr seconds kUsualPace{20};
 constexpr seconds kFirstRetry{10}, kLongestRetry{300}; // the network is down: less and less often
 constexpr seconds kBreath{30};                         // messages written too fast wait this long
 constexpr seconds kUnavailableRetry{600};
-
-// ---------- Writing and reading JSON ----------
-
-class Json {
-public:
-    Json() : doc_(yyjson_mut_doc_new(nullptr)), root_(yyjson_mut_obj(doc_)) { yyjson_mut_doc_set_root(doc_, root_); }
-    ~Json() { yyjson_mut_doc_free(doc_); }
-    Json(const Json&) = delete;
-    Json& operator=(const Json&) = delete;
-
-    Json& text(const char* key, const std::string& value) {
-        yyjson_mut_obj_add_strncpy(doc_, root_, key, value.data(), value.size());
-        return *this;
-    }
-    // An empty text is sent as null.
-    Json& textOrNull(const char* key, const std::string& value) {
-        if (value.empty()) {
-            yyjson_mut_obj_add_null(doc_, root_, key);
-            return *this;
-        }
-        return text(key, value);
-    }
-    Json& number(const char* key, std::int64_t value) {
-        yyjson_mut_obj_add_sint(doc_, root_, key, value);
-        return *this;
-    }
-    Json& yes(const char* key, bool value) {
-        yyjson_mut_obj_add_bool(doc_, root_, key, value);
-        return *this;
-    }
-    Json& texts(const char* key, const std::vector<std::string>& values) {
-        yyjson_mut_val* list = yyjson_mut_obj_add_arr(doc_, root_, key);
-        for (const auto& value : values) {
-            yyjson_mut_arr_add_strncpy(doc_, list, value.data(), value.size());
-        }
-        return *this;
-    }
-    [[nodiscard]] std::string str() const {
-        char* raw = yyjson_mut_write(doc_, 0, nullptr);
-        std::string out = raw != nullptr ? raw : "{}";
-        std::free(raw);
-        return out;
-    }
-
-private:
-    yyjson_mut_doc* doc_;
-    yyjson_mut_val* root_;
-};
-
-struct FreeDoc {
-    void operator()(yyjson_doc* doc) const { yyjson_doc_free(doc); }
-};
-using Doc = std::unique_ptr<yyjson_doc, FreeDoc>;
-
-Doc parse(const std::string& json) { return Doc(yyjson_read(json.data(), json.size(), 0)); }
-
-std::string textOf(yyjson_val* object, const char* key) {
-    const char* text = yyjson_get_str(yyjson_obj_get(object, key));
-    return text != nullptr ? text : "";
-}
-std::int64_t numberOf(yyjson_val* object, const char* key) { return yyjson_get_sint(yyjson_obj_get(object, key)); }
-
-Clock::time_point timeOf(yyjson_val* object, const char* key) {
-    return Clock::time_point(std::chrono::duration_cast<Clock::duration>(std::chrono::milliseconds(numberOf(object, key))));
-}
-std::int64_t millis(Clock::time_point at) {
-    return std::chrono::duration_cast<std::chrono::milliseconds>(at.time_since_epoch()).count();
-}
-
-template <typename Work>
-void each(yyjson_val* object, const char* key, Work work) {
-    yyjson_val* list = yyjson_obj_get(object, key);
-    std::size_t i = 0, n = 0;
-    yyjson_val* item = nullptr;
-    yyjson_arr_foreach(list, i, n, item) { work(item); }
-}
+constexpr seconds kWithoutServer{60}; // the server of Hurbex does not answer: done without it meanwhile
 
 // A text answer of a function: "asked" (with its quotes) -> asked.
 std::string wordOf(const HttpResponse& response) {
@@ -148,6 +72,18 @@ bool good(const HttpResponse& r) { return r.status >= 200 && r.status < 300; }
 // Worth another try later: no network, the server in trouble or too busy, a sign-in to renew.
 bool passing(const HttpResponse& r) {
     return r.status == 0 || r.status >= 500 || r.status == 401 || r.status == 408 || r.status == 429;
+}
+
+// The server of Hurbex did not do it, and never will: not there, too old to know this request, or
+// stopped by its host (the free quota of the day). Hurbex does it without it. When it may have
+// done it (an answer lost on the way), no: the same group would be made twice.
+bool serverAway(const HttpResponse& r) {
+    if (r.status == 0) {
+        return !r.unsure;
+    }
+    const Doc doc = parse(r.body);
+    const std::string word = doc ? textOf(yyjson_doc_get_root(doc.get()), "error") : std::string(); // its own refusals have one
+    return !good(r) && (word.empty() || word == "not_found");
 }
 
 // More than a player does by hand (supabase/migrations/…_limits.sql): nothing was done.
@@ -225,21 +161,42 @@ void OnlineFriends::call(const std::string& function, std::string body, Then the
     });
 }
 
-void OnlineFriends::put(const std::string& module, std::string body, Then then) {
+void OnlineFriends::toServer(Verb verb, const std::string& route, std::string body, Then then) {
     withAnswer(std::move(then), false,
-               [&network = network_, url = config_.serverUrl + "/v1/" + module, body = std::move(body)](
+               [&network = network_, verb, url = config_.serverUrl + "/v1/" + route, body = std::move(body)](
                    const std::string& token, std::function<void(HttpResponse)> back) {
-        network.put(url, {{"Authorization", "Bearer " + token}, {"Content-Type", "application/json"}}, body, std::move(back));
+        (network.*verb)(url, {{"Authorization", "Bearer " + token}, {"Content-Type", "application/json"}}, body, std::move(back));
     });
 }
 
-void OnlineFriends::act(const std::string& function, std::string body) {
-    call(function, std::move(body), [this](const HttpResponse& r) {
+void OnlineFriends::through(const std::string& route, const std::string& function, std::string body, Then then) {
+    if (config_.serverUrl.empty() || config_.now() < withoutServerUntil_) {
+        call(function, std::move(body), std::move(then));
+        return;
+    }
+    toServer(&INetwork::post, route, body, [this, function, body, then = std::move(then)](const HttpResponse& r) {
+        if (!serverAway(r)) {
+            then(r);
+            return;
+        }
+        if (r.status == 0) {
+            withoutServerUntil_ = config_.now() + kWithoutServer; // no use waiting for it at each message
+        }
+        call(function, body, then);
+    });
+}
+
+OnlineFriends::Then OnlineFriends::thenSync() {
+    return [this](const HttpResponse& r) {
         if (!good(r)) {
             tell(problem(r));
         }
         sync();
-    });
+    };
+}
+void OnlineFriends::act(const std::string& function, std::string body) { call(function, std::move(body), thenSync()); }
+void OnlineFriends::actLive(const std::string& route, const std::string& function, std::string body) {
+    through(route, function, std::move(body), thenSync());
 }
 
 void OnlineFriends::sync() {
@@ -680,11 +637,11 @@ void OnlineFriends::tellPlaying() {
         writePlaying(wanted);
         return;
     }
-    put("presence", Json().textOrNull("game", wanted).number("since", millis(playingSince_)).str(), [this, wanted](const HttpResponse& r) {
+    toServer(&INetwork::put, "presence", Json().textOrNull("game", wanted).number("since", millis(playingSince_)).str(), [this, wanted](const HttpResponse& r) {
         if (good(r)) {
             return;
         }
-        if (tooFast(r)) {
+        if (tooFast(r) && !serverAway(r)) {
             serverPlaying_.reset(); // told again after the next answer
         } else if (serverPlaying_ == wanted) {
             writePlaying(wanted); // the server is down: the friends see it at their next question
@@ -874,7 +831,7 @@ void OnlineFriends::flush() {
         }
         Json body;
         body.text(e.group ? "the_group" : "player", e.with).text("message", e.text).text("key", e.key);
-        call(e.group ? "send_group_message" : "send_message", body.str(), [this, key = e.key](const HttpResponse& r) {
+        through(e.group ? "groups/send" : "messages/send", e.group ? "send_group_message" : "send_message", body.str(), [this, key = e.key](const HttpResponse& r) {
             const auto it = std::ranges::find(echoes_, key, &Echo::key);
             if (good(r)) {
                 toldTooFast_ = false;
@@ -933,34 +890,34 @@ void OnlineFriends::markGroupRead(const std::string& group) {
 // ---------- Playing together ----------
 
 void OnlineFriends::invite(const FriendId& to, const std::string& game) {
-    act("send_invite", Json().text("player", to).text("game", game).str());
+    actLive("messages/invite", "send_invite", Json().text("player", to).text("game", game).str());
 }
 void OnlineFriends::answerInvite(const FriendId&, std::int64_t message, bool accept) {
-    act("answer_invite", Json().number("invite", serverId(message)).text("answer", accept ? "join" : "no").str());
+    actLive("messages/answer", "answer_invite", Json().number("invite", serverId(message)).text("answer", accept ? "join" : "no").str());
 }
 void OnlineFriends::plan(const FriendId& with, const std::string& game, Clock::time_point at) {
-    act("plan_game", Json().text("player", with).text("game", game).number("at_ms", millis(at)).str());
+    actLive("messages/plan", "plan_game", Json().text("player", with).text("game", game).number("at_ms", millis(at)).str());
 }
 
 // ---------- Groups ----------
 
 void OnlineFriends::createGroup(const std::string& name, const std::vector<FriendId>& members, const std::string& game) {
     if (groupProblem(state_, name, members, game).empty()) {
-        act("create_group", Json().text("name", name).texts("members", members).textOrNull("game", game).str());
+        actLive("groups/create", "create_group", Json().text("name", name).texts("members", members).textOrNull("game", game).str());
     }
 }
 void OnlineFriends::addToGroup(const std::string& group, const FriendId& who) {
-    act("add_to_group", Json().text("the_group", group).text("player", who).str());
+    actLive("groups/add", "add_to_group", Json().text("the_group", group).text("player", who).str());
 }
-void OnlineFriends::leaveGroup(const std::string& group) { act("leave_group", Json().text("the_group", group).str()); }
+void OnlineFriends::leaveGroup(const std::string& group) { actLive("groups/leave", "leave_group", Json().text("the_group", group).str()); }
 void OnlineFriends::inviteGroup(const std::string& group, const std::string& game) {
-    act("invite_group", Json().text("the_group", group).text("game", game).str());
+    actLive("groups/invite", "invite_group", Json().text("the_group", group).text("game", game).str());
 }
 void OnlineFriends::answerGroupInvite(const std::string&, std::int64_t message, bool accept) {
-    act("answer_group_invite", Json().number("message", message).text("answer", accept ? "join" : "no").str());
+    actLive("groups/answer", "answer_group_invite", Json().number("message", message).text("answer", accept ? "join" : "no").str());
 }
 void OnlineFriends::planWithGroup(const std::string& group, const std::string& game, Clock::time_point at) {
-    act("plan_group_game", Json().text("the_group", group).text("game", game).number("at_ms", millis(at)).str());
+    actLive("groups/plan", "plan_group_game", Json().text("the_group", group).text("game", game).number("at_ms", millis(at)).str());
 }
 
 } // namespace hurbex

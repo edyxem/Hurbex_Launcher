@@ -7,9 +7,9 @@ import { signedIn } from '../core/auth.ts';
 import { readBody } from '../core/body.ts';
 import { ApiError } from '../core/errors.ts';
 import type { Module } from '../core/module.ts';
+import { warn, whoToWarn } from '../core/news.ts';
 import { asPlayer } from '../core/supabase.ts';
 import type { AppEnv } from '../env.ts';
-import { hubOf } from '../live/Hub.ts';
 
 export const presence: Module = {
     name: 'presence',
@@ -19,8 +19,8 @@ export const presence: Module = {
         const sinceFine = since === null || (Number.isSafeInteger(since) && (since as number) >= 0);
         if (!gameFine || !sinceFine) throw new ApiError(400, 'bad_request');
         await asPlayer(c.env, c.var.player, 'set_playing', { game: game ?? '', since_ms: since });
-        // It is written: should this fail, the friends see it at their next question.
-        c.executionCtx.waitUntil(hubOf(c.env).tellFriendsOf(c.var.player.id).catch(() => {}));
+        const friends = { ask: 'live_friends', about: { player: c.var.player.id } };
+        c.executionCtx.waitUntil(whoToWarn(c.env, friends).then(players => warn(c.env, 'presence', players)));
         return c.body(null, 204);
     }),
 };

@@ -262,13 +262,74 @@ TEST_CASE("Online friends: with the server of Hurbex, the game played goes throu
     CHECK(times(kRpc + "set_playing") == 1);
     CHECK(s.lastBodyOf("set_playing").starts_with(R"({"game":"")"));
 
-    s.network.answers[address] = {429, ""}; // too fast: later, and not by another way
+    s.network.answers[address] = {429, R"({"error":"too_fast"})"}; // later, and not by another way
     s.friends->setPlaying("Kassia", Clock::time_point(5000s));
     s.run();
     CHECK(times(kRpc + "set_playing") == 1);
     s.network.answers[address] = {204, ""};
     s.syncWith(R"({"same":true})");
     CHECK(times(address) == 4);
+}
+
+TEST_CASE("Online friends: messages and groups go through the server of Hurbex, and without it when it is away") {
+    Setup s;
+    s.friends = std::make_unique<OnlineFriends>(
+        s.network, s.accounts,
+        OnlineFriendsConfig{.baseUrl = kBase, .anonKey = "anon", .serverUrl = "https://server.example",
+                            .onUi = [&s](std::function<void()> work, bool) { s.ui.push_back(std::move(work)); },
+                            .now = [&s] { return s.clock; }, .newKey = [&s] { return "key-" + std::to_string(++s.keys); }});
+    s.friends->onTold([&s](const std::string& key, const std::string&) { s.told.push_back(key); });
+    const std::string server = "https://server.example/v1/";
+    const auto times = [&s](const std::string& url) { return std::ranges::count(s.network.asked, url); };
+    s.syncWith(world("m1", ""));
+
+    // It is there: it alone is asked, with the same body as the database.
+    s.network.answers[server + "messages/send"] = {204, ""};
+    s.friends->send("bob", "hello");
+    const std::string sent = R"({"player":"bob","message":"hello","key":"key-1"})";
+    CHECK(std::ranges::count(s.network.bodies, sent) == 1);
+    s.run();
+    CHECK(times(server + "messages/send") == 1);
+    CHECK(times(kRpc + "send_message") == 0);
+
+    // It refuses, in its own words: final.
+    s.network.answers[server + "messages/invite"] = {403, R"({"error":"refused"})"};
+    s.friends->invite("bob", "Iron Vale");
+    s.run();
+    CHECK(times(kRpc + "send_invite") == 0);
+    CHECK(s.told == std::vector<std::string>{"action_failed"});
+
+    // Its answer got lost: it may have made the group. Not a second time by the other way.
+    s.network.answers[server + "groups/leave"] = {.status = 0, .body = {}, .unsure = true};
+    s.friends->leaveGroup("trio");
+    s.run();
+    CHECK(times(kRpc + "leave_group") == 0);
+    CHECK(s.told.back() == "action_offline");
+
+    // Stopped by its host (the quota of the day), or older than this Hurbex: without it.
+    s.answer("plan_game", 204);
+    for (const HttpResponse& away : {HttpResponse{429, "<html>error 1027</html>"}, HttpResponse{404, R"({"error":"not_found"})"}}) {
+        s.network.answers[server + "messages/plan"] = away;
+        s.friends->plan("bob", "Iron Vale", s.clock + 1h);
+        s.run();
+    }
+    CHECK(times(kRpc + "plan_game") == 2);
+
+    // Not there at all: without it, and it is left alone for a minute.
+    s.network.answers[server + "messages/send"] = {0, ""};
+    s.answer("send_message", 204);
+    s.friends->send("bob", "two");
+    s.run();
+    s.friends->send("bob", "three");
+    s.run();
+    CHECK(times(server + "messages/send") == 2);
+    CHECK(times(kRpc + "send_message") == 2);
+    s.clock += 61s;
+    s.friends->send("bob", "four");
+    s.run();
+    CHECK(times(server + "messages/send") == 3);
+    CHECK(times(kRpc + "send_message") == 3);
+    CHECK(s.told.size() == 2);
 }
 
 TEST_CASE("Online friends: asking somebody tells what became of it") {

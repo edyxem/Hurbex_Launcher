@@ -5,11 +5,13 @@ import { ApiError } from './core/errors.ts';
 import { spend } from './core/limits.ts';
 import type { Module } from './core/module.ts';
 import type { AppEnv } from './env.ts';
+import { groups } from './modules/groups.ts';
 import { health } from './modules/health.ts';
 import { live } from './modules/live.ts';
+import { messages } from './modules/messages.ts';
 import { presence } from './modules/presence.ts';
 
-const modules: Module[] = [health, live, presence];
+const modules: Module[] = [health, live, presence, messages, groups];
 
 const app = new Hono<AppEnv>();
 // Before anything else, so that a stranger who insists costs almost nothing.

@@ -226,7 +226,7 @@ build\debug\src\app\hurbex.exe --demo --try-online=http://127.0.0.1:54400 --try-
 build\debug\src\app\hurbex.exe --demo --try-online=http://127.0.0.1:54400 --try-folder=bob
 ```
 
-With the live connection too (a friend arriving, playing or leaving is seen at once), start the server
+With the live connection too (a friend arriving, playing, leaving or writing is seen at once), start the server
 of Hurbex in another console (`cd server`, `npm install` once, `npm run trial`), and add
 `--try-live=http://127.0.0.1:54401` to each Hurbex.
 

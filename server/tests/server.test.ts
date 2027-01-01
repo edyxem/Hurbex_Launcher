@@ -148,6 +148,90 @@ test('a connection cut and opened again: never seen offline', async () => {
     assert.deepEqual(calls('live_seen').map(a => a.body.here), [true, false]);
 });
 
+function post(token: string | null, path: string, body: object) {
+    return fetch(`${server.url}/v1/${path}`, { method: 'POST', body: JSON.stringify(body),
+        headers: { 'CF-Connecting-IP': `10.0.0.${address}`, ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
+}
+const news = (what: string) => ({ type: 'changed', what });
+
+test('a message: written with the rights of who sends it, the friend is told at once, without a word of it', async () => {
+    const bob = await live('token-bob'), eve = await live('token-eve');
+    await soon();
+    supabase.asked.length = 0;
+    assert.equal((await post('token-aya', 'messages/send', { player: 'bob', message: 'a secret for bob', key: 'k1', sender: 'eve' })).status, 204);
+    await soon();
+    assert.deepEqual(calls('send_message').map(a => [a.authorization, a.apikey, a.body]),
+        [['Bearer token-aya', 'anon', { player: 'bob', message: 'a secret for bob', key: 'k1' }]]);
+    assert.deepEqual(bob.heard, [news('messages')]);
+    assert.deepEqual(eve.heard, []);
+    assert.equal((await post('token-aya', 'messages/invite', { player: 'bob', game: 'Iron Vale' })).status, 204);
+    assert.equal((await post('token-aya', 'messages/plan', { player: 'bob', game: 'Iron Vale', at_ms: 1000 })).status, 204);
+    await soon();
+    assert.equal(bob.heard.length, 3);
+    const aya = await live('token-aya');
+    aya.heard.length = 0;
+    assert.equal((await post('token-bob', 'messages/answer', { invite: 7, answer: 'join' })).status, 204);
+    await soon();
+    assert.deepEqual(aya.heard, [news('messages')]);
+    for (const one of [aya, bob, eve]) await one.bye();
+});
+
+test('to somebody who is not a friend: nobody is told', async () => {
+    const aya = await live('token-aya');
+    await soon();
+    aya.heard.length = 0;
+    await post('token-eve', 'messages/send', { player: 'aya', message: 'hello', key: 'k2' }); // the real database refuses it too
+    supabase.answer = 403;
+    assert.equal((await post('token-eve', 'messages/send', { player: 'aya', message: 'hello', key: 'k3' })).status, 403);
+    await soon();
+    assert.deepEqual(aya.heard, []);
+    supabase.answer = 200;
+    await aya.bye();
+});
+
+test('a group: all the others are told; who leaves tells them too, then hears nothing', async () => {
+    const aya = await live('token-aya'), bob = await live('token-bob'), eve = await live('token-eve');
+    await soon();
+    const clear = () => [aya, bob, eve].forEach(one => { one.heard.length = 0; });
+    const heard = () => [aya, bob, eve].map(one => one.heard.length);
+    clear();
+    assert.equal((await post('token-aya', 'groups/create', { name: 'Trio', members: ['bob', 'eve'] })).status, 204);
+    await soon();
+    assert.deepEqual(heard(), [0, 1, 1]);
+    assert.deepEqual(bob.heard, [news('groups')]);
+    clear();
+    for (const [path, body] of [['send', { the_group: 'trio', message: 'hi', key: 'k' }], ['invite', { the_group: 'trio', game: 'X' }],
+        ['answer', { message: 4, answer: 'no' }], ['plan', { the_group: 'trio', game: 'X', at_ms: 5 }], ['add', { the_group: 'trio', player: 'eve' }]] as const) {
+        assert.equal((await post('token-bob', `groups/${path}`, body)).status, 204, path);
+    }
+    await soon();
+    assert.deepEqual(heard(), [5, 0, 5]);
+    clear();
+    assert.equal((await post('token-eve', 'groups/leave', { the_group: 'trio' })).status, 204);
+    await soon();
+    assert.deepEqual(heard(), [1, 1, 0]);
+    await post('token-aya', 'groups/send', { the_group: 'trio', message: 'gone?', key: 'k4' });
+    await soon();
+    assert.deepEqual(heard(), [1, 2, 0]);
+    supabase.groups.trio = ['aya', 'bob', 'eve'];
+    for (const one of [aya, bob, eve]) await one.bye();
+});
+
+test('messages and groups: a stranger and odd contents are refused before the database', async () => {
+    assert.equal((await post(null, 'messages/send', { player: 'bob', message: 'hi', key: 'k' })).status, 401);
+    supabase.asked.length = 0;
+    const long = 'a'.repeat(2001), many = Array.from({ length: 101 }, () => 'bob');
+    for (const [path, body] of [['messages/send', { player: 'bob', message: long, key: 'k' }], ['messages/send', { player: 'bob', message: '  ', key: 'k' }],
+        ['messages/send', { player: 'bob', message: 'hi' }], ['messages/send', { player: ['bob'], message: 'hi', key: 'k' }],
+        ['messages/send', { player: "bob' or 1=1", message: 'hi', key: 'k' }], ['messages/answer', { invite: 1.5, answer: 'join' }],
+        ['messages/answer', { invite: 1, answer: 'maybe' }], ['messages/plan', { player: 'bob', game: 'X', at_ms: -1 }],
+        ['groups/create', { name: 'x', members: many }], ['groups/create', { name: 'x', members: 'bob' }], ['groups/send', { the_group: null, message: 'x', key: 'k' }]] as const) {
+        assert.equal((await post('token-eve', path, body)).status, 400, `${path} ${JSON.stringify(body).slice(0, 60)}`);
+    }
+    assert.ok(supabase.asked.every(a => a.path === '/auth/v1/user'));
+    assert.equal((await fetch(`${server.url}/v1/messages/send`, { headers: { Authorization: 'Bearer token-eve', 'CF-Connecting-IP': `10.0.0.${address}` } })).status, 404);
+});
+
 test('the connection only speaks: whoever writes into it is cut off', async () => {
     const eve = await live('token-eve');
     eve.socket.send('{"type":"changed"}');
@@ -179,5 +263,5 @@ test('one address that insists is stopped before Supabase is asked', async () =>
 test('no token and no key in what the server writes', () => {
     const log = server.log();
     assert.ok(log.includes('PUT /v1/presence')); // it does write what happens
-    for (const secret of ['token-aya', 'token-bob', 'token-eve', 'token-false', SERVER_KEY]) assert.ok(!log.includes(secret), secret);
+    for (const secret of ['a secret for bob', 'token-aya', 'token-bob', 'token-eve', 'token-false', SERVER_KEY]) assert.ok(!log.includes(secret), secret);
 });

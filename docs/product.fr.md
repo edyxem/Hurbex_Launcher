@@ -65,7 +65,7 @@ active de la mémoire des autres launchers et les amis intégrés.
   collections, statistiques, profil local avec badges, icône de la barre des tâches et
   notifications, statut Discord, paramètres, anglais et français, sons, mises à jour d'Hurbex.
 - **v1.1 (vers fin janvier 2027)** — connexion avec Discord ou avec un e-mail et un mot de passe, profil en ligne, amis,
-  chat, invitations, parties prévues, vue Étagère, page de profil publique.
+  chat, invitations, parties prévues, vue Étagère (désactivée pour l'instant), page de profil publique.
 - **v1.2 (février 2027)** — wishlist avec la meilleure offre légale.
 - **v1.0.x (décembre 2026)** — suivi de la bêta : journal local, « Signaler un problème »,
   rapports de plantage avec accord, guide du joueur (section 6.13).
