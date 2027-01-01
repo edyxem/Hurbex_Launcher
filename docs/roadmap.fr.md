@@ -85,6 +85,10 @@ ciblés : chemins avec accents, espaces, caractères non latins, disques réseau
   démarrage montre une fois son numéro et ce qu'elle change (le journal des
   changements est livré avec l'application : ça marche aussi hors ligne). Une mise à jour repoussée
   avec « Plus tard » reste dans Paramètres › À propos, avec un bouton Installer.
+- **1.0.4 — Corrections** (2027-01-01) : le chemin d'un jeu local ne part plus en ligne ; favoris,
+  jeux masqués et ordre reviennent avec le jeu ; une partie coupée par un arrêt du PC est comptée ;
+  double-clic, Échap et « Supprimer toutes mes données » depuis la démo corrigés ; l'échelle
+  d'affichage de Windows est suivie.
 - **Pont manette pour les jeux** (optionnel, dans une version ultérieure, à décider) : une manette PlayStation ou autre vue par les
   jeux comme une manette Xbox, sans DS4Windows, grâce à un pilote de manette virtuelle (ViGEmBus
   ou son successeur ; droits administrateur une fois, seulement si le joueur l'active). Jamais

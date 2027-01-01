@@ -78,6 +78,9 @@ with accents, spaces, non-Latin characters, network drives.
   each session, and the recap says so. After an update, the first start shows once its number and
   what it changes (the changelog ships with the app: it also works offline). An update
   put off with "Later" stays in Settings > About, with an Install button.
+- **1.0.4 — Fixes** (2027-01-01): the path of a local game no longer goes online; favorites, hidden
+  games and order come back with the game; a game cut by a shutdown is counted; double click,
+  Escape and the demo's "Delete all my data" fixed; Windows' display scale followed.
 - **Controller bridge for games** (optional, in a later version, to be decided): a PlayStation or other controller seen by
   games as an Xbox controller, without DS4Windows, through a virtual controller driver
   (ViGEmBus or its successor; administrator rights once, only if the player turns it on).
