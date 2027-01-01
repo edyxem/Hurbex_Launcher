@@ -94,10 +94,23 @@ using ProcSetProcessDpiAwarenessContext = BOOL(WINAPI*)(HANDLE value);
 using ProcGetDpiForWindow = UINT(WINAPI*)(HWND hwnd);
 using ProcAdjustWindowRectExForDpi = BOOL(WINAPI*)(LPRECT lpRect, DWORD dwStyle, BOOL bMenu, DWORD dwExStyle, UINT dpi);
 
+using ProcGetThreadDpiAwarenessContext = HANDLE(WINAPI*)();
+using ProcAreDpiAwarenessContextsEqual = BOOL(WINAPI*)(HANDLE a, HANDLE b);
+
 static bool has_dpi_support = false;
 static ProcSetProcessDpiAwarenessContext procSetProcessDpiAwarenessContext = NULL;
 static ProcGetDpiForWindow procGetDpiForWindow = NULL;
 static ProcAdjustWindowRectExForDpi procAdjustWindowRectExForDpi = NULL;
+
+// Hurbex: its manifest (src/app/hurbex.manifest) already asks for Per Monitor V2. Windows then
+// refuses to set it again ("access denied"), which is not a failure: the scale must be used.
+static bool IsAlreadyPerMonitorV2()
+{
+	const HMODULE user32 = GetModuleHandle(TEXT("User32.dll"));
+	const auto current = (ProcGetThreadDpiAwarenessContext)(void*)GetProcAddress(user32, "GetThreadDpiAwarenessContext");
+	const auto equal = (ProcAreDpiAwarenessContextsEqual)(void*)GetProcAddress(user32, "AreDpiAwarenessContextsEqual");
+	return current != NULL && equal != NULL && equal(current(), DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+}
 
 // Make ourselves DPI aware on supported Windows versions.
 static void InitializeDpiSupport()
@@ -112,7 +125,7 @@ static void InitializeDpiSupport()
 	if (!has_dpi_support && procSetProcessDpiAwarenessContext != NULL && procGetDpiForWindow != NULL && procAdjustWindowRectExForDpi != NULL)
 	{
 		// Activate Per Monitor V2.
-		if (procSetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2))
+		if (procSetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) || IsAlreadyPerMonitorV2())
 			has_dpi_support = true;
 	}
 }
@@ -555,6 +568,14 @@ static LRESULT CALLBACK WindowProcedureHandler(HWND window_handle, UINT message,
 		MINMAXINFO* info = reinterpret_cast<MINMAXINFO*>(l_param);
 		info->ptMinTrackSize.x = static_cast<LONG>(1180.f * ratio);
 		info->ptMinTrackSize.y = static_cast<LONG>(700.f * ratio);
+		// Never more than the screen has: with a big Windows scale the interface shrinks instead.
+		MONITORINFO monitor = {};
+		monitor.cbSize = sizeof(monitor);
+		if (GetMonitorInfoW(MonitorFromWindow(window_handle, MONITOR_DEFAULTTONEAREST), &monitor))
+		{
+			info->ptMinTrackSize.x = Rml::Math::Min(info->ptMinTrackSize.x, monitor.rcWork.right - monitor.rcWork.left);
+			info->ptMinTrackSize.y = Rml::Math::Min(info->ptMinTrackSize.y, monitor.rcWork.bottom - monitor.rcWork.top);
+		}
 		return 0;
 	}
 	case WM_SIZE:

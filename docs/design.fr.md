@@ -68,7 +68,7 @@ régler leur volume dans les paramètres. Chaque son a une ligne avec sa source 
 - Contraste du texte d'au moins 4,5:1.
 - Le réglage Windows « réduire les animations » est respecté.
 - Réglage **Taille de l'interface** (Auto, Normale, Grande, Très grande) pour les grands écrans ou
-  les écrans très denses, en plus de l'échelle de Windows ; réduit automatiquement quand un écran
+  les écrans très denses, en plus de l'échelle de Windows ; réduit automatiquement (sous 100 % s'il le faut) quand un écran
   ne tiendrait plus en 1180 × 700.
 
 ## 6. Les écrans et la maquette
