@@ -58,6 +58,7 @@ public:
             notes[id] = text;
         }
     }
+    std::map<GameId, std::string> allNotes() override { return notes; }
     std::vector<Collection> collections() override { return lists; }
     Collection createCollection(const std::string& name) override {
         Collection c{static_cast<std::int64_t>(lists.size()) + 1, name, static_cast<int>(lists.size())};

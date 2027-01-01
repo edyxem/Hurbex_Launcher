@@ -2,6 +2,7 @@
 
 #include "hurbex/ui/CalendarLabels.h"
 #include "hurbex/ui/GameColor.h"
+#include "hurbex/ui/GameName.h"
 
 #include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/DataModelHandle.h>
@@ -85,9 +86,8 @@ void StatsViewModel::refresh() {
     streak_ = std::format("{} {}", stats.currentStreak, tr_.tr(stats.currentStreak == 1 ? "stats.day" : "stats.days"));
     longest_.clear();
     if (stats.longestSession) {
-        const auto game = library_.find(stats.longestSession->game);
         longest_ = std::format("{} {} {}", formatDuration(stats.longestSession->duration(), units),
-                               tr_.tr("stats.on"), game ? game->name : stats.longestSession->game);
+                               tr_.tr("stats.on"), gameName(library_, tr_, stats.longestSession->game));
     }
 
     // Calendar: weeks as columns (Monday at the top) on the year view, as rows with the day
@@ -127,14 +127,13 @@ void StatsViewModel::refresh() {
     top_.clear();
     const auto best = stats.topGames.empty() ? std::chrono::seconds{1} : stats.topGames.front().playtime;
     for (const auto& g : stats.topGames) {
-        const auto game = library_.find(g.game);
         const double hours = std::chrono::duration<double, std::ratio<3600>>(g.playtime).count();
         std::string text = hours >= 10.0 ? std::format("{:.0f} {}", hours, units.hour)
                                          : std::format("{:.1f} {}", hours, units.hour);
         if (isFrench(tr_.tr("app.locale"))) {
             std::ranges::replace(text, '.', ',');
         }
-        top_.push_back({game ? game->name : g.game, text,
+        top_.push_back({gameName(library_, tr_, g.game), text,
                         std::format("{:.0f}%", 100.0 * static_cast<double>(g.playtime.count()) / static_cast<double>(best.count())),
                         cardDecorator(g.game, coverLookup_ ? coverLookup_(g.game) : std::string())});
     }

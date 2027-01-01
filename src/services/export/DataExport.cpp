@@ -1,12 +1,15 @@
 #include "hurbex/export/DataExport.h"
 
 #include "hurbex/core/Utf8Path.h"
+#include "hurbex/library/KeptGame.h"
 
 #include <yyjson.h>
 
 #include <chrono>
 #include <format>
 #include <fstream>
+#include <set>
+#include <string_view>
 
 namespace hurbex {
 namespace {
@@ -16,6 +19,17 @@ std::string isoTime(Clock::time_point t) {
 }
 
 std::string platformKey(PlatformId id) { return std::string(toKey(id)); }
+
+// The store written at the start of an id ("steam:570").
+PlatformId platformOf(const GameId& id) {
+    const auto key = std::string_view(id).substr(0, id.find(':'));
+    for (int p = 0; p <= static_cast<int>(PlatformId::Demo); ++p) {
+        if (toKey(static_cast<PlatformId>(p)) == key) {
+            return static_cast<PlatformId>(p);
+        }
+    }
+    return PlatformId::Local;
+}
 
 // A CSV field: in quotes when it contains the separator, a quote or a line break.
 std::string csvField(const std::string& text, char separator) {
@@ -55,13 +69,14 @@ std::string exportJson(const ExportData& data) {
     }
 
     yyjson_mut_val* games = yyjson_mut_obj_add_arr(doc, root, "games");
-    for (const auto& g : data.games) {
+    const auto addGame = [&](const Game& g, bool installed) {
         yyjson_mut_val* o = yyjson_mut_arr_add_obj(doc, games);
         yyjson_mut_obj_add_strcpy(doc, o, "id", g.id.c_str());
         yyjson_mut_obj_add_strcpy(doc, o, "name", g.name.c_str());
         yyjson_mut_obj_add_strcpy(doc, o, "platform", platformKey(g.platform).c_str());
         yyjson_mut_obj_add_strcpy(doc, o, "installDir", pathToUtf8(g.installDir).c_str());
         yyjson_mut_obj_add_strcpy(doc, o, "executable", pathToUtf8(g.executable).c_str());
+        yyjson_mut_obj_add_bool(doc, o, "installed", installed);
         yyjson_mut_obj_add_bool(doc, o, "favorite", g.favorite);
         yyjson_mut_obj_add_bool(doc, o, "hidden", g.hidden);
         yyjson_mut_obj_add_int(doc, o, "playtimeSeconds", playtime[g.id].count());
@@ -73,6 +88,12 @@ std::string exportJson(const ExportData& data) {
         }
         const auto note = data.notes.find(g.id);
         yyjson_mut_obj_add_strcpy(doc, o, "note", note != data.notes.end() ? note->second.c_str() : "");
+    };
+    for (const auto& g : data.games) {
+        addGame(g, true);
+    }
+    for (const auto& g : data.uninstalled) {
+        addGame(g, false);
     }
 
     yyjson_mut_val* sessions = yyjson_mut_obj_add_arr(doc, root, "sessions");
@@ -114,6 +135,9 @@ std::string exportSessionsCsv(const ExportData& data, char separator) {
     for (const auto& g : data.games) {
         names[g.id] = g.name;
     }
+    for (const auto& g : data.uninstalled) {
+        names[g.id] = g.name;
+    }
     const std::string sep(1, separator);
     std::string out = "\xEF\xBB\xBF"; // UTF-8 BOM
     out += "game_id" + sep + "game" + sep + "start_utc" + sep + "end_utc" + sep + "minutes" + sep + "average_fps\r\n";
@@ -136,14 +160,34 @@ ExportData DataExport::collect() {
     data.exportedAt = Clock::now();
     data.games = storage_.loadGames();
     data.sessions = storage_.allSessions();
-    for (const auto& g : data.games) {
-        auto note = storage_.note(g.id);
-        if (!note.empty()) {
-            data.notes.emplace(g.id, std::move(note));
-        }
-    }
+    data.notes = storage_.allNotes();
     for (const auto& c : storage_.collections()) {
         data.collections.push_back(ExportCollection{c.name, storage_.gamesInCollection(c.id)});
+    }
+
+    // The games that left the PC but not the player's history.
+    std::set<GameId> absent;
+    for (const auto& s : data.sessions) {
+        absent.insert(s.game);
+    }
+    for (const auto& [id, note] : data.notes) {
+        absent.insert(id);
+    }
+    for (const auto& c : data.collections) {
+        absent.insert(c.games.begin(), c.games.end());
+    }
+    for (const auto& g : data.games) {
+        absent.erase(g.id);
+    }
+    for (const auto& id : absent) {
+        const KeptGame kept = keptGame(storage_, id);
+        Game g;
+        g.id = id;
+        g.platform = platformOf(id);
+        g.name = keptName(storage_, id);
+        g.favorite = kept.favorite;
+        g.hidden = kept.hidden;
+        data.uninstalled.push_back(std::move(g));
     }
     return data;
 }

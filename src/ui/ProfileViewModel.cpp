@@ -1,6 +1,7 @@
 #include "hurbex/ui/ProfileViewModel.h"
 
 #include "hurbex/ui/GameColor.h"
+#include "hurbex/ui/GameName.h"
 
 #include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/DataModelHandle.h>
@@ -190,10 +191,9 @@ void ProfileViewModel::refresh() {
     std::ranges::sort(ranked, [](const auto& a, const auto& b) { return a.second > b.second; });
     showcase_.clear();
     for (std::size_t i = 0; i < ranked.size() && i < 3; ++i) {
-        const auto game = library_.find(ranked[i].first);
         // The game's cover when it has one, otherwise its colour gradient (as on the home screen).
         const std::string cover = coverLookup_ ? coverLookup_(ranked[i].first) : std::string();
-        showcase_.push_back({game ? game->name : ranked[i].first,
+        showcase_.push_back({gameName(library_, tr_, ranked[i].first),
                              std::format("{} {} · {}", formatHours(ranked[i].second), units.hour,
                                          tr_.tr("profile.showcase_" + std::to_string(i))),
                              cardDecorator(ranked[i].first, cover), !cover.empty()});
@@ -243,10 +243,9 @@ void ProfileViewModel::refresh() {
         if (it->duration() < std::chrono::minutes(1)) {
             continue;
         }
-        const auto game = library_.find(it->game);
         const int days = daysBetween(it->end, now);
         activity_.push_back({std::format("{} {} {} {}", tr_.tr("profile.played"), formatDuration(it->duration(), units),
-                                         tr_.tr("profile.on_game"), game ? game->name : it->game),
+                                         tr_.tr("profile.on_game"), gameName(library_, tr_, it->game)),
                              days == 0   ? tr_.tr("game.today")
                              : days == 1 ? tr_.tr("profile.yesterday")
                                          : formatDateTime(it->end, tr_.tr("app.locale")).substr(0, 10)});

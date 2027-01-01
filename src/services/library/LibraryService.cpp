@@ -1,6 +1,7 @@
 #include "hurbex/library/LibraryService.h"
 
 #include "hurbex/core/Events.h"
+#include "hurbex/library/KeptGame.h"
 
 #include <algorithm>
 #include <unordered_map>
@@ -21,8 +22,6 @@ std::string trimmed(const std::string& text) {
     const auto last = text.find_last_not_of(kBlanks);
     return text.substr(first, last - first + 1);
 }
-
-std::string nameKey(const GameId& id) { return "game." + id + ".name"; }
 
 // At most `max` bytes, never cutting a UTF-8 character in two.
 std::string cutUtf8(std::string text, std::size_t max) {
@@ -58,7 +57,7 @@ void LibraryService::loadNames(const std::vector<Game>& games) {
     }
     std::map<GameId, std::string> read; // the database is read outside the lock
     for (const auto& id : unknown) {
-        read.emplace(id, storage_.setting(nameKey(id)).value_or(""));
+        read.emplace(id, storage_.setting(chosenNameKey(id)).value_or(""));
     }
     std::scoped_lock lock(mutex_);
     names_.merge(read);
@@ -83,13 +82,20 @@ void LibraryService::setDisplayName(const GameId& id, const std::string& name) {
         }
         names_[id] = chosen;
     }
-    storage_.setSetting(nameKey(id), chosen);
+    storage_.setSetting(chosenNameKey(id), chosen);
 }
 
 std::string LibraryService::foundName(const GameId& id) const {
     std::scoped_lock lock(mutex_);
     const auto it = std::ranges::find(games_, id, &Game::id);
     return it != games_.end() ? it->name : std::string();
+}
+
+std::string LibraryService::nameOf(const GameId& id) const {
+    if (const auto game = find(id)) {
+        return game->name;
+    }
+    return keptName(storage_, id);
 }
 
 void LibraryService::refresh() {
@@ -105,9 +111,16 @@ void LibraryService::refresh() {
                         std::make_move_iterator(found.end()));
     }
     loadNames(detected); // a game installed again finds its name again
+    // A game that comes back (installed again, disk plugged in again) finds its choices again too.
+    std::map<GameId, KeptGame> back; // the database is read outside the lock
+    for (const auto& g : detected) {
+        if (!find(g.id)) {
+            back.emplace(g.id, keptGame(storage_, g.id));
+        }
+    }
 
     std::vector<Game> added;
-    std::vector<GameId> removed;
+    std::vector<Game> removed;
     std::vector<GameId> needUpdate;
     std::vector<Game> toSave;
     {
@@ -134,15 +147,22 @@ void LibraryService::refresh() {
                 }
                 previous.erase(it);
             } else {
-                added.push_back(g);
-                if (g.needsUpdate) {
-                    needUpdate.push_back(g.id);
+                if (const auto kept = back.find(g.id); kept != back.end()) {
+                    g.favorite = kept->second.favorite;
+                    g.hidden = kept->second.hidden;
+                    g.customOrder = kept->second.customOrder;
+                }
+                if (!g.hidden) { // nothing is told about a hidden game
+                    added.push_back(g);
+                    if (g.needsUpdate) {
+                        needUpdate.push_back(g.id);
+                    }
                 }
             }
             merged.push_back(g);
         }
         for (const auto& [id, game] : previous) {
-            removed.push_back(id);
+            removed.push_back(*game);
         }
         games_ = std::move(merged);
         toSave = games_;
@@ -152,9 +172,12 @@ void LibraryService::refresh() {
     for (const auto& g : toSave) {
         storage_.upsertGame(g);
     }
-    for (const auto& id : removed) {
-        storage_.removeGame(id); // les sessions restent : le temps de jeu est gardé
-        bus_.publish(events::JeuRetire{id});
+    for (const auto& g : removed) {
+        keepGame(storage_, g);     // first: stopped in between, the game is still in the library
+        storage_.removeGame(g.id); // les sessions restent : le temps de jeu est gardé
+        if (!g.hidden) {
+            bus_.publish(events::JeuRetire{g.id});
+        }
     }
     for (auto& g : added) {
         bus_.publish(events::JeuDetecte{std::move(g)});
@@ -248,6 +271,7 @@ void LibraryService::setHidden(const GameId& id, bool hidden) {
     }
     if (changed) {
         storage_.upsertGame(*changed);
+        keepHidden(storage_, id, hidden);
     }
 }
 

@@ -2,6 +2,7 @@
 #include "MemoryStorage.h"
 #include "TempDir.h"
 #include "hurbex/export/DataExport.h"
+#include "hurbex/library/KeptGame.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <yyjson.h>
@@ -88,4 +89,27 @@ TEST_CASE("Export: collected from the database and written as two files") {
     REQUIRE(DataExport::write(data, dir.path() / "hurbex-export.json", ','));
     CHECK(std::filesystem::exists(dir.path() / "hurbex-export.json"));
     CHECK(std::filesystem::exists(dir.path() / "hurbex-export.csv"));
+}
+
+TEST_CASE("Export: a game no longer installed is there too, with its name, its note and its playtime", "[kept]") {
+    test::MemoryStorage storage;
+    Game gone;
+    gone.id = "steam:504230";
+    gone.platform = PlatformId::Steam;
+    gone.name = "Celeste";
+    gone.favorite = true;
+    keepGame(storage, gone);
+    storage.setNote(gone.id, "Chapitre 7");
+    storage.addSession({.game = gone.id, .start = Clock::time_point{}, .end = Clock::time_point{} + 90min});
+
+    const auto data = DataExport(storage).collect();
+    CHECK(data.games.empty());
+    REQUIRE(data.uninstalled.size() == 1);
+    CHECK(data.uninstalled[0].name == "Celeste");
+    CHECK(data.uninstalled[0].platform == PlatformId::Steam);
+    const auto json = exportJson(data);
+    CHECK(json.find("\"installed\": false") != std::string::npos);
+    CHECK(json.find("Chapitre 7") != std::string::npos);
+    CHECK(json.find("\"playtimeSeconds\": 5400") != std::string::npos);
+    CHECK(exportSessionsCsv(data, ',').find("steam:504230,Celeste,") != std::string::npos);
 }

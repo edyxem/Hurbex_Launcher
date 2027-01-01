@@ -51,8 +51,10 @@ void NotificationsViewModel::refresh() {
     const auto now = Clock::now();
     const std::string locale = tr_.tr("app.locale");
     for (const auto& n : items_) {
-        const auto game = library_.find(n.game);
-        const std::string name = game ? game->name : (n.detail.empty() ? n.game : n.detail);
+        std::string name = library_.nameOf(n.game);
+        if (name.empty()) {
+            name = n.detail.empty() ? tr_.tr("game.uninstalled") : n.detail;
+        }
         NoteVM row;
         row.unread = !n.read;
         unread_ += n.read ? 0 : 1;

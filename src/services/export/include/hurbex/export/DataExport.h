@@ -25,7 +25,8 @@ struct ExportCollection {
 
 // Everything that goes into an export, read from the local database.
 struct ExportData {
-    std::vector<Game> games;
+    std::vector<Game> games;       // installed now
+    std::vector<Game> uninstalled; // no longer there, but with playtime, a note or a collection
     std::vector<Session> sessions;
     std::map<GameId, std::string> notes;
     std::vector<ExportCollection> collections;
