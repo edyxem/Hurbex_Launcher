@@ -258,13 +258,14 @@ test('the connection only speaks: whoever writes into it is cut off', async () =
 });
 
 test('five connections at most for a player, the oldest goes; and not without end', async () => {
+    // A player of this test only: ten connections a minute are allowed, the other tests would use some.
     const all = [];
-    for (let i = 0; i < 6; ++i) all.push(await live('token-eve'));
+    for (let i = 0; i < 6; ++i) all.push(await live('token-zoe'));
     await soon();
     assert.deepEqual(all.map(one => one.socket.readyState === WebSocket.OPEN), [false, true, true, true, true, true]);
     let refused = 0;
-    for (let i = 0; i < 12; ++i) {
-        const one = await live('token-eve');
+    for (let i = 0; i < 20; ++i) { // enough for two minutes' worth, if a new one starts meanwhile
+        const one = await live('token-zoe');
         one.opened ? one.socket.close(1000) : ++refused;
     }
     assert.ok(refused > 0, 'more than ten connections in a minute');
@@ -281,5 +282,5 @@ test('one address that insists is stopped before Supabase is asked', async () =>
 test('no token and no key in what the server writes', () => {
     const log = server.log();
     assert.ok(log.includes('PUT /v1/presence')); // it does write what happens
-    for (const secret of ['a secret for bob', 'token-aya', 'token-bob', 'token-eve', 'token-false', SERVER_KEY]) assert.ok(!log.includes(secret), secret);
+    for (const secret of ['a secret for bob', 'token-aya', 'token-bob', 'token-eve', 'token-zoe', 'token-false', SERVER_KEY]) assert.ok(!log.includes(secret), secret);
 });

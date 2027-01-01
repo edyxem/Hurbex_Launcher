@@ -1,4 +1,4 @@
-// A fake Supabase for the tests: three players, and a list of everything it was asked.
+// A fake Supabase for the tests: four players, and a list of everything it was asked.
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 
@@ -6,8 +6,8 @@ export const SERVER_KEY = 'the-secret-server-key';
 export type Asked = { path: string; apikey: string; authorization: string; body: any };
 
 export async function startFakeSupabase() {
-    const players = new Map([['token-aya', 'aya'], ['token-bob', 'bob'], ['token-eve', 'eve']]);
-    const friends: Record<string, string[]> = { aya: ['bob'], bob: ['aya'], eve: [] };
+    const players = new Map([['token-aya', 'aya'], ['token-bob', 'bob'], ['token-eve', 'eve'], ['token-zoe', 'zoe']]);
+    const friends: Record<string, string[]> = { aya: ['bob'], bob: ['aya'], eve: [], zoe: [] };
     const groups: Record<string, string[]> = { trio: ['aya', 'bob', 'eve'] };
     const asked: Asked[] = [];
     const fake = { asked, friends, groups, answer: 200, url: '', stop: () => server.close() };
