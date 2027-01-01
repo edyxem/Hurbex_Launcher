@@ -70,7 +70,7 @@ active de la mémoire des autres launchers et les amis intégrés.
 - **v1.0.x (décembre 2026)** — suivi de la bêta : journal local, « Signaler un problème »,
   rapports de plantage avec accord, guide du joueur (section 6.13).
 - **Plus tard** — voir [roadmap.fr.md](roadmap.fr.md) : rejoindre un ami et émulateurs (v1.3),
-  consolidation (v1.4), gestionnaire de launchers (v1.5), moteur d'acquisition (v1.6), Linux et
+  consolidation (v1.4), gestionnaire de launchers (v1.5), Linux et
   macOS (v2.0), écosystème communautaire, application mobile et sauvegardes cloud (v2.x).
 
 ### Jamais (des choix, pas des oublis)
@@ -255,7 +255,7 @@ jamais une promesse que le jeu ne peut pas tenir.
 | F-CD-05 | Easter eggs : code Konami (mode arcade), logo cliqué 5 fois | v1 |
 
 Rejoindre (F-AM-06 à 08, section 6.8.1) arrive en v1.3. Les exigences des émulateurs (F-EM-01 à 09)
-des sauvegardes cloud (F-SC-01 à 05) et de l'application mobile (F-MO-01 à 07), ainsi que celles des v1.5, v1.6 et v2.0, sont dans
+des sauvegardes cloud (F-SC-01 à 05) et de l'application mobile (F-MO-01 à 07), ainsi que celles des v1.5 et v2.0, sont dans
 [roadmap.fr.md](roadmap.fr.md).
 
 ### 6.13 Rapports et aide

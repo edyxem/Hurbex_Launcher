@@ -11,7 +11,7 @@ and keeps the other launchers closed when they are not needed.
 Read before a big change: [docs/product.md](docs/product.md) (what it does, requirement IDs such as
 F-LA-01), [docs/architecture.md](docs/architecture.md) (how the code is organised),
 [docs/decisions.md](docs/decisions.md) (why), [docs/roadmap.md](docs/roadmap.md) (what comes when).
-Features planned for later (emulators, launcher manager, acquisition engine, Linux and macOS, cloud saves, more languages) are described in
+Features planned for later (emulators, launcher manager, Linux and macOS, cloud saves, more languages) are described in
 the roadmap: keep the architecture ready for them, but do not build them before their version.
 
 ## Stack (do not change without asking)
