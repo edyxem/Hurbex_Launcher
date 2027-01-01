@@ -8,7 +8,7 @@ choisi sont dans [decisions.fr.md](decisions.fr.md). Ce qui a changé dans chaqu
 [CHANGELOG.fr.md](../CHANGELOG.fr.md).
 
 **Vision** : Hurbex est l'endroit unique où un joueur PC organise sa bibliothèque, retrouve ses
-amis et gère ses launchers.
+amis, gère ses launchers et obtient ses jeux depuis des sources alimentées par la communauté.
 
 **Règles de cette feuille de route**
 
@@ -32,6 +32,7 @@ amis et gère ses launchers.
 | Mars 2027 | **v1.3** | Rejoindre un ami en jeu, émulateurs | Haute |
 | Avril 2027 | **v1.4** | Consolidation (retours de la bêta) | Haute |
 | Mai 2027 | **v1.5** | Gestionnaire de launchers | Moyenne |
+| Juin → août 2027 | **v1.6** | Moteur d'acquisition (sources, téléchargement, installation) | Haute |
 | Septembre → novembre 2027 | **v2.0** | Hurbex sur Linux et macOS | Haute |
 | Décembre 2027 → | **v2.x** | Écosystème communautaire, application mobile | Progressive |
 
@@ -247,6 +248,134 @@ fonctions propriétaires ; les mises à jour sont déléguées aux fournisseurs.
 
 ---
 
+## v1.6 — Moteur d'acquisition (juin → août 2027)
+
+Hurbex ne se contente plus de référencer les jeux installés : il permet de les **obtenir et de
+les installer** à partir de sources alimentées par la communauté, sur le modèle d'Hydra, en plus
+simple et plus automatique. Hurbex n'héberge aucun fichier de jeu.
+
+### Le principe
+
+1. **Un jeu est listé de base** dans le Catalogue d'Hurbex (nom, jaquette, description, éditeur,
+   éditions — d'après IGDB, comme la bibliothèque).
+2. **Un lien de téléchargement direct peut y être ajouté** ; tout le monde peut ensuite
+   télécharger le jeu depuis ce lien.
+3. Les liens viennent de **sources** :
+   - **sources de base**, ajoutées en amont par le projet ; une API (fonction serveur Supabase)
+     les récupère régulièrement et les fusionne dans le Catalogue ;
+   - **sources communautaires**, ajoutées par les joueurs (URL d'un manifeste JSON, format
+     inspiré d'Hydra), ou un lien ajouté directement sur la fiche d'un jeu.
+4. Le joueur choisit une source, confirme, et Hurbex fait le reste : téléchargement,
+   vérification, extraction, analyse, installation, ajout à la bibliothèque.
+
+### A. Catalogue
+
+| ID | Exigence |
+|---|---|
+| F-CA-01 | Écran **Catalogue** : chercher un jeu non installé, voir sa fiche (infos, captures, éditions) |
+| F-CA-02 | Sur la fiche : les liens disponibles, avec la source, la taille, la version, l'édition, la date, l'état |
+| F-CA-03 | « Obtenir » quand au moins un lien existe ; sinon « Ajouter à ma wishlist » |
+| F-CA-04 | Ajouter un lien direct sur la fiche d'un jeu (compte nécessaire) |
+
+### B. Sources
+
+| ID | Exigence |
+|---|---|
+| F-SO-01 | Sources de base intégrées, récupérées par l'API du projet (fonction serveur) |
+| F-SO-02 | Ajouter une source par URL ou en important un manifeste JSON |
+| F-SO-03 | Actualiser, désactiver, supprimer une source ; voir sa provenance, son historique, son état (disponible ou non) |
+| F-SO-04 | Signaler une source ou un lien (cassé, faux, dangereux) |
+| F-SO-05 | Format du manifeste versionné et validé strictement (schéma JSON) ; un manifeste invalide est refusé en entier |
+| F-SO-06 | Retirer une source ne supprime jamais un jeu déjà installé |
+
+### C. Reconnaissance des jeux
+
+| ID | Exigence |
+|---|---|
+| F-MA-01 | Reconnaître un même jeu sous plusieurs noms (« The Witcher 3 », « The Witcher 3: Wild Hunt », « Witcher 3 Complete Edition ») d'après l'identifiant IGDB, le nom normalisé, l'éditeur, la plateforme |
+| F-MA-02 | Distinguer les éditions et les versions d'un même jeu |
+| F-MA-03 | Correspondance incertaine : proposée au joueur, qui valide ou corrige |
+
+### D. Téléchargements
+
+| ID | Exigence |
+|---|---|
+| F-DL-01 | HTTP/HTTPS direct (WinHTTP, déjà utilisé ; reprise par plages d'octets) |
+| F-DL-02 | BitTorrent (liens magnet et fichiers .torrent) |
+| F-DL-03 | Pause, reprise, file d'attente, limite de vitesse, nouvel essai automatique après une coupure |
+| F-DL-04 | Tâches gardées dans SQLite : elles reprennent après un redémarrage ou un plantage |
+| F-DL-05 | Pendant un jeu : téléchargements en pause ou ralentis (réglable), pour ne pas gêner le jeu |
+
+### E. Archives
+
+| ID | Exigence |
+|---|---|
+| F-AR-01 | Formats : ZIP, 7Z, TAR, GZ, archives en plusieurs parties |
+| F-AR-02 | Détection du format, vérification de l'intégrité (empreinte SHA-256 quand la source la donne) |
+| F-AR-03 | Espace disque vérifié avant ; fichiers temporaires nettoyés après |
+| F-AR-04 | Extraction sûre : aucun fichier écrit hors du dossier cible (chemins `..`, absolus et liens refusés) |
+
+### F. Analyse et installation
+
+| ID | Exigence |
+|---|---|
+| F-IN-01 | Analyse du dossier : exécutables, installateur officiel éventuel, dépendances (DirectX, VC++), exécutables secondaires |
+| F-IN-02 | Exécutable principal proposé ; le joueur peut corriger (comme F-PL-03) |
+| F-IN-03 | Jeu avec installateur : lancé seulement après la confirmation du joueur, jamais en silence |
+| F-IN-04 | Dossier final choisi par le joueur (par défaut `Jeux Hurbex`) ; jeu ajouté à la bibliothèque avec ses métadonnées, prêt à lancer |
+| F-IN-05 | Désinstaller un jeu obtenu par Hurbex, avec une copie de sécurité de ses sauvegardes d'abord |
+
+### Le parcours complet
+
+```
+Catalogue → choix d'une source → confirmation (source, destination, taille)
+  → téléchargement (HTTP / BitTorrent) → vérification et extraction
+  → analyse et installation → bibliothèque (prêt à jouer)
+```
+
+### Découpage en trois mois
+
+| Mois | Étapes | Livré |
+|---|---|---|
+| Juin 2027 | Téléchargements (HTTP puis BitTorrent), persistance, écran Téléchargements | interne |
+| Juillet 2027 | Format du manifeste, sources de base et API serveur, sources communautaires, Catalogue, reconnaissance des jeux | interne |
+| Août 2027 | Archives, analyse, installation, parcours complet, signalement, recette | **v1.6 publique** |
+
+### Code et bibliothèques (à confirmer à ce moment-là)
+
+- Nouveaux modules : `src/services/acquisition` (sources, reconnaissance, parcours),
+  `src/services/downloads`, `src/services/install`, `src/adapters/torrent`,
+  `src/adapters/archive` ; côté serveur, les tables `sources`, `catalog_links`, `reports` (RLS)
+  et une fonction `sources-sync`.
+- HTTP : **WinHTTP**, déjà là (plutôt que libcurl : pas de doublon).
+- BitTorrent : **libtorrent-rasterbar** (licence BSD) ; sa taille est à mesurer, l'installateur
+  doit rester sous 25 Mo.
+- Archives : **libarchive** (licence BSD) pour ZIP, 7Z, TAR et GZ ; le RAR en plusieurs parties
+  est à vérifier (le décompresseur officiel n'est pas sous licence libre).
+
+### Sécurité et confiance
+
+- Une source communautaire est une donnée **non fiable** jusqu'à validation.
+- Aucune exécution automatique de script venant d'une source ; confirmation avant toute
+  installation.
+- Empreintes et signatures vérifiées quand elles existent ; avertissement clair sinon.
+- Extraction contrôlée (F-AR-04) ; fichiers téléchargés analysés par Windows Defender avant
+  l'installation.
+- Historique des opérations (quoi, d'où, quand).
+- Une source ou un lien signalé peut être retiré ; une procédure de retrait est publiée pour les
+  ayants droit.
+
+**Critère de sortie** : un joueur choisit un jeu dans le Catalogue, le télécharge depuis une
+source, et Hurbex l'extrait, le vérifie, l'installe et l'ajoute à la bibliothèque sans
+manipulation manuelle ; un téléchargement coupé reprend après un redémarrage.
+
+**À mettre à jour à ce moment-là** : le principe « Jeux installés uniquement » de
+[product.fr.md](product.fr.md) (la Bibliothèque reste les jeux installés, le Catalogue montre les
+jeux qu'on peut obtenir), le tableau « Jamais », `AGENTS.md`, [privacy.fr.md](privacy.fr.md) et
+[legal.fr.md](legal.fr.md).
+
+---
+
 ## v2.0 — Hurbex sur Linux et macOS (septembre → novembre 2027)
 
 La même application, les mêmes écrans, le même compte et les mêmes amis sur Windows, Linux et
@@ -291,7 +420,9 @@ peut pas le mesurer sans injection.
 Linux passe avant macOS : plus de joueurs PC, le Steam Deck, une distribution gratuite.
 
 **À décider à ce moment-là** : le compte Apple Developer (environ 99 $ par an, nécessaire pour
-que macOS ouvre l'application sans alerte) ; un PC Linux et un Mac de référence pour les budgets.
+que macOS ouvre l'application sans alerte) ; l'acquisition (v1.6) sur Linux et macOS, où la
+plupart des jeux Windows passent par Proton ou Wine ; un PC Linux et un Mac de référence pour les
+budgets.
 
 **Critère de sortie** : sur Linux et sur macOS, installer Hurbex, voir ses jeux installés, les
 lancer, suivre le temps de jeu et retrouver ses amis, dans les mêmes budgets que sur Windows.
@@ -306,14 +437,17 @@ lancer, suivre le temps de jeu et retrouver ses amis, dans les mêmes budgets qu
 
 Chaque bloc deviendra une version (v2.1, v2.2…), dans l'ordre choisi à ce moment-là.
 
+- **Communauté des sources** : répertoire public des sources, pages de présentation,
+  versionnement des manifestes, modération, historique des modifications, indicateur de
+  fiabilité (liens qui marchent, signalements).
 - **Hub communautaire** : profils publics personnalisables, bibliothèques et collections
   partageables, jeux favoris, avis et notes, recommandations de la communauté.
 - **Statistiques avancées** : par semaine et par mois, bilan annuel, objectifs personnels,
   comparaison avec les amis (données partagées seulement).
-- **Wishlist et recommandations** : jeux à surveiller, recommandations selon les genres,
-  notifications sous conditions.
-- **Application mobile** (ci-dessous) : la bibliothèque, les statistiques et les amis, depuis le
-  téléphone.
+- **Wishlist et recommandations** : jeux à surveiller, disponibilité (un lien arrive dans le
+  Catalogue), recommandations selon les genres, notifications sous conditions.
+- **Application mobile** (ci-dessous) : la bibliothèque, les statistiques, les amis et les téléchargements
+  du PC, depuis le téléphone.
 - **Sauvegardes cloud** (ci-dessous).
 - **Autres** : mode TV (les manettes sont arrivées en 1.0.1), import de la bibliothèque, captures F12, images complètes
   (logo ; la bannière derrière l'accueil est arrivée en 1.0.1), dons.
@@ -321,19 +455,19 @@ Chaque bloc deviendra une version (v2.1, v2.2…), dans l'ordre choisi à ce mom
 
 ### Application mobile
 
-Hurbex sur le téléphone (Android et iPhone), avec le même compte : sa bibliothèque dans la poche.
-Les jeux PC ne tournent pas sur le téléphone.
+Hurbex sur le téléphone (Android et iPhone), avec le même compte : sa bibliothèque dans la poche, et son
+PC à distance. Les jeux PC ne tournent pas sur le téléphone : un téléchargement lancé depuis le
+téléphone se fait sur le PC.
 
 | ID | Exigence |
 |---|---|
 | F-MO-01 | Toute la bibliothèque sur le téléphone : jaquettes, fiches, recherche, collections, favoris ; ce qu'on change sur le téléphone arrive sur le PC |
 | F-MO-02 | Statistiques : temps de jeu, sessions, récaps, badges et niveau |
+| F-MO-03 | Choisir un jeu dans le Catalogue (v1.6) et lancer son téléchargement sur le PC ; le suivre, le mettre en pause, le reprendre |
+| F-MO-04 | PC éteint ou en veille : la demande attend et démarre quand Hurbex est de retour sur le PC |
 | F-MO-05 | Amis : présence, chat, invitations, parties prévues, avec des notifications sur le téléphone |
 | F-MO-06 | Wishlist et ses alertes de sortie et de promo |
 | F-MO-07 | Lier un téléphone à un PC est facultatif, désactivé par défaut et confirmé sur le PC ; un téléphone perdu se délie depuis le PC ou depuis le compte |
-
-F-MO-03 et F-MO-04 (téléchargements lancés depuis le téléphone) sont abandonnées avec le moteur
-d'acquisition ([decisions.fr.md](decisions.fr.md), 2027-01-01).
 
 **À décider à ce moment-là** :
 
@@ -344,7 +478,8 @@ d'acquisition ([decisions.fr.md](decisions.fr.md), 2027-01-01).
 - **La technique** : l'interface Windows (RmlUi) n'est pas faite pour les téléphones ; soit le `core` en
   C++ partagé sous une interface mobile, soit une application à part qui parle au même serveur.
 - **La distribution** : Google Play (environ 25 $ une fois) et l'App Store (compte Apple Developer, environ
-  99 $ par an, commun avec macOS).
+  99 $ par an, commun avec macOS). Leurs règles peuvent refuser la partie téléchargements (F-MO-03) : à
+  vérifier avant de la coder.
 
 **À mettre à jour à ce moment-là** : F-PL-08 dans [product.fr.md](product.fr.md),
 [privacy.fr.md](privacy.fr.md), [legal.fr.md](legal.fr.md), [architecture.fr.md](architecture.fr.md),
@@ -380,6 +515,7 @@ Backblaze B2.
 | v1.3 | Rejoindre testé sur Steam · deux émulateurs testés · aucune ROM fournie |
 | v1.4 | Retours de la bêta traités · régressions corrigées · performances vérifiées · nouveautés documentées |
 | v1.5 | Launchers détectés · intégrations testées · chemins gérés · mises à jour déléguées |
+| v1.6 | Sources validées · téléchargements reprenables · extraction sûre · analyse des exécutables · ajout automatique · reprise après plantage · installateur < 25 Mo |
 | v2.0 | Recette passée sur Linux et macOS · budgets mesurés sur les trois systèmes · Windows sans régression · installation sans droits administrateur |
 
 ## Principes qui guident toutes les décisions
@@ -388,7 +524,7 @@ Backblaze B2.
 2. **Interopérabilité** : travailler avec les launchers, pas les remplacer.
 3. **Automatisation** : moins de manipulations manuelles.
 4. **Communauté** : les joueurs enrichissent l'écosystème.
-5. **Sécurité** : fichiers et opérations contrôlés.
+5. **Sécurité** : sources, fichiers et opérations contrôlés.
 6. **Modularité** : chaque domaine a son module et ses interfaces, sans dépendre de l'interface
    graphique.
 7. **Légèreté** : chaque version respecte les budgets.

@@ -7,7 +7,7 @@ later versions are here. The reasons behind the order are in [decisions.md](deci
 changed in each released version: [CHANGELOG.md](../CHANGELOG.md).
 
 **Vision**: Hurbex is the one place where a PC player organises their library, finds their
-friends and manages their launchers.
+friends, manages their launchers and gets their games from community-fed sources.
 
 **Rules of this roadmap**
 
@@ -30,6 +30,7 @@ friends and manages their launchers.
 | March 2027 | **v1.3** | Join a friend in game, emulators | High |
 | April 2027 | **v1.4** | Consolidation (beta feedback) | High |
 | May 2027 | **v1.5** | Launcher manager | Medium |
+| June → August 2027 | **v1.6** | Acquisition engine (sources, downloads, installation) | High |
 | September → November 2027 | **v2.0** | Hurbex on Linux and macOS | High |
 | December 2027 → | **v2.x** | Community ecosystem, mobile app | Progressive |
 
@@ -232,6 +233,130 @@ proprietary features; updates are delegated to the providers.
 
 ---
 
+## v1.6 — Acquisition engine (June → August 2027)
+
+Hurbex no longer only lists the installed games: it lets players **get and install** them from
+community-fed sources, on Hydra's model, simpler and more automatic. Hurbex hosts no game file.
+
+### How it works
+
+1. **A game is listed by default** in Hurbex's Catalogue (name, cover, description, publisher,
+   editions — from IGDB, like the library).
+2. **A direct download link can be added to it**; everyone can then download the game from that
+   link.
+3. Links come from **sources**:
+   - **built-in sources**, added upstream by the project; an API (Supabase server function)
+     fetches them regularly and merges them into the Catalogue;
+   - **community sources**, added by players (URL of a JSON manifest, a format inspired by
+     Hydra's), or a link added directly on a game's page.
+4. The player picks a source, confirms, and Hurbex does the rest: download, check, extraction,
+   analysis, installation, added to the library.
+
+### A. Catalogue
+
+| ID | Requirement |
+|---|---|
+| F-CA-01 | **Catalogue** screen: search a game that is not installed, see its page (information, screenshots, editions) |
+| F-CA-02 | On the page: the available links, with source, size, version, edition, date, state |
+| F-CA-03 | "Get" when at least one link exists; otherwise "Add to my wishlist" |
+| F-CA-04 | Add a direct link on a game's page (account needed) |
+
+### B. Sources
+
+| ID | Requirement |
+|---|---|
+| F-SO-01 | Built-in sources, fetched by the project's API (server function) |
+| F-SO-02 | Add a source by URL or by importing a JSON manifest |
+| F-SO-03 | Refresh, turn off, remove a source; see its origin, history and state (available or not) |
+| F-SO-04 | Report a source or a link (broken, fake, dangerous) |
+| F-SO-05 | Versioned manifest format, strictly validated (JSON schema); an invalid manifest is refused as a whole |
+| F-SO-06 | Removing a source never removes a game already installed |
+
+### C. Game matching
+
+| ID | Requirement |
+|---|---|
+| F-MA-01 | Recognise the same game under several names ("The Witcher 3", "The Witcher 3: Wild Hunt", "Witcher 3 Complete Edition") from the IGDB ID, the normalised name, the publisher, the platform |
+| F-MA-02 | Tell apart the editions and versions of the same game |
+| F-MA-03 | Uncertain match: proposed to the player, who confirms or corrects it |
+
+### D. Downloads
+
+| ID | Requirement |
+|---|---|
+| F-DL-01 | Direct HTTP/HTTPS (WinHTTP, already used; resume through byte ranges) |
+| F-DL-02 | BitTorrent (magnet links and .torrent files) |
+| F-DL-03 | Pause, resume, queue, speed limit, automatic retry after a cut |
+| F-DL-04 | Tasks kept in SQLite: they resume after a restart or a crash |
+| F-DL-05 | During a game: downloads paused or slowed down (setting), so the game is not disturbed |
+
+### E. Archives
+
+| ID | Requirement |
+|---|---|
+| F-AR-01 | Formats: ZIP, 7Z, TAR, GZ, multi-part archives |
+| F-AR-02 | Format detection, integrity check (SHA-256 hash when the source gives one) |
+| F-AR-03 | Disk space checked first; temporary files cleaned up afterwards |
+| F-AR-04 | Safe extraction: no file written outside the target folder (`..`, absolute paths and links refused) |
+
+### F. Analysis and installation
+
+| ID | Requirement |
+|---|---|
+| F-IN-01 | Folder analysis: executables, official installer if any, dependencies (DirectX, VC++), secondary executables |
+| F-IN-02 | Main executable proposed; the player can correct it (like F-PL-03) |
+| F-IN-03 | Game with an installer: started only after the player confirms, never silently |
+| F-IN-04 | Final folder chosen by the player (default `Hurbex Games`); game added to the library with its metadata, ready to launch |
+| F-IN-05 | Uninstall a game obtained through Hurbex, with a safety copy of its saves first |
+
+### The full path
+
+```
+Catalogue → source chosen → confirmation (source, destination, size)
+  → download (HTTP / BitTorrent) → check and extraction
+  → analysis and installation → library (ready to play)
+```
+
+### Cut into three months
+
+| Month | Steps | Delivered |
+|---|---|---|
+| June 2027 | Downloads (HTTP then BitTorrent), persistence, Downloads screen | internal |
+| July 2027 | Manifest format, built-in sources and server API, community sources, Catalogue, game matching | internal |
+| August 2027 | Archives, analysis, installation, full path, reporting, acceptance | **public v1.6** |
+
+### Code and libraries (to confirm at that time)
+
+- New modules: `src/services/acquisition` (sources, matching, path), `src/services/downloads`,
+  `src/services/install`, `src/adapters/torrent`, `src/adapters/archive`; on the server, tables
+  `sources`, `catalog_links`, `reports` (RLS) and a `sources-sync` function.
+- HTTP: **WinHTTP**, already there (rather than libcurl: no duplicate).
+- BitTorrent: **libtorrent-rasterbar** (BSD licence); its size must be measured, the installer
+  must stay under 25 MB.
+- Archives: **libarchive** (BSD licence) for ZIP, 7Z, TAR and GZ; multi-part RAR to be checked
+  (the official decompressor is not under a free licence).
+
+### Security and trust
+
+- A community source is **untrusted** data until validated.
+- No script from a source is ever run automatically; confirmation before any installation.
+- Hashes and signatures checked when they exist; a clear warning otherwise.
+- Controlled extraction (F-AR-04); downloaded files scanned by Windows Defender before
+  installation.
+- History of operations (what, from where, when).
+- A reported source or link can be removed; a takedown procedure is published for rights
+  holders.
+
+**Exit criterion**: a player picks a game in the Catalogue, downloads it from a source, and Hurbex
+extracts, checks, installs and adds it to the library with no manual step; an interrupted download
+resumes after a restart.
+
+**To update at that time**: the "Installed games only" principle of [product.md](product.md) (the
+Library stays the installed games, the Catalogue shows the games that can be obtained), the
+"Never" table, `AGENTS.md`, [privacy.md](privacy.md) and [legal.md](legal.md).
+
+---
+
 ## v2.0 — Hurbex on Linux and macOS (September → November 2027)
 
 The same application, the same screens, the same account and the same friends on Windows, Linux
@@ -276,7 +401,8 @@ measured without injection.
 Linux comes before macOS: more PC players, the Steam Deck, free distribution.
 
 **To decide at that time**: the Apple Developer account (about $99 a year, needed for macOS to
-open the app without a warning); a reference Linux PC and Mac for the budgets.
+open the app without a warning); acquisition (v1.6) on Linux and macOS, where most Windows games
+run through Proton or Wine; a reference Linux PC and Mac for the budgets.
 
 **Exit criterion**: on Linux and on macOS, install Hurbex, see the installed games, launch them,
 track playtime and find friends, within the same budgets as on Windows.
@@ -291,13 +417,16 @@ Linux" line of the "Never" table in [product.md](product.md), [architecture.md](
 
 Each block will become a version (v2.1, v2.2…), in the order chosen at that time.
 
+- **Source community**: public directory of sources, presentation pages, manifest versioning,
+  moderation, change history, reliability indicator (working links, reports).
 - **Community hub**: customisable public profiles, shareable libraries and collections, favourite
   games, reviews and ratings, community recommendations.
 - **Advanced statistics**: per week and per month, yearly review, personal goals, comparison with
   friends (shared data only).
-- **Wishlist and recommendations**: games to watch, recommendations by genre, notifications on
-  conditions.
-- **Mobile app** (below): the library, the statistics and the friends, from the phone.
+- **Wishlist and recommendations**: games to watch, availability (a link arrives in the
+  Catalogue), recommendations by genre, notifications on conditions.
+- **Mobile app** (below): the library, the statistics, the friends and the downloads of the PC, from the
+  phone.
 - **Cloud saves** (below).
 - **Others**: TV mode (controllers came in 1.0.1), library import, F12 screenshots, full artwork (logo; the banner behind Home came in 1.0.1),
   donations.
@@ -305,19 +434,18 @@ Each block will become a version (v2.1, v2.2…), in the order chosen at that ti
 
 ### Mobile app
 
-Hurbex on the phone (Android and iPhone), with the same account: the library in the pocket. PC games
-do not run on the phone.
+Hurbex on the phone (Android and iPhone), with the same account: the library in the pocket, and the PC
+at a distance. PC games do not run on the phone: a download started from the phone happens on the PC.
 
 | ID | Requirement |
 |---|---|
 | F-MO-01 | The whole library on the phone: covers, game pages, search, collections, favourites; changes made on the phone reach the PC |
 | F-MO-02 | Statistics: playtime, sessions, recaps, badges and level |
+| F-MO-03 | Pick a game in the Catalogue (v1.6) and start its download on the PC; follow it, pause it, resume it |
+| F-MO-04 | PC off or asleep: the request waits and starts when Hurbex is back on the PC |
 | F-MO-05 | Friends: presence, chat, invitations, planned games, with notifications on the phone |
 | F-MO-06 | Wishlist and its release and sale alerts |
 | F-MO-07 | Linking a phone to a PC is optional, off by default and confirmed on the PC; a lost phone is unlinked from the PC or from the account |
-
-F-MO-03 and F-MO-04 (downloads started from the phone) were dropped with the acquisition engine
-([decisions.md](decisions.md), 2027-01-01).
 
 **To decide at that time**:
 
@@ -327,7 +455,7 @@ F-MO-03 and F-MO-04 (downloads started from the phone) were dropped with the acq
 - **The technology**: the Windows interface (RmlUi) is not made for phones; either the C++ `core` shared
   under a mobile interface, or a separate app that talks to the same server.
 - **Distribution**: Google Play (about $25 once) and the App Store (Apple Developer account, about $99 a
-  year, shared with macOS).
+  year, shared with macOS). Their rules may refuse the downloads part (F-MO-03): to check before coding it.
 
 **To update at that time**: F-PL-08 in [product.md](product.md), [privacy.md](privacy.md),
 [legal.md](legal.md), [architecture.md](architecture.md), `AGENTS.md`.
@@ -361,6 +489,7 @@ the index (game, date, size, hash); behind a port, so it can move to Cloudflare 
 | v1.3 | Join tested on Steam · two emulators tested · no ROM provided |
 | v1.4 | Beta feedback handled · regressions fixed · performance checked · new features documented |
 | v1.5 | Launchers detected · integrations tested · paths handled · updates delegated |
+| v1.6 | Sources validated · resumable downloads · safe extraction · executable analysis · automatic adding · recovery after a crash · installer < 25 MB |
 | v2.0 | Acceptance passed on Linux and macOS · budgets measured on the three systems · no regression on Windows · installation without administrator rights |
 
 ## Principles behind every decision
@@ -369,6 +498,6 @@ the index (game, date, size, hash); behind a port, so it can move to Cloudflare 
 2. **Interoperability**: work with the launchers, not replace them.
 3. **Automation**: fewer manual steps.
 4. **Community**: players enrich the ecosystem.
-5. **Security**: files and operations under control.
+5. **Security**: sources, files and operations under control.
 6. **Modularity**: each domain has its module and interfaces, independent of the user interface.
 7. **Lightness**: every version respects the budgets.
