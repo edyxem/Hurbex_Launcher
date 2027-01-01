@@ -11,6 +11,7 @@ add_executable(hurbex_tests
     test_local.cpp
     test_library.cpp
     test_launch_sessions.cpp
+    test_open_sessions.cpp
     test_saves.cpp
     test_sqlite.cpp
     test_demo.cpp

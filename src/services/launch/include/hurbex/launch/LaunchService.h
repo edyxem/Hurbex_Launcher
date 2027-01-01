@@ -38,6 +38,10 @@ public:
     // starts when the game process really started (playtime exact to the minute).
     void setActualStart(const GameId& id, Clock::time_point start);
 
+    // Hurbex was closed and opened again during the game: it is running since `start`. Nothing is
+    // published (nothing starts on the screens). False when it is already followed.
+    bool resume(const Game& game, Clock::time_point start);
+
     // The game process was never found (launch cancelled in the store): no session recorded.
     void abandon(const GameId& id);
 

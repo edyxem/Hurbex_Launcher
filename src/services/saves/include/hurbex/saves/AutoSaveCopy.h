@@ -1,7 +1,7 @@
 #pragma once
 // The automatic copy of a game's saves after each session (requirement F-FI-04).
 //
-// It listens to "a game ended" (PartieTerminee) and, on a background thread, asks SaveService
+// It listens to "a game ended" (PartieTerminee, or PartieRetrouvee at start) and, on a background thread, asks SaveService
 // for a copy when: the player left the setting on, the game has a saves folder, and that folder
 // changed since its last copy. The last rule matters for very short sessions (a game that
 // crashes at start, ten times): identical copies would push the useful older ones out.
@@ -42,6 +42,7 @@ public:
 private:
     EventBus& bus_;
     EventBus::SubscriptionId subscription_ = 0;
+    EventBus::SubscriptionId foundSubscription_ = 0; // PartieRetrouvee: ended while Hurbex was closed
 };
 
 } // namespace hurbex

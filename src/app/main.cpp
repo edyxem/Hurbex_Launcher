@@ -730,6 +730,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
             [&app](const hurbex::GameId& id) { return hurbex::GameSettings(*app.storage).load(id).saveFolder; },
             [&background](std::function<void()> job) { background.run(std::move(job)); });
     }
+    app.recoverOpenSessions(); // a game cut by the last shutdown: counted, and its saves copied
     app.bus.subscribe<hurbex::events::SauvegardeCopiee>([&](const hurbex::events::SauvegardeCopiee& e) {
         if (e.copy.automatic) { // published on the queue's thread; "Copy now" refreshes the page itself
             dispatcher.post([&gamePage, id = e.copy.game] { gamePage.savesCopied(id); });

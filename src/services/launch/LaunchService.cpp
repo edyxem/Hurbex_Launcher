@@ -89,6 +89,12 @@ LaunchResult LaunchService::play(const Game& detected, const LaunchOptions& opti
     return result;
 }
 
+bool LaunchService::resume(const Game& game, Clock::time_point start) {
+    std::scoped_lock lock(mutex_);
+    // Who opened the launcher is no longer known: as if the player did, so it is never closed.
+    return running_.try_emplace(game.id, Running{.game = game, .start = start, .launcherWasOpenBefore = true}).second;
+}
+
 void LaunchService::setActualStart(const GameId& id, Clock::time_point start) {
     std::scoped_lock lock(mutex_);
     if (const auto it = running_.find(id); it != running_.end()) {

@@ -25,6 +25,7 @@ private:
     IStorage& storage_;
     EventBus& bus_;
     EventBus::SubscriptionId subscription_ = 0;
+    EventBus::SubscriptionId foundSubscription_ = 0; // PartieRetrouvee: ended while Hurbex was closed
 };
 
 } // namespace hurbex

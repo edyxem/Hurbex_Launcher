@@ -26,6 +26,9 @@ App::App(UiDispatcher& d, LibraryMode mode) : dispatcher(d) {
     library = std::make_unique<LibraryService>(platforms, *storage, bus);
     launch = std::make_unique<LaunchService>(platforms, system, bus);
     sessions = std::make_unique<SessionService>(*storage, bus);
+    if (mode == LibraryMode::Real) { // after `sessions`: the session is recorded, then the record goes
+        openSessions = std::make_unique<OpenSessions>(*storage, bus);
+    }
     saves = std::make_unique<SaveService>(*storage, bus, data / "saves");
     saves->setProtectedFolders(paths::protectedFolders()); // never a whole Documents as a saves folder
 
@@ -37,12 +40,19 @@ App::App(UiDispatcher& d, LibraryMode mode) : dispatcher(d) {
             if (!game || !tracker.track(*game, e.at)) {
                 return; // no install folder (demo games): nothing to follow
             }
+            if (openSessions) {
+                openSessions->add(e.game, e.at);
+            }
             wakeTracker();
             return;
         }
-        watcher.watch(e.processId, [this, id = e.game] {
+        const bool watching = watcher.watch(e.processId, [this, id = e.game] {
             dispatcher.post([this, id] { launch->onGameExited(id); });
         });
+        if (watching && openSessions) {
+            openSessions->add(e.game, e.at);
+            wakeTracker(); // from now on it writes "still there" every minute
+        }
     });
     startTrackerThread();
 
@@ -76,6 +86,9 @@ std::filesystem::path App::databaseFile(LibraryMode mode) {
 
 App::~App() {
     folderWatcher.stop(); // before the library it calls goes away
+    if (openSessions) {
+        openSessions->saveNow(); // a game still runs: its time until now is kept
+    }
 }
 
 void App::registerPlatforms(LibraryMode mode) {
@@ -144,6 +157,25 @@ void App::watchLocalFolders(std::function<void()> onDone) {
     });
 }
 
+void App::recoverOpenSessions() {
+    const auto left = openSessions ? openSessions->leftOpen() : std::vector<OpenSession>();
+    if (left.empty()) {
+        return;
+    }
+    const auto processes = system.runningProcesses();
+    for (const auto& open : left) {
+        const auto game = library->find(open.game);
+        const auto process = game ? GameProcessTracker::findGameProcess(processes, *game) : std::nullopt;
+        // Started after Hurbex last saw the game: the player closed it, then opened it again.
+        if (process && process->started <= open.lastSeen && tracker.track(*game, open.start)) {
+            launch->resume(*game, open.start);
+            wakeTracker();
+        } else {
+            openSessions->recover(open);
+        }
+    }
+}
+
 void App::wakeTracker() {
     {
         std::scoped_lock lock(trackerMutex_);
@@ -157,10 +189,17 @@ void App::startTrackerThread() {
         while (!stop.stop_requested()) {
             {
                 std::unique_lock lock(trackerMutex_);
-                // Poll every 2 s while searching; otherwise sleep until a launch or an exit wakes us.
-                const auto wait = tracker.needsPolling() ? std::chrono::seconds(2) : std::chrono::hours(1);
+                // Poll every 2 s while searching; once a minute while a game runs, to write that it is
+                // still there; otherwise sleep until a launch or an exit wakes us.
+                const bool playing = openSessions && openSessions->any();
+                const std::chrono::seconds wait = tracker.needsPolling() ? std::chrono::seconds(2)
+                                                  : playing              ? std::chrono::minutes(1)
+                                                                         : std::chrono::hours(1);
                 trackerWake_.wait_for(lock, stop, wait, [this] { return trackerWakeRequested_; });
                 trackerWakeRequested_ = false;
+            }
+            if (openSessions && !stop.stop_requested()) {
+                openSessions->tick();
             }
             if (stop.stop_requested() || !tracker.needsPolling()) {
                 continue;
@@ -176,12 +215,24 @@ void App::handle(const GameProcessTracker::Update& u) {
     using Kind = GameProcessTracker::Update::Kind;
     switch (u.kind) {
     case Kind::Started:
-        dispatcher.post([this, id = u.game, at = u.at] { launch->setActualStart(id, at); });
+        dispatcher.post([this, id = u.game, at = u.at] {
+            launch->setActualStart(id, at);
+            if (openSessions) {
+                openSessions->setActualStart(id, at);
+            }
+        });
         watchTracked(u.game, u.pid);
         break;
     case Kind::Relaunched: watchTracked(u.game, u.pid); break;
     case Kind::Ended: dispatcher.post([this, id = u.game, at = u.at] { launch->onGameExited(id, at); }); break;
-    case Kind::GaveUp: dispatcher.post([this, id = u.game] { launch->abandon(id); }); break;
+    case Kind::GaveUp:
+        dispatcher.post([this, id = u.game] {
+            launch->abandon(id);
+            if (openSessions) {
+                openSessions->forget(id);
+            }
+        });
+        break;
     }
 }
 
