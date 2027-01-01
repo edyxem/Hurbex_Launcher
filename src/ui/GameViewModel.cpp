@@ -2,6 +2,7 @@
 
 #include "hurbex/core/Utf8Path.h"
 #include "hurbex/ui/GameColor.h"
+#include "hurbex/ui/GameKeys.h"
 #include "hurbex/ui/Trouble.h"
 
 #include <RmlUi/Core/Context.h>
@@ -520,16 +521,19 @@ void GameViewModel::onRescan(Rml::DataModelHandle, Rml::Event&, const Rml::Varia
 }
 
 void GameViewModel::onKeyDown(Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList& args) {
-    // Keys typed in a text box (note, arguments…) belong to that box.
-    if (event.GetTargetElement() != nullptr && event.GetTargetElement()->GetTagName() != "body") {
-        return;
-    }
+    PageKey key = PageKey::Other;
     switch (args.empty() ? Rml::Input::KI_UNKNOWN : args[0].Get<int>(Rml::Input::KI_UNKNOWN)) {
     case Rml::Input::KI_ESCAPE:
-    case Rml::Input::KI_BACK: navigator_.show(parentScreen(Screen::Game)); break;
+    case Rml::Input::KI_BACK: key = PageKey::Escape; break;
     case Rml::Input::KI_RETURN:
-    case Rml::Input::KI_NUMPADENTER: play(false); break;
+    case Rml::Input::KI_NUMPADENTER: key = PageKey::Enter; break;
     default: break;
+    }
+    const auto* target = event.GetTargetElement();
+    switch (gameKeyAction(target != nullptr ? target->GetTagName() : std::string("body"), key)) { // GameKeys.h
+    case GameKeyAction::Back: navigator_.show(parentScreen(Screen::Game)); break;
+    case GameKeyAction::Play: play(false); break;
+    case GameKeyAction::None: break;
     }
 }
 

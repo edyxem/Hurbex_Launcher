@@ -45,4 +45,33 @@ bool eraseIfAsked(const fs::path& dataDir) {
     return true;
 }
 
+bool askDemoErase(const fs::path& dataDir, const std::string& database) {
+    std::ofstream file(dataDir / kDemoEraseRequestFile, std::ios::binary | std::ios::trunc);
+    file << database;
+    file.close();
+    return !file.fail();
+}
+
+bool eraseDemoIfAsked(const fs::path& dataDir) {
+    const fs::path request = dataDir / kDemoEraseRequestFile;
+    std::error_code error;
+    if (!fs::exists(request, error)) {
+        return false;
+    }
+    std::string database;
+    {
+        std::ifstream file(request, std::ios::binary);
+        std::getline(file, database);
+    }
+    const bool known = database == "demo.db" || database == "showcase.db"; // never another file
+    if (known) {
+        for (const char* end : {"", "-wal", "-shm"}) {
+            std::error_code ignored;
+            fs::remove(dataDir / (database + end), ignored);
+        }
+    }
+    fs::remove(request, error);
+    return known;
+}
+
 } // namespace hurbex

@@ -315,6 +315,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     const auto exeDir = hurbex::paths::executableDir();
     // "Delete all my data" was asked last time: done now, before the database opens (DataErase.h).
     hurbex::eraseIfAsked(hurbex::paths::dataDir());
+    hurbex::eraseDemoIfAsked(hurbex::paths::dataDir());
     hurbex::UiDispatcher dispatcher;
     const auto appHolder = openApp(dispatcher, mode, exeDir);
     if (!appHolder) {
@@ -926,8 +927,13 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
     hurbex::LauncherStartupService startupLaunchers(startupEntries, *app.storage);
     hurbex::SettingsActions settingsActions;
     bool closeAfterErase = false; // set by "Delete all my data"; the main loop ends on it
-    settingsActions.eraseAllData = [&closeAfterErase](bool withSaveCopies) {
-        if (!hurbex::askErase(hurbex::paths::dataDir(), withSaveCopies)) {
+    settingsActions.eraseAllData = [&closeAfterErase, mode](bool withSaveCopies) {
+        const auto folder = hurbex::paths::dataDir();
+        // From the demo, only the demo goes: the real library is in the same folder.
+        const bool asked = mode == hurbex::LibraryMode::Real
+                               ? hurbex::askErase(folder, withSaveCopies)
+                               : hurbex::askDemoErase(folder, hurbex::App::databaseFile(mode).filename().string());
+        if (!asked) {
             return false;
         }
         closeAfterErase = true;

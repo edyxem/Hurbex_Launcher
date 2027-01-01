@@ -11,6 +11,7 @@
 // they are the only safety if a real save gets broken.
 
 #include <filesystem>
+#include <string>
 
 namespace hurbex {
 
@@ -22,5 +23,12 @@ bool askErase(const std::filesystem::path& dataDir, bool withSaveCopies);
 
 // Done at start, before the database opens. True when an erase was asked (and done).
 bool eraseIfAsked(const std::filesystem::path& dataDir);
+
+// The same button in the demo (--demo, --showcase): the demo has its own database in the same
+// folder, and only this one goes. The request is another file on purpose: an older Hurbex knows
+// only kEraseRequestFile, and would delete the real library.
+inline constexpr const char* kDemoEraseRequestFile = "erase-demo-requested";
+bool askDemoErase(const std::filesystem::path& dataDir, const std::string& database); // "demo.db"
+bool eraseDemoIfAsked(const std::filesystem::path& dataDir);
 
 } // namespace hurbex

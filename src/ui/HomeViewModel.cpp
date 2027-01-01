@@ -426,12 +426,9 @@ void HomeViewModel::play(int index) {
 }
 
 void HomeViewModel::onSelect(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
-    const int index = argIndex(args);
-    if (index == selected_ && navigator_ != nullptr && !games_.empty()) {
-        navigator_->openGame(games_[static_cast<std::size_t>(index)].id); // click on the chosen card: its page
-        return;
-    }
-    select(index);
+    // One click chooses, a double click plays (home.rml). A click on the chosen card does nothing
+    // more: opening its page there took the place of the double click.
+    select(argIndex(args));
 }
 
 void HomeViewModel::onShowScreen(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
