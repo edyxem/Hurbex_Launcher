@@ -8,8 +8,7 @@ What changes in each version of Hurbex, for players. Format inspired by
 ## 1.0.4 — 2027-01-01
 
 ### Fixed
-- Privacy: to find the cover of a game added from a folder, Hurbex sent the path of its program
-  (with your Windows user name when it is in there). It now sends only the name of the game.
+- Privacy: to find the cover of a game added from a folder, Hurbex now sends only its name.
 - Favorites, hidden games and "My layout" come back with the game when it was uninstalled, or
   when its disk was unplugged. They were lost for good.
 - If Hurbex or the PC stops during a game, the time played is counted at the next start. If the

@@ -9,9 +9,8 @@ Ce qui change dans chaque version d'Hurbex, pour les joueurs. Format inspiré de
 ## 1.0.4 — 2027-01-01
 
 ### Corrigé
-- Vie privée : pour trouver la jaquette d'un jeu ajouté depuis un dossier, Hurbex envoyait le
-  chemin de son programme (avec ton nom d'utilisateur Windows s'il s'y trouve). Il n'envoie plus
-  que le nom du jeu.
+- Vie privée : pour trouver la jaquette d'un jeu ajouté depuis un dossier, Hurbex n'envoie plus que
+  son nom.
 - Les favoris, les jeux masqués et « Ma disposition » reviennent avec le jeu quand il a été
   désinstallé ou que son disque était débranché. Ils étaient perdus pour de bon.
 - Si Hurbex ou le PC s'arrête pendant une partie, le temps joué est compté au démarrage suivant.

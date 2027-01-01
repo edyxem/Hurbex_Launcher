@@ -1,5 +1,7 @@
 #include "hurbex/update/WhatsNew.h"
 
+#include <utility>
+
 namespace hurbex {
 namespace {
 
@@ -89,6 +91,20 @@ std::vector<NoteLine> notesOf(std::string_view changelog, const Version& version
         }
     }
     return lines;
+}
+
+std::vector<NoteLine> newsOf(std::string_view changelog, const Version& version) {
+    std::vector<NoteLine> news;
+    bool correction = false; // inside a section of corrections
+    for (NoteLine& line : notesOf(changelog, version)) {
+        if (line.kind == NoteLine::Kind::Section) {
+            correction = line.text.starts_with("Fixed") || line.text.starts_with("Corrigé");
+        }
+        if (!correction) {
+            news.push_back(std::move(line));
+        }
+    }
+    return news;
 }
 
 } // namespace hurbex

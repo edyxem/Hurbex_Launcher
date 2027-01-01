@@ -1247,7 +1247,7 @@ int APIENTRY WinMain(HINSTANCE, HINSTANCE, char* commandLine, int) {
                                           !hurbex::WelcomeViewModel::shouldShow(*app.storage));
         app.storage->setSetting(lastSeenKey, hurbex::toString(updates.current()));
     }
-    const auto notes = newVersion ? hurbex::notesOf(shippedChangelog(exeDir, lang), updates.current())
+    const auto notes = newVersion ? hurbex::newsOf(shippedChangelog(exeDir, lang), updates.current())
                                   : std::vector<hurbex::NoteLine>{};
     if (!notes.empty()) { // the window is loaded only when it has something to show
         whatsNew.bind(*context);
