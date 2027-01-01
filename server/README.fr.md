@@ -34,8 +34,8 @@ Rien de tout cela n'est livré avec Hurbex.
 | `GET /v1/health` | tout le monde | `{"ok":true}` |
 | `GET /v1/live` | un joueur | ouvre la connexion en direct |
 | `PUT /v1/presence` | un joueur | `{"game": "Elden Ring" ou null, "since": millisecondes ou null}` |
-| `POST /v1/messages/…` | un joueur | `send` (écrire), `invite` (à jouer), `answer` (répondre à une invitation), `plan` (prévoir une partie) |
-| `POST /v1/groups/…` | un joueur | `create`, `add`, `leave`, `send`, `invite`, `answer`, `plan` |
+| `POST /v1/messages/…` | un joueur | `send` (écrire), `invite` (à jouer), `answer` (répondre à une invitation), `plan` (prévoir une partie), `delete` (supprimer son message) |
+| `POST /v1/groups/…` | un joueur | `create`, `add`, `leave`, `send`, `invite`, `answer`, `plan`, `delete` |
 
 Ce que prend chaque route est écrit en haut de son module : les mêmes champs que la fonction de la
 base qu'elle lance.

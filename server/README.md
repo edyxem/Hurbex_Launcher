@@ -34,8 +34,8 @@ None of this ships with Hurbex.
 | `GET /v1/health` | anybody | `{"ok":true}` |
 | `GET /v1/live` | a player | opens the live connection |
 | `PUT /v1/presence` | a player | `{"game": "Elden Ring" or null, "since": milliseconds or null}` |
-| `POST /v1/messages/…` | a player | `send`, `invite` (to play), `answer` (an invitation), `plan` (a game) |
-| `POST /v1/groups/…` | a player | `create`, `add`, `leave`, `send`, `invite`, `answer`, `plan` |
+| `POST /v1/messages/…` | a player | `send`, `invite` (to play), `answer` (an invitation), `plan` (a game), `delete` (one's own message) |
+| `POST /v1/groups/…` | a player | `create`, `add`, `leave`, `send`, `invite`, `answer`, `plan`, `delete` |
 
 What each route takes is written at the top of its module: the same fields as the function of the
 database it runs.

@@ -217,6 +217,24 @@ test('a group: all the others are told; who leaves tells them too, then hears no
     for (const one of [aya, bob, eve]) await one.bye();
 });
 
+test('a message taken back: who has it is told, nobody when it was not one of theirs', async () => {
+    const aya = await live('token-aya'), bob = await live('token-bob'), eve = await live('token-eve');
+    await soon();
+    const heard = () => [aya, bob, eve].map(one => one.heard.length);
+    for (const one of [aya, bob, eve]) one.heard.length = 0;
+    assert.equal((await post('token-aya', 'messages/delete', { message: 7 })).status, 204);
+    await soon();
+    assert.deepEqual(heard(), [0, 1, 0]);
+    assert.equal((await post('token-bob', 'messages/delete', { message: 7 })).status, 204);
+    assert.equal((await post('token-bob', 'groups/delete', { message: 8 })).status, 204);
+    await soon();
+    assert.deepEqual(heard(), [0, 1, 0]);
+    assert.equal((await post('token-aya', 'groups/delete', { message: 8 })).status, 204);
+    await soon();
+    assert.deepEqual(heard(), [0, 2, 1]);
+    for (const one of [aya, bob, eve]) await one.bye();
+});
+
 test('messages and groups: a stranger and odd contents are refused before the database', async () => {
     assert.equal((await post(null, 'messages/send', { player: 'bob', message: 'hi', key: 'k' })).status, 401);
     supabase.asked.length = 0;
@@ -224,7 +242,7 @@ test('messages and groups: a stranger and odd contents are refused before the da
     for (const [path, body] of [['messages/send', { player: 'bob', message: long, key: 'k' }], ['messages/send', { player: 'bob', message: '  ', key: 'k' }],
         ['messages/send', { player: 'bob', message: 'hi' }], ['messages/send', { player: ['bob'], message: 'hi', key: 'k' }],
         ['messages/send', { player: "bob' or 1=1", message: 'hi', key: 'k' }], ['messages/answer', { invite: 1.5, answer: 'join' }],
-        ['messages/answer', { invite: 1, answer: 'maybe' }], ['messages/plan', { player: 'bob', game: 'X', at_ms: -1 }],
+        ['messages/answer', { invite: 1, answer: 'maybe' }], ['messages/delete', { message: '7' }], ['groups/delete', {}], ['messages/plan', { player: 'bob', game: 'X', at_ms: -1 }],
         ['groups/create', { name: 'x', members: many }], ['groups/create', { name: 'x', members: 'bob' }], ['groups/send', { the_group: null, message: 'x', key: 'k' }]] as const) {
         assert.equal((await post('token-eve', path, body)).status, 400, `${path} ${JSON.stringify(body).slice(0, 60)}`);
     }

@@ -17,6 +17,64 @@ alter table public.friendships add column by_link boolean not null default false
 -- Their live connection ended (…_live.sql): offline at once, without waiting for the three minutes.
 alter table public.presence add column gone boolean not null default false;
 
+-- ---- Taking back what one wrote ----
+-- The message is really erased. What stays for 30 days is its number: Hurbex only asks for the new
+-- messages, so the PC of the others, which has it already, must be told that it is gone.
+create table private.erased (
+    message bigint not null,
+    the_group uuid references public.groups on delete cascade, -- null: between two friends
+    sender uuid not null references public.profiles on delete cascade,
+    recipient uuid references public.profiles on delete cascade,
+    written_at timestamptz not null, -- sync_friends(): "what came after this one" still works
+    at timestamptz not null default now()
+);
+create unique index erased_once on private.erased (message, (the_group is null));
+create index erased_for on private.erased (recipient, at);
+create index erased_by on private.erased (sender, at);
+create index erased_in on private.erased (the_group, at);
+create index erased_at on private.erased (at);
+alter table private.erased enable row level security; -- no policy: the functions below only
+revoke all on private.erased from public, anon, authenticated;
+
+-- Each gives who to warn (a friend, a group), for the server; null: not written by this player, or
+-- gone already. Only one's own messages: nobody erases what somebody else wrote.
+create function public.delete_message(message bigint) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare gone public.messages;
+begin
+    delete from public.messages m where m.id = message and m.sender = auth.uid() returning * into gone;
+    if gone.id is null then return null; end if;
+    delete from private.erased where at < now() - interval '30 days';
+    insert into private.erased (message, sender, recipient, written_at) values (gone.id, gone.sender, gone.recipient, gone.created_at);
+    return gone.recipient;
+end; $$;
+create function public.delete_group_message(message bigint) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare gone public.group_messages;
+begin
+    delete from public.group_messages m where m.id = message and m.sender = auth.uid() and m.body is not null returning * into gone;
+    if gone.id is null then return null; end if;
+    delete from private.erased where at < now() - interval '30 days';
+    insert into private.erased (message, the_group, sender, written_at) values (gone.id, gone.group_id, gone.sender, gone.created_at);
+    return gone.group_id;
+end; $$;
+-- The numbers of the messages erased around this player, for sync_friends().
+create function private.erased_for(player uuid, in_groups boolean) returns jsonb
+language sql stable security definer set search_path = '' as $$
+    select coalesce(jsonb_agg(e.message order by e.message), '[]') from (
+        select message from private.erased
+        where at > now() - interval '30 days' and case when in_groups
+            then the_group in (select group_id from public.group_members where user_id = player)
+            else the_group is null and player in (sender, recipient) end
+        order by at desc limit 500) e;
+$$;
+create function private.erased_written_at(number bigint, in_groups boolean) returns timestamptz
+language sql stable security definer set search_path = '' as $$
+    select written_at from private.erased where message = number and (the_group is null) = not in_groups;
+$$;
+revoke all on function private.erased_for(uuid, boolean), private.erased_written_at(bigint, boolean) from public, anon;
+grant execute on function private.erased_for(uuid, boolean), private.erased_written_at(bigint, boolean) to authenticated;
+
 -- presence.updated_at: the last sign of life of a player's Hurbex; online = less than 3 minutes ago.
 -- F-AM-11: a player who does not share is seen online, without a game. Their Hurbex sends none;
 -- should it send one all the same, it is not kept.
@@ -83,6 +141,8 @@ begin
         where public.presence.updated_at < now() - interval '50 seconds' or public.presence.gone;
     select created_at - interval '5 seconds' into from_time from public.messages where id = after_message;
     select created_at - interval '5 seconds' into from_group_time from public.group_messages where id = after_group_message;
+    from_time := coalesce(from_time, private.erased_written_at(after_message, false) - interval '5 seconds');
+    from_group_time := coalesce(from_group_time, private.erased_written_at(after_group_message, true) - interval '5 seconds');
 
     with friend as (
         select p.id, p.username, s.game_name, s.since, s.updated_at,
@@ -108,6 +168,10 @@ begin
         (select * from public.messages x
          where after_message > 0 and (x.id > after_message or x.created_at > from_time)
          order by x.id limit 500)
+    ), invitation as ( -- the ones shown are also the ones counted below: an older one cannot be read
+        select * from public.invites where created_at > now() - interval '30 days' order by id desc limit 200
+    ), group_invitation as (
+        select * from public.group_messages where game_name is not null and created_at > now() - interval '30 days' order by id desc limit 200
     ), my_group as (
         select g.*, m.joined_at, coalesce(r.last_message, 0) as last_message
         from public.groups g
@@ -139,7 +203,7 @@ begin
                 'figures', case when f.level is not null then jsonb_build_object('level', f.level, 'hours', f.hours, 'badges', f.badges) end,
                 'unread', (select count(*) from (select 1 from public.messages x
                                where x.sender = f.id and x.recipient = me and x.id > f.last_message limit 99) u)
-                        + (select count(*) from public.invites x
+                        + (select count(*) from invitation x
                                where x.sender = f.id and x.recipient = me and x.id > f.last_invite)
             ) order by f.username), '[]') from friend f),
         'messages', (select coalesce(jsonb_agg(jsonb_build_object(
@@ -150,7 +214,8 @@ begin
                 'id', i.id, 'with', case when i.sender = me then i.recipient else i.sender end, 'mine', i.sender = me,
                 'game', i.game_name, 'answer', i.answer, 'at', private.millis(i.created_at)
             ) order by i.id), '[]')
-            from (select * from public.invites where created_at > now() - interval '30 days' order by id desc limit 200) i),
+            from invitation i),
+        'erased', private.erased_for(me, false), 'group_erased', private.erased_for(me, true),
         'requests', (select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'name', p.username) order by f.created_at), '[]')
             from public.friendships f join public.profiles p on p.id = f.requester
             where f.addressee = me and f.status = 'pending'),
@@ -169,7 +234,8 @@ begin
                             left join public.photos ph on ph.user_id = p.id
                             where m.group_id = g.id and m.user_id <> me),
                 'unread', (select count(*) from (select 1 from public.group_messages x
-                               where x.group_id = g.id and x.sender <> me and x.id > g.last_message limit 99) u),
+                               where x.group_id = g.id and x.sender <> me and x.id > g.last_message
+                                 and (x.body is not null or x.id in (select id from group_invitation)) limit 99) u),
                 'plan', (select jsonb_build_object('game', p.game_name, 'at', private.millis(p.starts_at))
                          from public.group_plans p where p.group_id = g.id and p.starts_at > now() - interval '1 hour')
             ) order by g.created_at, g.id), '[]') from my_group g),
@@ -185,8 +251,7 @@ begin
                 'answer', (select a.answer from public.group_answers a where a.message_id = m.id and a.user_id = me),
                 'accepted', (select count(*) from public.group_answers a where a.message_id = m.id and a.answer = 'join')
             ) order by m.id), '[]')
-            from (select * from public.group_messages where game_name is not null and created_at > now() - interval '30 days'
-                  order by id desc limit 200) m)
+            from group_invitation m)
     ) into answer;
     mark := md5(answer::text);
     if mark = seen then
@@ -281,7 +346,8 @@ declare f text;
 begin
     foreach f in array array[
         'sync_friends(text, bigint, bigint)', 'choose_name(text, boolean)', 'set_sharing(boolean)', 'set_playing(text, bigint)',
-        'accept_friend(uuid)', 'end_friendship(uuid)', 'block_player(uuid)', 'unblock_player(uuid)', 'send_message(uuid, text, text)', 'read_chat(uuid, bigint, bigint)',
+        'accept_friend(uuid)', 'end_friendship(uuid)', 'block_player(uuid)', 'unblock_player(uuid)', 'send_message(uuid, text, text)', 'delete_message(bigint)',
+        'delete_group_message(bigint)', 'read_chat(uuid, bigint, bigint)',
         'send_invite(uuid, text)', 'answer_invite(bigint, text)', 'plan_game(uuid, text, bigint)',
         'send_group_message(uuid, text, text)', 'read_group(uuid, bigint)', 'invite_group(uuid, text)',
         'answer_group_invite(bigint, text)', 'plan_group_game(uuid, text, bigint)'] loop

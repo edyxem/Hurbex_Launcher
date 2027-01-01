@@ -27,14 +27,17 @@ grant select on public.invites to authenticated;
 grant insert (sender, recipient, game_name), update (answer) on public.invites to authenticated;
 grant select, delete on public.plans to authenticated;
 grant insert (owner, friend, game_name, starts_at), update (game_name, starts_at) on public.plans to authenticated;
+-- Nothing in Hurbex writes these yet, and they had no limit: closed until something does (one could
+-- keep gigabytes there). Whoever opens one gives it a limit first (94_open_columns.test.sql checks it).
 grant select, delete on public.wishlist to authenticated;
-grant insert (user_id, game_name, alert_release, alert_deal), update (alert_release, alert_deal)
-    on public.wishlist to authenticated;
+revoke insert (avatar_url, accent_color, status, linked_accounts), update (avatar_url, accent_color, status, linked_accounts)
+    on public.profiles from authenticated;
 
 alter table public.messages add constraint messages_not_blank check (body ~ '\S');
 alter table public.invites  add constraint invites_game  check (game_name ~ '\S' and char_length(game_name) <= 200);
 alter table public.plans    add constraint plans_game    check (game_name ~ '\S' and char_length(game_name) <= 200);
 alter table public.presence add constraint presence_game check (char_length(game_name) <= 200);
+alter table public.wishlist add constraint wishlist_game check (game_name ~ '\S' and char_length(game_name) <= 200);
 create index messages_between on public.messages (least(sender, recipient), greatest(sender, recipient), id);
 create index invites_recipient on public.invites (recipient, id);
 
@@ -217,6 +220,15 @@ create trigger group_left after delete on public.group_members
 
 -- Creating, adding, leaving: functions only, so that the rules cannot be gone around. The errors
 -- have the names of groupProblem() (src/core/FriendsRules.cpp).
+-- Two players, one of whom blocked the other, are never put together (F-AM-10). Who does it is told
+-- no more than "not these players together": not that somebody blocked somebody. 42501 = "403 refused".
+create function private.refuse_blocked(player uuid, others uuid[]) returns void
+language plpgsql stable set search_path = '' as $$
+begin
+    if exists (select 1 from unnest(others) other where private.blocked_between(player, other)) then
+        raise exception 'not_together' using errcode = '42501';
+    end if;
+end; $$;
 create function public.create_group(name text, members uuid[], game text default null) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -229,6 +241,7 @@ begin
     if cardinality(chosen) > 19 then raise exception 'group_too_big'; end if;
     if name is null or name !~ '\S' then raise exception 'group_name_missing'; end if;
     if char_length(trim(name)) > 30 then raise exception 'group_name_too_long'; end if;
+    perform private.refuse_blocked(m, chosen) from unnest(chosen) m;
     insert into public.groups (name, game_name) values (trim(create_group.name), nullif(trim(game), '')) returning id into made;
     insert into public.group_members (group_id, user_id) select made, m from unnest(chosen || me) m;
     return made;
@@ -246,6 +259,7 @@ begin
        and (select count(*) from public.group_members where group_id = the_group) >= 20 then
         raise exception 'group_too_big';
     end if;
+    perform private.refuse_blocked(player, array(select user_id from public.group_members where group_id = the_group));
     insert into public.group_members (group_id, user_id) values (the_group, player) on conflict do nothing;
 end; $$;
 
@@ -259,6 +273,6 @@ revoke all on function public.ask_friend(text), public.create_group(text, uuid[]
 grant execute on function public.ask_friend(text), public.create_group(text, uuid[], text), public.add_to_group(uuid, uuid),
     public.leave_group(uuid) to authenticated;
 revoke all on function private.joined_at(uuid, uuid), private.may_read_invitation(bigint, uuid), private.same_group(uuid, uuid),
-    private.touch_presence(), private.end_empty_group() from public, anon;
+    private.touch_presence(), private.end_empty_group(), private.refuse_blocked(uuid, uuid[]) from public, anon;
 grant execute on function private.joined_at(uuid, uuid), private.may_read_invitation(bigint, uuid), private.same_group(uuid, uuid)
     to authenticated;
